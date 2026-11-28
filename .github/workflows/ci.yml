@@ -84,6 +84,7 @@ jobs:
             -v "$PWD/scripts:/app/scripts:ro" \
             -v "$PWD/tests:/app/tests:ro" \
             -v "$PWD/installer:/app/installer:ro" \
+            -v "$PWD/portal:/app/portal:ro" \
             -v "$PWD/config:/app/config:ro" \
             -v "$PWD/templates:/app/templates:ro" \
             -v "$PWD/locales:/app/locales:ro" \
