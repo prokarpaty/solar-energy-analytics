@@ -50,8 +50,15 @@ class PortalFrontendTests(unittest.TestCase):
     def test_ukrainian_labels_and_pdf_html_actions(self):
         for word in ("Щоденні","Щотижневі","Щомісячні","Квартальні","Річні"):
             self.assertIn(word,self.text)
-        self.assertIn("Download PDF / Завантажити",self.text)
-        self.assertIn("View interactive / Переглянути",self.text)
+        self.assertIn('tr("↓  Download PDF","↓  Завантажити PDF")',self.text)
+        self.assertIn('tr("↗  View interactive","↗  Переглянути")',self.text)
+
+    def test_installation_language_drives_portal(self):
+        self.assertIn('fetch("/api/config"',self.text)
+        self.assertIn('document.documentElement.lang=LANG',self.text)
+        self.assertIn('tr(t.label,t.uk)',self.text)
+        self.assertIn('LANG=info.language==="uk"?"uk":"en"',self.text)
+        self.assertIn('translateStatic()',self.text)
 
 if __name__=="__main__":
     unittest.main()
