@@ -40,6 +40,7 @@ check_config() {
     done
 
     python3 installer/preflight.py
+    python3 installer/report_storage_check.py
     compose config --quiet
 
     echo "[PASS] Deployment configuration"
