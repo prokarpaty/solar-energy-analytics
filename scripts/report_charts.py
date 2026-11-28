@@ -228,7 +228,8 @@ def create_chart(
         "weekly": "%d.%m",
         "monthly": "%d.%m",
         "quarterly": "%d.%m",
-        "yearly": "%m.%Y"
+        "yearly": "%m.%Y",
+        "year_to_date": "%m.%Y"
     }[data["report_type"]]
 
     ax.xaxis.set_major_formatter(
