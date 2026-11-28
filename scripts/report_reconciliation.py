@@ -142,7 +142,7 @@ def reconcile_report(data, energy_mapping):
         if "activation" in stored:
             calculated["activation"] = summarize_activation(
                 raw_energy.get(sensor, []), start, end,
-                stored["activation"]["configured_start"]
+                stored["activation"]["configured_start"], data["timezone"]
             )
 
         compare_summary(stored, calculated)
