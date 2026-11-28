@@ -47,6 +47,14 @@ sudo apt install -y apache2-utils
 bash scripts/setup_portal_auth.sh
 ```
 
+The configuration helper also sets `DRIVE_ARCHIVE_ENABLED=true` in your private `.env`, so scheduled reports are generated even when SMTP is disabled. **After backing up and verifying the existing configuration**, recreate only the existing scheduler container to apply the new environment variable (a plain container restart does not refresh Docker Compose environment settings):
+
+```bash
+sudo docker compose -f compose.release.yaml -p solar-energy-analytics up -d --no-build --force-recreate solar-reports
+```
+
+For a fresh installation, the wizard writes `DRIVE_ARCHIVE_ENABLED=true` automatically when Google Drive is enabled.
+
 The portal is disabled until you explicitly start it.
 
 ## Test connectivity / Перевірка підключення
@@ -87,7 +95,7 @@ The portal reads reports from the local filesystem; Google Drive acts as an inde
 
 ## Operational considerations / Експлуатація
 
-- Reports continue to be generated and emailed by the existing scheduler regardless of Drive availability.
+- Reports are generated on their schedule when either SMTP delivery or Drive archiving is enabled. Drive uploads are independent of SMTP and do not prevent email delivery when Google Drive is offline.
 - Drive sync uploads only files older than 60 seconds to avoid incomplete writes, and checks existing file names and sizes before upload.
 - Drive sync doesn't delete cloud files. A same-sized modified report won't be uploaded again; force-refresh requires a future checksum-based sync enhancement.
 - Credentials are stored only in `secrets/google_drive.json` with mode 0600. Do not copy them into README, logs or support tickets.
