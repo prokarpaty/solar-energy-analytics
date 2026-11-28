@@ -88,7 +88,7 @@ def summary(details, language="en"):
         ("Мова звітів" if language == "uk" else "Report language",
          details["report_language"]),
         ("SMTP", "ON" if details["smtp_enabled"] else "OFF"),
-        ("Google Drive", "ON" if details.get("google_drive_enabled") else "OFF"),
+        ("Web portal / Вебпортал", "ON" if details.get("portal_enabled") else "OFF"),
     ]
     if details["smtp_enabled"]:
         lines.append(("SMTP сервер" if language == "uk" else "SMTP server",

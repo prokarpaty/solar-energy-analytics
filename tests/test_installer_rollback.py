@@ -61,7 +61,7 @@ class InstallerRollback(unittest.TestCase):
                 "test@example.invalid",
                 "recipient@example.invalid",
                 "n",
-                "n",  # Optional Google Drive configuration
+                "n",  # Optional local portal
                 "y"
             ]
 

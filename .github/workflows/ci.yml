@@ -56,7 +56,7 @@ jobs:
       - name: Validate Docker Compose
         run: |
           docker compose -f compose.release.yaml config --quiet
-          docker compose -f compose.portal.yaml --profile drive config --quiet
+          docker compose -f compose.portal.yaml config --quiet
 
       - name: Build Docker image
         run: |

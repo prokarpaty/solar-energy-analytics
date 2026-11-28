@@ -327,9 +327,22 @@ def _main() -> int:
                     '[OK] SMTP authentication successful'
                 )
 
-        from drive_wizard import gather as gather_drive
-        ui.section(7, 8, 'Google Drive report archive', 'Архів звітів Google Drive', lang)
-        drive_config = gather_drive(lang, prompt, hidden_input, yesno)
+        ui.section(7, 8, 'Local report web portal', 'Локальний вебпортал звітів', lang)
+        portal_enabled=yesno(prompt(
+            'Увімкнути локальний вебпортал звітів? y/N: '
+            if lang == 'uk' else
+            'Enable local report web portal? y/N: '
+        ))
+        if portal_enabled:
+            ui.message(
+                'Після встановлення створіть пароль командою bash scripts/setup_portal_auth.sh '
+                'і запустіть портал за інструкцією docs/LOCAL_REPORT_PORTAL.md.'
+                if lang == 'uk' else
+                'After installation create a password with bash scripts/setup_portal_auth.sh '
+                'and start the portal following docs/LOCAL_REPORT_PORTAL.md.'
+            )
+        # Local files are always generated for enabled report periods,
+        # regardless of whether SMTP or the optional web portal is enabled.
 
         ui.summary({
             'installation': profile['installation']['name'],
@@ -339,7 +352,7 @@ def _main() -> int:
             'reports': schedule_enabled,
             'report_times': schedule_times,
             'smtp_enabled': smtp_enabled,
-            'google_drive_enabled': bool(drive_config),
+            'portal_enabled': portal_enabled,
             'smtp_host': smtp.get('host', ''),
             'smtp_port': smtp.get('port', 587),
         }, lang)
@@ -371,7 +384,8 @@ def _main() -> int:
              f'REPORT_TIMEZONE={tz}\nREPORT_LANGUAGE={report_lang}\n'
              f'INVERTER_PROFILE={inverter_profile}\n'
              'REPORT_DIRECTORY=/app/reports\n'
-             f'DRIVE_ARCHIVE_ENABLED={str(bool(drive_config)).lower()}\n'
+             'LOCAL_REPORTS_ENABLED=true\n'
+             f'REPORT_WEB_ENABLED={str(portal_enabled).lower()}\n'
              f'SMTP_ENABLED={str(smtp_enabled).lower()}\n'
              f'SMTP_HOST={smtp.get("host", "")}\nSMTP_PORT={smtp.get("port",587)}\n'
              'SMTP_STARTTLS=true\n'
@@ -400,11 +414,6 @@ def _main() -> int:
                                    (profile_path,profile_yaml,0o600)):
                 create_exclusive(p,value,mode)
                 written.append(p)
-            if drive_config is not None:
-                from drive_wizard import create_private
-                destination = secret_dir / 'google_drive.json'
-                create_private(destination, drive_config)
-                written.append(destination)
         except BaseException:
             for p in written:p.unlink(missing_ok=True)
             raise
