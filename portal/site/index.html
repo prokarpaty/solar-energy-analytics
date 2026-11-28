@@ -1,85 +1,293 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f7f9fc">
 <title>Solar Energy Analytics · Report Library</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1220;color:#e8f0ff}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 92% -5%,#20507555,transparent 46%),#0b1220}
-header{border-bottom:1px solid #23354a;background:#101b2dd9;backdrop-filter:blur(20px)}
-.wrap{max-width:1216px;margin:auto;padding:26px 28px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.brand{display:flex;gap:14px;align-items:center}
-.logo{display:grid;place-items:center;width:48px;height:48px;background:#f7af3633;border:1px solid #f7b95688;border-radius:14px;font-size:25px}
-.mini{font-size:12px;letter-spacing:.19em;color:#8ba5c4;text-transform:uppercase;font-weight:700}
-h1{font-size:24px;letter-spacing:-.04em;margin:1px 0}p{color:#9db0ca;line-height:1.6}
-.hero{padding:45px 0 18px}.hero h2{font-size:clamp(32px,5vw,50px);line-height:1.07;letter-spacing:-.055em;margin:0 0 14px}
-.hero h2 span{color:#f2b85e}.pill{border:1px solid #34455d;border-radius:999px;padding:8px 13px;color:#c6d6ee;background:#19263a;font-size:13px}
-.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0 30px}
-.metric{padding:22px;border:1px solid #293e56;border-radius:18px;background:#142237}.num{font-size:29px;font-weight:750;margin-bottom:5px}.sub{color:#91a7c4;font-size:13px}
-.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 20px}.toolbar input,.toolbar select{border:1px solid #344d68;background:#122238;color:#e8f0ff;border-radius:12px;padding:12px 14px;font:inherit;min-width:155px}.toolbar input{flex:1}
-.sectiontitle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:24px}
-.sectiontitle h3{font-size:19px;margin:0}.sectiontitle span{color:#90a7c5;font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:15px;padding:18px 0 60px}
-.card{border:1px solid #2b4159;background:linear-gradient(150deg,#192e44,#111f32);padding:20px;border-radius:18px;transition:transform .18s,border-color .18s}
-.card:hover{transform:translateY(-2px);border-color:#63809f}.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.tag{color:#ffc56d;background:#b8792521;border:1px solid #a9752d77;font-size:12px;border-radius:20px;padding:5px 10px}
-.card h4{font-size:17px;margin:16px 0 6px;word-break:break-word}.date{font-size:13px;color:#95adc8}.actions{display:flex;gap:10px;margin-top:18px}
-a.btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#0b1725;background:#f0b75e;padding:10px 13px;border-radius:10px;font-weight:700;font-size:13px}
-a.btn.secondary{background:#233b54;color:#dbeafb}
-.empty{text-align:center;color:#91a9c8;padding:60px 20px;border:1px dashed #36516c;border-radius:16px;grid-column:1/-1}
-footer{border-top:1px solid #253b51;padding:25px 0;color:#7890ab;font-size:12px}
-@media(max-width:550px){.wrap{padding:20px 17px}.metrics{gap:8px}.metric{padding:13px}.num{font-size:24px}.grid{grid-template-columns:1fr}}
+:root{
+  color-scheme:light;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-synthesis:none;
+  --ink:#18283d;--muted:#6d7d91;--subtle:#8b99aa;--line:#e4eaf1;
+  --canvas:#f6f8fb;--white:#ffffff;--accent:#166c9c;--blue-bg:#e9f4fb;
+  --gold:#f6b94b;--shadow:0 6px 24px rgba(24,45,75,.04);
+  background:var(--canvas);color:var(--ink)
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh}
+button,input,select{font:inherit}
+button{cursor:pointer}
+a{color:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7ac7ed;outline-offset:3px}
+.shell{max-width:1390px;margin:0 auto;padding:0 32px}
+header{height:84px;background:#fff;border-bottom:1px solid var(--line)}
+.header-inner{height:100%;display:flex;justify-content:space-between;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:13px;text-decoration:none;min-width:0}
+.mark{width:45px;height:45px;border-radius:14px;background:#fff3dd;border:1px solid #ffe5b4;display:grid;place-items:center;font-size:25px}
+.brand-title{font-size:17px;font-weight:760;letter-spacing:-.045em}
+.brand-sub{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;font-weight:650;margin-top:3px}
+.header-tag{display:flex;gap:8px;align-items:center;border:1px solid #d5e6da;border-radius:30px;background:#f2faf4;color:#38734e;font-size:12px;font-weight:650;padding:9px 14px;white-space:nowrap}
+.green-dot{width:7px;height:7px;background:#4eae71;border-radius:50%}
+main{padding-bottom:90px}
+.hero{padding:42px 0 27px}
+.eyebrow{font-size:11px;letter-spacing:.19em;text-transform:uppercase;font-weight:750;color:#4680a4;margin-bottom:15px}
+.hero h1{font-size:clamp(31px,4.3vw,47px);line-height:1.11;letter-spacing:-.06em;margin:0;max-width:800px;font-weight:790}
+.hero h1 em{font-style:normal;color:#237aa5}
+.hero p{color:var(--muted);line-height:1.7;font-size:15px;margin:15px 0 0;max-width:780px}
+.overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:8px 0 31px}
+.stat{background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:17px;padding:21px 23px;min-width:0}
+.stat-title{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--muted);font-weight:600}
+.stat-icon{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:#edf5fa;font-size:15px}
+.stat-value{font-size:29px;font-weight:780;letter-spacing:-.055em;margin:14px 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stat-sub{font-size:12px;color:var(--subtle)}
+.workspace{display:grid;grid-template-columns:252px minmax(0,1fr);gap:25px;align-items:start}
+.sidebar{background:#fff;border:1px solid var(--line);border-radius:19px;padding:18px 13px;position:sticky;top:22px;box-shadow:var(--shadow)}
+.side-caption{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--subtle);font-weight:750;margin:6px 14px 14px}
+.nav-list{display:flex;flex-direction:column;gap:5px}
+.nav-item{width:100%;display:flex;align-items:center;gap:11px;padding:12px 12px;border:0;border-radius:12px;color:#52647a;background:transparent;text-align:left;font-weight:640;font-size:13px}
+.nav-item:hover{background:#f6f9fc}
+.nav-item.active{background:#eaf4fa;color:#14688f}
+.nav-symbol{width:30px;height:30px;border-radius:10px;background:#f1f5fa;display:grid;place-items:center;font-size:16px}
+.nav-item.active .nav-symbol{background:#d4eaf6}
+.nav-name{min-width:0;flex:1}
+.nav-name small{font-size:11px;font-weight:500;color:#8b9aac;display:block;margin-top:3px}
+.nav-item.active .nav-name small{color:#4f88a4}
+.nav-count{font-size:11px;font-weight:700;color:#758ba0;background:#f1f5f8;border-radius:8px;padding:5px 7px;min-width:26px;text-align:center}
+.nav-item.active .nav-count{background:#d8eaf5;color:#246e92}
+.sidebar-note{border-top:1px solid var(--line);margin:17px 8px 0;padding:17px 8px 3px;color:var(--muted);font-size:12px;line-height:1.6}
+.content{min-width:0}
+.content-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:17px}
+.section-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#8d9caf;font-weight:760}
+.content-title{font-size:24px;letter-spacing:-.045em;margin:6px 0 0;font-weight:750}
+.content-description{font-size:13px;color:var(--muted);margin:7px 0 0}
+.searchbar{display:grid;grid-template-columns:minmax(220px,1fr) 176px;gap:12px;padding:17px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.field{position:relative}
+.field input,.field select{width:100%;border:1px solid #e1e8f1;border-radius:11px;background:#fafcff;padding:12px 15px;color:var(--ink);font-size:13px;min-height:44px}
+.field input{padding-left:40px}
+.search-symbol{position:absolute;left:15px;top:12px;font-size:17px;color:#9aa8b7}
+.field input::placeholder{color:#99a7b9}
+.result-meta{font-size:12px;color:var(--muted);margin:15px 2px 4px;min-height:18px}
+.report-section{margin-top:25px;scroll-margin-top:20px}
+.report-section[hidden]{display:none}
+.section-head{display:flex;gap:14px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:13px;margin-bottom:14px}
+.section-heading{display:flex;align-items:center;gap:11px}
+.section-mark{height:40px;width:40px;display:grid;place-items:center;background:#eaf3fa;border-radius:12px;color:#327a9e;font-size:19px}
+.report-section[data-type="weekly"] .section-mark{background:#f0edff;color:#7163ba}
+.report-section[data-type="monthly"] .section-mark{background:#fff1dc;color:#ad7a2a}
+.report-section[data-type="quarterly"] .section-mark{background:#eaf7ed;color:#428b60}
+.report-section[data-type="yearly"] .section-mark{background:#fcecf3;color:#b66c88}
+.section-name{font-size:16px;font-weight:750;letter-spacing:-.025em}
+.section-translation{font-size:12px;color:var(--muted);margin-top:3px}
+.section-total{font-size:12px;color:#63758a;background:#edf2f7;border-radius:9px;padding:7px 11px;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.report-card{display:flex;flex-direction:column;gap:13px;padding:18px 19px;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);min-width:0;transition:transform .16s,border-color .16s,box-shadow .16s}
+.report-card:hover{transform:translateY(-2px);border-color:#c9dae9;box-shadow:0 10px 28px rgba(39,79,114,.08)}
+.card-upper{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card-label{font-size:11px;color:#607f99;background:#edf5fb;padding:6px 9px;border-radius:8px;font-weight:670}
+.card-files{font-size:11px;color:#96a3b1;font-weight:570}
+.report-name{font-size:16px;line-height:1.38;font-weight:740;letter-spacing:-.026em;overflow-wrap:anywhere}
+.report-date{font-size:12px;color:var(--muted);margin-top:5px}
+.card-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:auto;padding-top:2px}
+.action{border:1px solid #dbe7f0;background:#f6f9fc;border-radius:9px;padding:10px 13px;color:#446176;text-decoration:none;font-size:12px;font-weight:690;display:inline-flex;align-items:center;gap:7px;min-height:39px}
+.action.primary{background:#197baa;border-color:#197baa;color:white}
+.action:hover{filter:brightness(.96)}
+.empty{border:1px dashed #d5dfe9;background:#fcfdff;border-radius:14px;padding:28px;color:var(--muted);font-size:13px;line-height:1.6}
+.empty strong{display:block;color:#50657b;font-size:14px;margin-bottom:6px}
+.loading{margin-top:22px}
+footer{background:white;border-top:1px solid var(--line);font-size:12px;color:#8291a5}
+.foot-inner{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;padding-top:23px;padding-bottom:23px}
+@media(max-width:1050px){.workspace{grid-template-columns:205px minmax(0,1fr);gap:17px}.cards{grid-template-columns:1fr}}
+@media(max-width:760px){
+ .shell{padding-left:17px;padding-right:17px}
+ header{height:auto;min-height:75px}.header-inner{padding-top:13px;padding-bottom:13px}
+ .header-tag{font-size:0;padding:10px}.header-tag .green-dot{width:9px;height:9px}
+ .hero{padding-top:33px}
+ .overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .stat{padding:16px}.stat-value{font-size:24px}
+ .workspace{display:block}.sidebar{position:static;margin-bottom:22px;padding:13px}
+ .side-caption,.sidebar-note{display:none}.nav-list{display:flex;flex-direction:row;overflow-x:auto;gap:5px;scrollbar-width:thin}
+ .nav-item{min-width:132px;width:auto;padding:9px}.nav-symbol{display:none}.nav-name small{font-size:10px}.nav-count{min-width:22px;padding:4px}
+ .cards{grid-template-columns:1fr}.searchbar{grid-template-columns:1fr}
+ .content-title{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.report-card{transition:none}}
 </style>
-</head><body>
-<header><div class="wrap top"><div class="brand"><div class="logo">☀️</div><div><div class="mini">HOME ASSISTANT · SELF-HOSTED</div><h1>Solar Energy Analytics</h1></div></div><div class="pill">🔒 Private report library</div></div></header>
-<main class="wrap">
-<section class="hero"><div class="mini">ENERGY INTELLIGENCE / ЕНЕРГЕТИЧНА АНАЛІТИКА</div>
-<h2>Your energy,<br><span>beautifully documented.</span></h2>
-<p>Explore historical solar performance, compare reporting periods and open interactive HTML dashboards or PDF reports.</p></section>
-<section class="metrics"><div class="metric"><div class="num" id="total">—</div><div class="sub">Reports / Звіти</div></div><div class="metric"><div class="num" id="pdfCount">—</div><div class="sub">PDF documents</div></div><div class="metric"><div class="num" id="last">—</div><div class="sub">Latest report / Останній</div></div></section>
-<div class="sectiontitle"><h3>Report archive / Архів звітів</h3><span id="resultCount"></span></div>
-<div class="toolbar"><input id="search" type="search" aria-label="Search reports" placeholder="Search by date / Пошук за датою">
-<select id="period" aria-label="Report period"><option value="">All periods / Усі періоди</option><option value="daily">Daily / Щоденні</option><option value="weekly">Weekly / Щотижневі</option><option value="monthly">Monthly / Щомісячні</option><option value="quarterly">Quarterly / Щоквартальні</option><option value="yearly">Yearly / Річні</option></select></div>
-<div id="results" class="grid" aria-live="polite"><div class="empty">Loading reports / Завантаження звітів…</div></div>
-</main><footer><div class="wrap">Solar Energy Analytics · Local private archive · Reports depend on Home Assistant historical statistics</div></footer>
+</head>
+<body>
+<header>
+  <div class="shell header-inner">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">☀️</span>
+      <div><div class="brand-title">Solar Energy Analytics</div><div class="brand-sub">Home Assistant · Local report library</div></div>
+    </div>
+    <div class="header-tag"><span class="green-dot" aria-hidden="true"></span>Private local archive / Приватний архів</div>
+  </div>
+</header>
+<main class="shell">
+  <section class="hero" aria-labelledby="page-title">
+    <div class="eyebrow">REPORT CENTER / ЦЕНТР ЗВІТНОСТІ</div>
+    <h1 id="page-title">Your solar reports,<br><em>organized in one place.</em></h1>
+    <p>Browse your power station reports by period, view detailed interactive charts and download PDFs. / Переглядайте звіти електростанції за періодами, інтерактивні графіки та PDF-документи.</p>
+  </section>
+  <section class="overview" aria-label="Archive summary">
+    <article class="stat"><div class="stat-title"><span class="stat-icon">▦</span>All reports / Усі звіти</div><div class="stat-value" id="total">—</div><div class="stat-sub">Saved report periods / Періоди</div></article>
+    <article class="stat"><div class="stat-title"><span class="stat-icon">▤</span>PDF documents</div><div class="stat-value" id="pdfCount">—</div><div class="stat-sub">Available to download</div></article>
+    <article class="stat"><div class="stat-title"><span class="stat-icon">◷</span>Latest period / Останній</div><div class="stat-value" id="last">—</div><div class="stat-sub">Most recent archived report</div></article>
+    <article class="stat"><div class="stat-title"><span class="stat-icon">☀</span>Storage / Сховище</div><div class="stat-value" style="font-size:22px;margin-top:20px">Local</div><div class="stat-sub">Secure self-hosted archive</div></article>
+  </section>
+  <div class="workspace">
+    <aside class="sidebar" aria-label="Report categories">
+      <div class="side-caption">Library / Бібліотека</div>
+      <nav class="nav-list" id="categories">
+        <button type="button" class="nav-item active" data-period="all" aria-pressed="true"><span class="nav-symbol">▦</span><span class="nav-name">All reports<small>Усі звіти</small></span><span class="nav-count" id="count-all">0</span></button>
+        <button type="button" class="nav-item" data-period="daily" aria-pressed="false"><span class="nav-symbol">☀</span><span class="nav-name">Daily<small>Щоденні</small></span><span class="nav-count" id="count-daily">0</span></button>
+        <button type="button" class="nav-item" data-period="weekly" aria-pressed="false"><span class="nav-symbol">▤</span><span class="nav-name">Weekly<small>Щотижневі</small></span><span class="nav-count" id="count-weekly">0</span></button>
+        <button type="button" class="nav-item" data-period="monthly" aria-pressed="false"><span class="nav-symbol">▥</span><span class="nav-name">Monthly<small>Щомісячні</small></span><span class="nav-count" id="count-monthly">0</span></button>
+        <button type="button" class="nav-item" data-period="quarterly" aria-pressed="false"><span class="nav-symbol">◫</span><span class="nav-name">Quarterly<small>Квартальні</small></span><span class="nav-count" id="count-quarterly">0</span></button>
+        <button type="button" class="nav-item" data-period="yearly" aria-pressed="false"><span class="nav-symbol">◴</span><span class="nav-name">Yearly<small>Річні</small></span><span class="nav-count" id="count-yearly">0</span></button>
+      </nav>
+      <div class="sidebar-note">🔒 Reports are stored on your server. This website provides read-only access to your local archive.<br>Звіти зберігаються на вашому сервері.</div>
+    </aside>
+    <div class="content">
+      <div class="content-top">
+        <div><div class="section-kicker">BROWSE & DISCOVER / ПОШУК</div><h2 class="content-title" id="viewTitle">All reports / Усі звіти</h2><p class="content-description" id="viewDescription">Browse by reporting period / Перегляд за періодом</p></div>
+      </div>
+      <div class="searchbar">
+        <div class="field"><span class="search-symbol" aria-hidden="true">⌕</span><input type="search" id="search" placeholder="Search dates, e.g. 2026-11 / Пошук за датою" aria-label="Search report dates"></div>
+        <div class="field"><select id="sort" aria-label="Report sort order"><option value="newest">Newest first / Спочатку нові</option><option value="oldest">Oldest first / Спочатку старі</option></select></div>
+      </div>
+      <div class="result-meta" id="resultCount" aria-live="polite"></div>
+      <div id="reportSections" aria-live="polite"><div class="empty loading">Loading reports / Завантаження звітів…</div></div>
+    </div>
+  </div>
+</main>
+<footer><div class="shell foot-inner"><span>© Solar Energy Analytics · Self-hosted report library</span><span>Data from Home Assistant / Дані Home Assistant</span></div></footer>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-let bundles=[];
-const label={daily:"Daily / Щоденний",weekly:"Weekly / Тижневий",monthly:"Monthly / Місячний",quarterly:"Quarterly / Квартальний",yearly:"Yearly / Річний"};
-function render(){
- const needle=$("search").value.trim().toLowerCase(), period=$("period").value;
- const filtered=bundles.filter(b=>(!period||b.period===period)&&(!needle||b.date.includes(needle)||b.period.includes(needle)));
- $("resultCount").textContent=filtered.length+" shown / показано";
- $("results").replaceChildren();
- if(!filtered.length){const e=document.createElement("div");e.className="empty";e.textContent="No matching reports / Звітів не знайдено";$("results").append(e);return;}
- for(const b of filtered){
-  const card=document.createElement("article");card.className="card";
-  const head=document.createElement("div");head.className="cardhead";
-  const tag=document.createElement("span");tag.className="tag";tag.textContent=label[b.period];head.append(tag);
-  const date=document.createElement("div");date.className="date";date.textContent=b.date;
-  const h=document.createElement("h4");h.textContent="Energy report / Енергетичний звіт";
-  const actions=document.createElement("div");actions.className="actions";
-  for(const [kind,title,cls] of [["html","↗ Interactive HTML","btn"],["pdf","↓ PDF","btn secondary"]]){
-   if(!b[kind])continue;const a=document.createElement("a");a.className=cls;a.textContent=title;a.href=b[kind];a.target="_blank";a.rel="noopener noreferrer";actions.append(a);
-  }
-  card.append(head,h,date,actions);$("results").append(card);
+const TYPES=[
+ {id:"daily",label:"Daily",uk:"Щоденні",singular:"Daily report / Щоденний звіт",symbol:"☀",hint:"Day by day / За кожен день"},
+ {id:"weekly",label:"Weekly",uk:"Щотижневі",singular:"Weekly report / Тижневий звіт",symbol:"▤",hint:"Previous weeks / За тижнями"},
+ {id:"monthly",label:"Monthly",uk:"Щомісячні",singular:"Monthly report / Місячний звіт",symbol:"▥",hint:"Monthly summaries / За місяцями"},
+ {id:"quarterly",label:"Quarterly",uk:"Квартальні",singular:"Quarterly report / Квартальний звіт",symbol:"◫",hint:"Quarterly reviews / За кварталами"},
+ {id:"yearly",label:"Yearly",uk:"Річні",singular:"Yearly report / Річний звіт",symbol:"◴",hint:"Annual overview / За роками"}
+];
+let bundles=[],selected="all";
+function make(tag,className,content){
+ const e=document.createElement(tag);
+ if(className)e.className=className;
+ if(content!==undefined)e.textContent=content;
+ return e;
+}
+function fileLabel(date){const parts=date.split("_");return parts.length===2?(parts[0]===parts[1]?parts[0]:parts.join(" → ")):date}
+function makeCard(b,t){
+ const card=make("article","report-card");
+ const upper=make("div","card-upper");
+ upper.append(make("span","card-label",t.label+" / "+t.uk));
+ upper.append(make("span","card-files",[b.html?"HTML":null,b.pdf?"PDF":null].filter(Boolean).join(" · ")));
+ card.append(upper);
+ const info=make("div");
+ info.append(make("div","report-name",t.singular));
+ info.append(make("div","report-date","◷  "+fileLabel(b.date)));
+ card.append(info);
+ const actions=make("div","card-actions");
+ for(const [kind,label,style] of [["html","↗  View interactive / Переглянути","action primary"],["pdf","↓  Download PDF / Завантажити","action"]]){
+  if(!b[kind])continue;
+  const a=make("a",style,label);
+  a.href=b[kind];a.target="_blank";a.rel="noopener noreferrer";
+  actions.append(a);
  }
+ card.append(actions);
+ return card;
+}
+function render(){
+ const query=$("search").value.trim().toLowerCase();
+ const newest=$("sort").value==="newest";
+ const filtered=bundles.filter(b=>(selected==="all"||b.period===selected)&&(!query||(b.date+" "+b.period).toLowerCase().includes(query)));
+ filtered.sort((a,b)=>newest?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
+ $("resultCount").textContent=filtered.length+" matching reports / знайдено звітів: "+filtered.length;
+ const group=$( "reportSections");group.replaceChildren();
+ const targets=selected==="all"?TYPES:TYPES.filter(t=>t.id===selected);
+ if(!targets.length)return;
+ for(const t of targets){
+  const records=filtered.filter(b=>b.period===t.id);
+  const section=make("section","report-section");
+  section.dataset.type=t.id;section.id="section-"+t.id;
+  const head=make("div","section-head");
+  const heading=make("div","section-heading");
+  heading.append(make("div","section-mark",t.symbol));
+  const block=make("div");
+  block.append(make("div","section-name",t.label+" reports"));
+  block.append(make("div","section-translation",t.uk+" · "+t.hint));
+  heading.append(block);head.append(heading);
+  head.append(make("span","section-total",records.length+" reports / звітів"));
+  section.append(head);
+  if(!records.length){
+   const empty=make("div","empty");
+   empty.append(make("strong",query?"No matching reports / Звітів не знайдено":"No reports yet / Поки немає звітів"));
+   empty.append(document.createTextNode(query?"Try another date or clear the search. / Спробуйте іншу дату.":"Reports will appear here after generation. / Звіти з’являться після створення."));
+   section.append(empty);
+  }else{
+   const cards=make("div","cards");
+   for(const b of records)cards.append(makeCard(b,t));
+   section.append(cards);
+  }
+  group.append(section);
+ }
+}
+function activate(type){
+ selected=type;
+ for(const button of document.querySelectorAll("[data-period]")){
+  const active=button.dataset.period===type;
+  button.classList.toggle("active",active);
+  button.setAttribute("aria-pressed",String(active));
+ }
+ const t=TYPES.find(x=>x.id===type);
+ $("viewTitle").textContent=t?t.label+" reports / "+t.uk:"All reports / Усі звіти";
+ $("viewDescription").textContent=t?t.hint:"Browse by reporting period / Перегляд за періодом";
+ render();
 }
 async function load(){
  try{
-  const response=await fetch("/api/reports",{cache:"no-store"});if(!response.ok)throw Error("HTTP "+response.status);
-  const items=(await response.json()).reports||[];const byId=new Map();
-  for(const f of items){
-   const key=f.period+"/"+f.filename.replace(/\.(?:pdf|html)$/,"");
-   if(!byId.has(key))byId.set(key,{period:f.period,date:f.filename.match(/\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}/)?.[0]||"",modified:f.modified});
+  const response=await fetch("/api/reports",{cache:"no-store"});
+  if(!response.ok)throw Error("Request failed");
+  const payload=await response.json();
+  if(!Array.isArray(payload.reports))throw Error("Invalid response");
+  const byId=new Map(),pdfs=new Set();
+  for(const f of payload.reports){
+   if(!TYPES.some(t=>t.id===f.period)||!["html","pdf"].includes(f.kind))continue;
+   if(typeof f.filename!=="string"||typeof f.url!=="string"||!/^\/report\/(?:daily|weekly|monthly|quarterly|yearly)\//.test(f.url))continue;
+   const date=f.filename.match(/\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}/)?.[0];
+   if(!date)continue;
+   const key=f.period+"/"+date;
+   if(!byId.has(key))byId.set(key,{period:f.period,date});
    byId.get(key)[f.kind]=f.url;
+   if(f.kind==="pdf")pdfs.add(key);
   }
   bundles=[...byId.values()].sort((a,b)=>b.date.localeCompare(a.date));
-  $("total").textContent=bundles.length;$("pdfCount").textContent=items.filter(x=>x.kind==="pdf").length;
-  $("last").textContent=bundles[0]?.date.split("_")[1]||"—";render();
- }catch(e){$("results").textContent="Report library unavailable / Архів недоступний";$("resultCount").textContent="";}
+  $("total").textContent=bundles.length;
+  $("pdfCount").textContent=pdfs.size;
+  $("last").textContent=bundles.length?bundles[0].date.split("_")[1]:"—";
+  $("count-all").textContent=bundles.length;
+  for(const t of TYPES)$("count-"+t.id).textContent=bundles.filter(b=>b.period===t.id).length;
+  render();
+ }catch(error){
+  $("resultCount").textContent="";
+  const container=$("reportSections");container.replaceChildren();
+  const empty=make("div","empty");
+  empty.append(make("strong","Unable to load report library / Не вдалося завантажити архів"));
+  empty.append(document.createTextNode("Check the report API service and try reloading the page. / Перевірте API та оновіть сторінку."));
+  container.append(empty);
+ }
 }
-$("search").addEventListener("input",render);$("period").addEventListener("change",render);load();
-</script></body></html>
+for(const item of document.querySelectorAll("[data-period]"))item.addEventListener("click",()=>activate(item.dataset.period));
+$("search").addEventListener("input",render);
+$("sort").addEventListener("change",render);
+load();
+</script>
+</body>
+</html>
