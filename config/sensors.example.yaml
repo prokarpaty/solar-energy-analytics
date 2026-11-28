@@ -7,3 +7,11 @@ energy:
   battery_charge: sensor.REPLACE_ME_BATTERY_CHARGE_ENERGY
   battery_discharge: sensor.REPLACE_ME_BATTERY_DISCHARGE_ENERGY
   inverter_losses: sensor.REPLACE_ME_INVERTER_LOSSES_ENERGY
+
+# Optional activation dates for per-metric coverage, in Europe/Kyiv local time.
+# These dates only change the *additional* scoped completeness indicator;
+# original report-period coverage, measured energy and totals are unchanged.
+# Only set dates you have verified. Do not guess an approximate start.
+# energy_start_dates:
+#   grid_export: '2026-09-01'
+#   grid_import: 'YYYY-MM-DD'  # replace with exact verified date
