@@ -28,6 +28,7 @@ from email_security import (
 from email.utils import formatdate, make_msgid
 from html import escape
 from localization import Localizer
+from observed_energy import display_energy
 from secure_files import write_private, PrivateFileHandler
 
 
@@ -99,7 +100,10 @@ def build_email(data, language=None):
             continue
         item = data["energy"].get(key, {})
 
-        value = fmt(item.get("total"), 1)
+        displayed, kind = display_energy(item, data["report_type"])
+        value = fmt(displayed, 1)
+        value_note = t("presentation.observed_label") if kind == "observed" else ""
+        display_text = f"{value} ({value_note})" if value_note else value
 
         coverage = fmt(item.get("coverage"), 2)
 
@@ -113,7 +117,7 @@ def build_email(data, language=None):
             <td style="padding:12px;text-align:right;
                        font-weight:bold;color:{color};
                        border-bottom:1px solid #e2e8f0">
-                {escape(value)}
+                {escape(display_text)}
             </td>
             <td style="padding:12px;text-align:right;
                        border-bottom:1px solid #e2e8f0">
@@ -123,12 +127,16 @@ def build_email(data, language=None):
         """)
 
         plain_rows.append(
-            f"{label}: {value} {unit} "
+            f"{label}: {display_text} {unit} "
             f"({coverage}%; {status})"
         )
 
         if item.get("status") != "complete":
             warnings.append(f"{label}: {status}")
+        if kind == "observed":
+            notice = t("presentation.observed_explanation")
+            if notice not in warnings:
+                warnings.append(notice)
 
     energy = data["energy"]
 
