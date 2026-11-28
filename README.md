@@ -324,3 +324,19 @@ python /app/scripts/render_report.py /app/reports/yearly/solar-year_to_date-2026
 ```
 
 The example includes July 1 through November 27, 2026. It never includes uncompleted days or future dates. The HTML/PDF appear in the Yearly portal tab. / Команди формують окремий звіт за 1 липня – 27 листопада 2026 року. Автоматичний річний розклад залишається без змін.
+
+## Per-metric historical start dates / Індивідуальні дати початку статистики
+
+Edit the locally managed `config/sensors.yaml`, adding the optional **top-level** `energy_start_dates` mapping. These dates are local calendar dates in the configured report timezone and must be **explicitly verified**.
+
+```yaml
+energy_start_dates:
+  grid_export: '2026-09-01'
+  # grid_import: '2026-10-15'  # Example only: use the verified exact activation date
+```
+
+The July–November 2026 report contains nonzero grid-import observations in September, so do not use a mid-October import activation date without first deciding whether you mean sensor-statistic availability or operational use.
+
+The original **whole-period** coverage, records, raw readings, observed energy and total remain unchanged. The report adds independent per-metric **since activation** hourly coverage, missing-hour and counter-bridged counts; it never fills missing hours, removes earlier observations, or retroactively invents energy.
+
+An activation date after a report's end displays *not active during this reporting period*. Existing reports with no activation fields remain valid. Generate a new JSON report and re-render HTML/PDF to apply new dates; changing config alone does not rewrite archived reports.
