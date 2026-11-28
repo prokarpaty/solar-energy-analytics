@@ -1,5 +1,5 @@
-# Optional services; start only after provisioning secrets/web_htpasswd and, optionally,
-# secrets/google_drive.json. Never replace the original scheduler's compose project.
+# Optional local web portal: provision secrets/web_htpasswd before starting.
+# Keep the existing reporting scheduler and its Compose project unchanged.
 services:
   report-api:
     image: solar-energy-analytics:local
