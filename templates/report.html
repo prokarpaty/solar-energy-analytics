@@ -100,6 +100,18 @@ h2 {
     color: #64748b;
     font-size: 11px;
 }
+.observed-label {
+    color: #9a590e;
+    font-size: 11px;
+    font-weight: 700;
+}
+.observed-note {
+    padding: 13px 15px;
+    background: #fff7e6;
+    border-left: 4px solid #d97706;
+    margin: 16px 0;
+    break-inside: avoid;
+}
 
 .chart {
     margin: 18px 0;
@@ -219,6 +231,13 @@ button {
 </div>
 {% endif %}
 
+{% if has_observed_energy %}
+<div class="observed-note">
+    <strong>{{ t('presentation.observed_heading') }}</strong>
+    {{ t('presentation.observed_explanation') }}
+</div>
+{% endif %}
+
 {% if "kpi_summary" in section_numbers %}
 <h2>{{ section_numbers["kpi_summary"] }}. {{ t('presentation.template_3') }}</h2>
 
@@ -228,6 +247,7 @@ button {
     <div class="kpi-label">{{ item.label }}</div>
     <div class="kpi-value">{{ item.value }}</div>
     <div class="unit">{{ t('unit.energy') }}</div>
+    {% if item.value_note %}<div class="observed-label">{{ item.value_note }}</div>{% endif %}
     <div class="unit">{{ item.status }}</div>
 </div>
 {% endfor %}
@@ -250,7 +270,7 @@ button {
 {% for item in energy %}
 <tr>
     <td>{{ item.label }}</td>
-    <td>{{ item.value }}</td>
+    <td>{{ item.value }}{% if item.value_note %}<div class="observed-label">{{ item.value_note }}</div>{% endif %}</td>
     <td>{{ item.coverage }}</td>
     <td>{{ item.status }}</td>
 </tr>
