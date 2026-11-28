@@ -169,6 +169,58 @@ footer{background:white;border-top:1px solid var(--line);font-size:12px;color:#8
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
+let LANG="en";
+const tr=(en,uk)=>LANG==="uk"?uk:en;
+function setText(selector,en,uk){
+ const el=document.querySelector(selector);
+ if(el)el.textContent=tr(en,uk);
+}
+function translateStatic(){
+ document.documentElement.lang=LANG;
+ setText(".brand-sub","Home Assistant · Local report library","Home Assistant · Локальний архів звітів");
+ const tag=document.querySelector(".header-tag");
+ if(tag&&tag.lastChild.nodeType===Node.TEXT_NODE)tag.lastChild.textContent=tr("Private local archive","Приватний локальний архів");
+ setText(".eyebrow","REPORT CENTER","ЦЕНТР ЗВІТНОСТІ");
+ const heading=$("page-title");
+ if(heading){heading.firstChild.textContent=tr("Your solar reports,","Ваші сонячні звіти,");heading.querySelector("em").textContent=tr("organized in one place.","упорядковані в одному місці.");}
+ setText(".hero p","Browse your power station reports by period, view detailed interactive charts and download PDFs.","Переглядайте звіти електростанції за періодами, інтерактивні графіки та PDF-документи.");
+ const stats=[
+  ["All reports","Усі звіти","Saved report periods","Збережені звітні періоди"],
+  ["PDF documents","PDF-документи","Available to download","Доступні для завантаження"],
+  ["Latest period","Останній період","Most recent archived report","Найновіший звіт в архіві"],
+  ["Storage","Сховище","Secure self-hosted archive","Приватний архів на сервері"]
+ ];
+ document.querySelectorAll(".stat").forEach((card,i)=>{
+  const title=card.querySelector(".stat-title"),sub=card.querySelector(".stat-sub");
+  if(title&&title.lastChild.nodeType===Node.TEXT_NODE)title.lastChild.textContent=tr(stats[i][0],stats[i][1]);
+  if(sub)sub.textContent=tr(stats[i][2],stats[i][3]);
+ });
+ setText(".stat:last-child .stat-value","Local","Локально");
+ setText(".side-caption","Library","Бібліотека");
+ const names=[
+  ["All reports","Усі звіти"],["Daily","Щоденні"],["Weekly","Щотижневі"],
+  ["Monthly","Щомісячні"],["Quarterly","Квартальні"],["Yearly","Річні"]
+ ];
+ const buttons=[...document.querySelectorAll(".nav-item")];
+ buttons.forEach((button,i)=>{
+  const name=button.querySelector(".nav-name"),small=name?.querySelector("small");
+  if(name?.firstChild)name.firstChild.textContent=tr(names[i][0],names[i][1]);
+  if(small)small.textContent=tr(names[i][1],names[i][0]);
+  // Do not repeat the opposite language below the selected one.
+  if(small)small.hidden=true;
+ });
+ setText(".sidebar-note",tr("Reports are stored on your server. Read-only access to your archive.","Звіти зберігаються на сервері. Доступ до архіву лише для читання."),tr("Reports are stored on your server. Read-only access to your archive.","Звіти зберігаються на сервері. Доступ до архіву лише для читання."));
+ setText(".section-kicker","BROWSE & DISCOVER","ПОШУК І ПЕРЕГЛЯД");
+ setText("#viewTitle","All reports","Усі звіти");
+ setText("#viewDescription","Browse by reporting period","Перегляд за звітними періодами");
+ $("search").placeholder=tr("Search by date, e.g. 2026-11","Пошук за датою, наприклад 2026-11");
+ setText('#sort option[value="newest"]',"Newest first","Спочатку нові");
+ setText('#sort option[value="oldest"]',"Oldest first","Спочатку старі");
+ const foot=document.querySelectorAll(".foot-inner span");
+ if(foot[0])foot[0].textContent=tr("© Solar Energy Analytics · Self-hosted report library","© Solar Energy Analytics · Локальний архів звітів");
+ if(foot[1])foot[1].textContent=tr("Data from Home Assistant","Дані з Home Assistant");
+}
+
 const TYPES=[
  {id:"daily",label:"Daily",uk:"Щоденні",singular:"Daily report / Щоденний звіт",symbol:"☀",hint:"Day by day / За кожен день"},
  {id:"weekly",label:"Weekly",uk:"Щотижневі",singular:"Weekly report / Тижневий звіт",symbol:"▤",hint:"Previous weeks / За тижнями"},
@@ -187,7 +239,7 @@ function fileLabel(date){const parts=date.split("_");return parts.length===2?(pa
 function makeCard(b,t){
  const card=make("article","report-card");
  const upper=make("div","card-upper");
- upper.append(make("span","card-label",t.label+" / "+t.uk));
+ upper.append(make("span","card-label",tr(t.label,t.uk)));
  upper.append(make("span","card-files",[b.html?"HTML":null,b.pdf?"PDF":null].filter(Boolean).join(" · ")));
  card.append(upper);
  const info=make("div");
@@ -195,7 +247,7 @@ function makeCard(b,t){
  info.append(make("div","report-date","◷  "+fileLabel(b.date)));
  card.append(info);
  const actions=make("div","card-actions");
- for(const [kind,label,style] of [["html","↗  View interactive / Переглянути","action primary"],["pdf","↓  Download PDF / Завантажити","action"]]){
+ for(const [kind,label,style] of [["html",tr("↗  View interactive","↗  Переглянути"),"action primary"],["pdf",tr("↓  Download PDF","↓  Завантажити PDF"),"action"]]){
   if(!b[kind])continue;
   const a=make("a",style,label);
   a.href=b[kind];a.target="_blank";a.rel="noopener noreferrer";
@@ -209,7 +261,7 @@ function render(){
  const newest=$("sort").value==="newest";
  const filtered=bundles.filter(b=>(selected==="all"||b.period===selected)&&(!query||(b.date+" "+b.period).toLowerCase().includes(query)));
  filtered.sort((a,b)=>newest?b.date.localeCompare(a.date):a.date.localeCompare(b.date));
- $("resultCount").textContent=filtered.length+" matching reports / знайдено звітів: "+filtered.length;
+ $("resultCount").textContent=tr(filtered.length+" matching reports","Знайдено звітів: "+filtered.length);
  const group=$( "reportSections");group.replaceChildren();
  const targets=selected==="all"?TYPES:TYPES.filter(t=>t.id===selected);
  if(!targets.length)return;
@@ -221,15 +273,15 @@ function render(){
   const heading=make("div","section-heading");
   heading.append(make("div","section-mark",t.symbol));
   const block=make("div");
-  block.append(make("div","section-name",t.label+" reports"));
-  block.append(make("div","section-translation",t.uk+" · "+t.hint));
+  block.append(make("div","section-name",tr(t.label+" reports",t.uk+" звіти")));
+  block.append(make("div","section-translation",tr(t.hint.split(" / ")[0],t.hint.split(" / ")[1])));
   heading.append(block);head.append(heading);
-  head.append(make("span","section-total",records.length+" reports / звітів"));
+  head.append(make("span","section-total",tr(records.length+" reports",records.length+" звітів")));
   section.append(head);
   if(!records.length){
    const empty=make("div","empty");
-   empty.append(make("strong",query?"No matching reports / Звітів не знайдено":"No reports yet / Поки немає звітів"));
-   empty.append(document.createTextNode(query?"Try another date or clear the search. / Спробуйте іншу дату.":"Reports will appear here after generation. / Звіти з’являться після створення."));
+   empty.append(make("strong",query?tr("No matching reports","Звітів не знайдено"):tr("No reports yet","Поки немає звітів")));
+   empty.append(document.createTextNode(query?tr("Try another date or clear the search.","Спробуйте іншу дату або очистіть пошук."):tr("Reports will appear here after generation.","Звіти з’являться після створення.")));
    section.append(empty);
   }else{
    const cards=make("div","cards");
@@ -247,8 +299,8 @@ function activate(type){
   button.setAttribute("aria-pressed",String(active));
  }
  const t=TYPES.find(x=>x.id===type);
- $("viewTitle").textContent=t?t.label+" reports / "+t.uk:"All reports / Усі звіти";
- $("viewDescription").textContent=t?t.hint:"Browse by reporting period / Перегляд за періодом";
+ $("viewTitle").textContent=t?tr(t.label+" reports",t.uk):tr("All reports","Усі звіти");
+ $("viewDescription").textContent=t?tr(t.hint.split(" / ")[0],t.hint.split(" / ")[1]):tr("Browse by reporting period","Перегляд за періодом");
  render();
 }
 async function load(){
@@ -279,15 +331,25 @@ async function load(){
   $("resultCount").textContent="";
   const container=$("reportSections");container.replaceChildren();
   const empty=make("div","empty");
-  empty.append(make("strong","Unable to load report library / Не вдалося завантажити архів"));
-  empty.append(document.createTextNode("Check the report API service and try reloading the page. / Перевірте API та оновіть сторінку."));
+  empty.append(make("strong",tr("Unable to load report library","Не вдалося завантажити архів")));
+  empty.append(document.createTextNode(tr("Check the report API service and reload the page.","Перевірте API та оновіть сторінку.")));
   container.append(empty);
  }
 }
 for(const item of document.querySelectorAll("[data-period]"))item.addEventListener("click",()=>activate(item.dataset.period));
 $("search").addEventListener("input",render);
 $("sort").addEventListener("change",render);
-load();
+async function boot(){
+ try{
+  const response=await fetch("/api/config",{cache:"no-store"});
+  if(response.ok){const info=await response.json();LANG=info.language==="uk"?"uk":"en";}
+ }catch(error){LANG="en";}
+ translateStatic();
+ const loading=document.querySelector(".loading");
+ if(loading)loading.textContent=tr("Loading reports…","Завантаження звітів…");
+ await load();
+}
+boot();
 </script>
 </body>
 </html>
