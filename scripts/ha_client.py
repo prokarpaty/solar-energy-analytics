@@ -222,6 +222,49 @@ def valid_rows(rows, start, end):
     return {key: row for key, row in records.items() if key not in conflicts}
 
 
+def assess_energy_gaps(records, expected_set):
+    """Classify absent hourly slots without manufacturing hourly energy.
+
+    A gap is bridged only when both boundary counters exist, their
+    cumulative difference equals the next recorded hourly change,
+    and neither is negative. This proves the observed change includes
+    the interval, but never supplies an hourly allocation.
+    """
+    usable = {
+        hour: row for hour, row in records.items()
+        if numeric(row.get("change"))
+    }
+    missing = expected_set - set(usable)
+    bridged = 0
+    intervals = 0
+    previous_hour = None
+    previous = None
+
+    for hour in sorted(usable):
+        current = usable[hour]
+        if previous_hour is not None and hour > previous_hour + 3600000:
+            between = (hour - previous_hour) // 3600000 - 1
+            old_sum = previous.get("sum")
+            new_sum = current.get("sum")
+            change = current.get("change")
+            if (
+                numeric(old_sum) and numeric(new_sum)
+                and numeric(change) and change >= -0.000001
+                and new_sum >= old_sum - 0.000001
+                and math.isclose(new_sum - old_sum, change,
+                                 rel_tol=0.000001, abs_tol=0.01)
+            ):
+                bridged += between
+                intervals += 1
+        previous_hour, previous = hour, current
+
+    return {
+        "bridged_missing_hours": bridged,
+        "unresolved_missing_hours": len(missing) - bridged,
+        "bridged_intervals": intervals
+    }
+
+
 def summarize_energy(rows, start, end):
     expected_set = expected_hours(start, end)
     expected = len(expected_set)
@@ -252,6 +295,8 @@ def summarize_energy(rows, start, end):
         len(changes) / expected * 100, 2
     )
 
+    quality = assess_energy_gaps(records, expected_set)
+
     result = {
         "total": None,
         "observed_change": round(observed, 3)
@@ -264,7 +309,8 @@ def summarize_energy(rows, start, end):
         "method": None,
         "missing_hours": len(missing),
         "missing_timestamps": missing,
-        "counter_decreases": None
+        "counter_decreases": None,
+        "quality": quality
     }
 
     if not ordered or not changes:

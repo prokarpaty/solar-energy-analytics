@@ -20,11 +20,21 @@ def fail(message):
 
 def compare_summary(stored, calculated):
 
-    if set(stored) != set(calculated):
+    # New reports carry recomputed gap-quality metadata. Old signed
+    # reports remain readable without silently trusting extra fields.
+    expected_keys = set(calculated)
+    allowed_legacy = (
+        "quality" in expected_keys
+        and "quality" not in stored
+        and set(stored) == expected_keys - {"quality"}
+    )
+    if set(stored) != expected_keys and not allowed_legacy:
 
         fail("Statistical summary fields mismatch")
 
     for key, expected in calculated.items():
+        if key == "quality" and allowed_legacy:
+            continue
 
         actual = stored[key]
 

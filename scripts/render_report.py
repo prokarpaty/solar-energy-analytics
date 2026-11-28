@@ -91,12 +91,27 @@ def build_context(data, language=None, profile=None):
         item = data["energy"].get(key, {})
 
         display_value, display_kind = display_energy(item, data["report_type"])
+        quality = item.get("quality")
+        quality_note = ""
+        if quality is not None and item.get("missing_hours", 0):
+            bridged = quality["bridged_missing_hours"]
+            unresolved = quality["unresolved_missing_hours"]
+            quality_note = loc.text(
+                "presentation.energy_gap_quality",
+                bridged=bridged, unresolved=unresolved
+            )
+            if bridged:
+                warnings.append(loc.text(
+                    "presentation.energy_gap_bridge_warning",
+                    label=label, bridged=bridged
+                ))
         energy.append({
             "key": key,
             "label": label,
             "color": color,
             "value": fmt(display_value),
             "value_kind": display_kind,
+            "quality_note": quality_note,
             "value_note": (loc.text("presentation.observed_label")
                            if display_kind == "observed" else ""),
             "coverage": fmt(item.get("coverage", 0), 2) + "%",

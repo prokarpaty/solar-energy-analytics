@@ -113,7 +113,9 @@
     "observed_label": "Measured (partial)",
     "observed_heading": "Partial measured energy — not the full period total.",
     "observed_explanation": "The figures marked “Measured (partial)” are sums of available hourly energy changes only. Missing hours are not estimated; values must not be treated as complete-period totals or used for billing.",
-    "title_year_to_date": "Year-to-date analytical report"
+    "title_year_to_date": "Year-to-date analytical report",
+    "energy_gap_quality": "Missing hourly slots: {bridged} h bridged by cumulative counter; {unresolved} h unresolved.",
+    "energy_gap_bridge_warning": "{label}: {bridged} missing hourly slots are bridged by validated cumulative readings. The change was recorded when statistics resumed; hourly allocation is unknown. Energy was not counted twice."
   },
   "chart": {
     "no_data": "No historical data",
