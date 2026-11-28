@@ -508,7 +508,7 @@ def collect_report(report_type, now=None, start_date=None):
             name: {
                 **summarize_energy(energy_raw.get(sensor, []), start, end),
                 **({"activation": summarize_activation(
-                    energy_raw.get(sensor, []), start, end, activation_dates[name]
+                    energy_raw.get(sensor, []), start, end, activation_dates[name], TZ.key
                 )} if name in activation_dates else {})
             }
             for name, sensor in energy.items()
