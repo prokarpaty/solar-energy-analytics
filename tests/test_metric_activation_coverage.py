@@ -87,6 +87,23 @@ class ActivationCoverageTests(unittest.TestCase):
         with self.assertRaises(ReportValidationError):
             compare_summary(result,calculated)
 
+    def test_dst_boundary_uses_local_activation_midnight(self):
+        start=datetime(2026,10,24,tzinfo=self.tz)
+        end=datetime(2026,10,28,tzinfo=self.tz)
+        scoped=summarize_activation([],start,end,"2026-10-26",
+                                   timezone_name="Europe/Kyiv")
+        self.assertEqual(scoped["expected_hours"],48)
+        self.assertEqual(scoped["pre_activation_hours"],49)
+        self.assertEqual(scoped["effective_start"],
+                         "2026-10-26T00:00:00+02:00")
+        # Parsing a report from disk yields a fixed-offset tzinfo at the
+        # beginning, which must not be propagated into later local dates.
+        parsed_start=datetime.fromisoformat(start.isoformat())
+        parsed_end=datetime.fromisoformat(end.isoformat())
+        parsed=summarize_activation([],parsed_start,parsed_end,
+                                     "2026-10-26","Europe/Kyiv")
+        self.assertEqual(parsed,scoped)
+
     def test_existing_summaries_without_activation_remain_valid(self):
         item=summarize_energy(self.rows,self.start,self.end)
         validate_energy_summary(item,self.first,self.last,96)
