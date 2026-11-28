@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Solar Energy Analytics · Report Library</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1220;color:#e8f0ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 92% -5%,#20507555,transparent 46%),#0b1220}
+header{border-bottom:1px solid #23354a;background:#101b2dd9;backdrop-filter:blur(20px)}
+.wrap{max-width:1216px;margin:auto;padding:26px 28px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.brand{display:flex;gap:14px;align-items:center}
+.logo{display:grid;place-items:center;width:48px;height:48px;background:#f7af3633;border:1px solid #f7b95688;border-radius:14px;font-size:25px}
+.mini{font-size:12px;letter-spacing:.19em;color:#8ba5c4;text-transform:uppercase;font-weight:700}
+h1{font-size:24px;letter-spacing:-.04em;margin:1px 0}p{color:#9db0ca;line-height:1.6}
+.hero{padding:45px 0 18px}.hero h2{font-size:clamp(32px,5vw,50px);line-height:1.07;letter-spacing:-.055em;margin:0 0 14px}
+.hero h2 span{color:#f2b85e}.pill{border:1px solid #34455d;border-radius:999px;padding:8px 13px;color:#c6d6ee;background:#19263a;font-size:13px}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0 30px}
+.metric{padding:22px;border:1px solid #293e56;border-radius:18px;background:#142237}.num{font-size:29px;font-weight:750;margin-bottom:5px}.sub{color:#91a7c4;font-size:13px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 20px}.toolbar input,.toolbar select{border:1px solid #344d68;background:#122238;color:#e8f0ff;border-radius:12px;padding:12px 14px;font:inherit;min-width:155px}.toolbar input{flex:1}
+.sectiontitle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:24px}
+.sectiontitle h3{font-size:19px;margin:0}.sectiontitle span{color:#90a7c5;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:15px;padding:18px 0 60px}
+.card{border:1px solid #2b4159;background:linear-gradient(150deg,#192e44,#111f32);padding:20px;border-radius:18px;transition:transform .18s,border-color .18s}
+.card:hover{transform:translateY(-2px);border-color:#63809f}.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tag{color:#ffc56d;background:#b8792521;border:1px solid #a9752d77;font-size:12px;border-radius:20px;padding:5px 10px}
+.card h4{font-size:17px;margin:16px 0 6px;word-break:break-word}.date{font-size:13px;color:#95adc8}.actions{display:flex;gap:10px;margin-top:18px}
+a.btn{display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:#0b1725;background:#f0b75e;padding:10px 13px;border-radius:10px;font-weight:700;font-size:13px}
+a.btn.secondary{background:#233b54;color:#dbeafb}
+.empty{text-align:center;color:#91a9c8;padding:60px 20px;border:1px dashed #36516c;border-radius:16px;grid-column:1/-1}
+footer{border-top:1px solid #253b51;padding:25px 0;color:#7890ab;font-size:12px}
+@media(max-width:550px){.wrap{padding:20px 17px}.metrics{gap:8px}.metric{padding:13px}.num{font-size:24px}.grid{grid-template-columns:1fr}}
+</style>
+</head><body>
+<header><div class="wrap top"><div class="brand"><div class="logo">☀️</div><div><div class="mini">HOME ASSISTANT · SELF-HOSTED</div><h1>Solar Energy Analytics</h1></div></div><div class="pill">🔒 Private report library</div></div></header>
+<main class="wrap">
+<section class="hero"><div class="mini">ENERGY INTELLIGENCE / ЕНЕРГЕТИЧНА АНАЛІТИКА</div>
+<h2>Your energy,<br><span>beautifully documented.</span></h2>
+<p>Explore historical solar performance, compare reporting periods and open interactive HTML dashboards or PDF reports.</p></section>
+<section class="metrics"><div class="metric"><div class="num" id="total">—</div><div class="sub">Reports / Звіти</div></div><div class="metric"><div class="num" id="pdfCount">—</div><div class="sub">PDF documents</div></div><div class="metric"><div class="num" id="last">—</div><div class="sub">Latest report / Останній</div></div></section>
+<div class="sectiontitle"><h3>Report archive / Архів звітів</h3><span id="resultCount"></span></div>
+<div class="toolbar"><input id="search" type="search" aria-label="Search reports" placeholder="Search by date / Пошук за датою">
+<select id="period" aria-label="Report period"><option value="">All periods / Усі періоди</option><option value="daily">Daily / Щоденні</option><option value="weekly">Weekly / Щотижневі</option><option value="monthly">Monthly / Щомісячні</option><option value="quarterly">Quarterly / Щоквартальні</option><option value="yearly">Yearly / Річні</option></select></div>
+<div id="results" class="grid" aria-live="polite"><div class="empty">Loading reports / Завантаження звітів…</div></div>
+</main><footer><div class="wrap">Solar Energy Analytics · Local private archive · Reports depend on Home Assistant historical statistics</div></footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+let bundles=[];
+const label={daily:"Daily / Щоденний",weekly:"Weekly / Тижневий",monthly:"Monthly / Місячний",quarterly:"Quarterly / Квартальний",yearly:"Yearly / Річний"};
+function render(){
+ const needle=$("search").value.trim().toLowerCase(), period=$("period").value;
+ const filtered=bundles.filter(b=>(!period||b.period===period)&&(!needle||b.date.includes(needle)||b.period.includes(needle)));
+ $("resultCount").textContent=filtered.length+" shown / показано";
+ $("results").replaceChildren();
+ if(!filtered.length){const e=document.createElement("div");e.className="empty";e.textContent="No matching reports / Звітів не знайдено";$("results").append(e);return;}
+ for(const b of filtered){
+  const card=document.createElement("article");card.className="card";
+  const head=document.createElement("div");head.className="cardhead";
+  const tag=document.createElement("span");tag.className="tag";tag.textContent=label[b.period];head.append(tag);
+  const date=document.createElement("div");date.className="date";date.textContent=b.date;
+  const h=document.createElement("h4");h.textContent="Energy report / Енергетичний звіт";
+  const actions=document.createElement("div");actions.className="actions";
+  for(const [kind,title,cls] of [["html","↗ Interactive HTML","btn"],["pdf","↓ PDF","btn secondary"]]){
+   if(!b[kind])continue;const a=document.createElement("a");a.className=cls;a.textContent=title;a.href=b[kind];a.target="_blank";a.rel="noopener noreferrer";actions.append(a);
+  }
+  card.append(head,h,date,actions);$("results").append(card);
+ }
+}
+async function load(){
+ try{
+  const response=await fetch("/api/reports",{cache:"no-store"});if(!response.ok)throw Error("HTTP "+response.status);
+  const items=(await response.json()).reports||[];const byId=new Map();
+  for(const f of items){
+   const key=f.period+"/"+f.filename.replace(/\.(?:pdf|html)$/,"");
+   if(!byId.has(key))byId.set(key,{period:f.period,date:f.filename.match(/\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}/)?.[0]||"",modified:f.modified});
+   byId.get(key)[f.kind]=f.url;
+  }
+  bundles=[...byId.values()].sort((a,b)=>b.date.localeCompare(a.date));
+  $("total").textContent=bundles.length;$("pdfCount").textContent=items.filter(x=>x.kind==="pdf").length;
+  $("last").textContent=bundles[0]?.date.split("_")[1]||"—";render();
+ }catch(e){$("results").textContent="Report library unavailable / Архів недоступний";$("resultCount").textContent="";}
+}
+$("search").addEventListener("input",render);$("period").addEventListener("change",render);load();
+</script></body></html>
