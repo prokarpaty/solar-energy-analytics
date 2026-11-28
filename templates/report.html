@@ -249,6 +249,7 @@ button {
     <div class="unit">{{ t('unit.energy') }}</div>
     {% if item.value_note %}<div class="observed-label">{{ item.value_note }}</div>{% endif %}
     <div class="unit">{{ item.status }}</div>
+    {% if item.quality_note %}<div class="unit">{{ item.quality_note }}</div>{% endif %}
 </div>
 {% endfor %}
 </div>
@@ -271,7 +272,7 @@ button {
 <tr>
     <td>{{ item.label }}</td>
     <td>{{ item.value }}{% if item.value_note %}<div class="observed-label">{{ item.value_note }}</div>{% endif %}</td>
-    <td>{{ item.coverage }}</td>
+    <td>{{ item.coverage }}{% if item.quality_note %}<div class="unit">{{ item.quality_note }}</div>{% endif %}</td>
     <td>{{ item.status }}</td>
 </tr>
 {% endfor %}
