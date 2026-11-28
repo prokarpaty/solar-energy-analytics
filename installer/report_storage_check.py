@@ -12,6 +12,9 @@ REPORT_TYPES = ("daily", "weekly", "monthly", "quarterly", "yearly")
 
 def read_app_identity(env_path):
     """Read only APP_UID / APP_GID; never print or parse secrets."""
+    env_path = Path(env_path)
+    if env_path.is_symlink() or not env_path.is_file():
+        raise ValueError("Missing or unsafe .env configuration")
     identity = {}
     for line in env_path.read_text(encoding="utf-8").splitlines():
         match = re.fullmatch(r"\s*(APP_UID|APP_GID)=(\d+)\s*", line)
