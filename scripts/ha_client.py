@@ -5,6 +5,7 @@ import yaml
 from ha_connection import validate_url, connect_websocket
 from sensor_validation import validate_configuration
 from unit_normalization import normalize_rows, response_unit
+from energy_activation import parse_activation_config, summarize_activation
 
 from pathlib import Path
 from secret_reader import read_secret
@@ -450,6 +451,7 @@ def collect_report(report_type, now=None, start_date=None):
     with HAClient() as ha:
 
         registry = {m["statistic_id"]: m for m in ha.request("recorder/list_statistic_ids")}
+        activation_dates = parse_activation_config(CONFIG)
         energy, energy_units, measurement_units, warnings = validate_configuration(CONFIG, registry)
         # Fail closed if the unqualified API response scale is ambiguous.
         for sensor, unit in {**energy_units, **measurement_units}.items():
@@ -503,11 +505,12 @@ def collect_report(report_type, now=None, start_date=None):
         "generated_at": datetime.now(TZ).isoformat(),
 
         "energy": {
-            name: summarize_energy(
-                energy_raw.get(sensor, []),
-                start,
-                end
-            )
+            name: {
+                **summarize_energy(energy_raw.get(sensor, []), start, end),
+                **({"activation": summarize_activation(
+                    energy_raw.get(sensor, []), start, end, activation_dates[name]
+                )} if name in activation_dates else {})
+            }
             for name, sensor in energy.items()
         },
 
