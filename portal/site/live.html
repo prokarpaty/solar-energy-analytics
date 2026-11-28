@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1728"><title>Live Energy · Solar Energy Analytics</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#eaf3ff;background:#091321;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -15%,#163953 0%,transparent 50%),#091321}
+a{color:inherit;text-decoration:none}button,input,select{font:inherit}button{cursor:pointer}
+.wrap{max-width:1320px;margin:auto;padding:0 26px}
+header{border-bottom:1px solid #25384b;background:#0d1a2bc9;backdrop-filter:blur(16px)}
+.top{display:flex;justify-content:space-between;align-items:center;padding-top:19px;padding-bottom:19px;gap:16px}
+.logo{display:flex;gap:13px;align-items:center;font-weight:800;font-size:17px}.sun{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#ffbb4930;font-size:23px}
+.topnav{display:flex;gap:9px;align-items:center}.topnav a{border:1px solid #30465a;padding:10px 16px;border-radius:11px;font-size:13px;font-weight:700}.topnav a.active{background:#1e82b3;color:#fff;border-color:#1e82b3}
+h1{font-size:clamp(30px,4vw,46px);margin:4px 0 9px;letter-spacing:-.045em}.intro{color:#9bb1c7;font-size:14px;line-height:1.7}
+.headline{padding:36px 0 20px;display:flex;justify-content:space-between;align-items:end;gap:18px;flex-wrap:wrap}
+.status{display:flex;align-items:center;gap:9px;color:#9eb9cd;font-size:12px;padding:12px 15px;border:1px solid #293c51;border-radius:12px}
+.dot{background:#f0ab4c;width:9px;height:9px;border-radius:50%;display:inline-block}.dot.ok{background:#3fca91}.dot.bad{background:#e77b7e}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.tile,.panel{background:#112236;border:1px solid #293c51;border-radius:19px;box-shadow:0 10px 32px #0002}
+.tile{padding:22px;min-width:0}.tile .label{color:#9eb3cb;font-size:12px;font-weight:650}.tile .number{font-size:clamp(25px,3vw,39px);font-weight:800;letter-spacing:-.055em;margin-top:13px;font-variant-numeric:tabular-nums}
+.tile .unit{font-size:14px;color:#aec1d5;margin-left:4px}.tile .hint{font-size:12px;color:#7994ab;margin-top:5px}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;margin:19px 0}.panel{padding:25px}
+.panel h2{font-size:18px;margin:0 0 6px;letter-spacing:-.025em}.description{font-size:12px;color:#819bb3;margin:0 0 25px}
+.flow{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:12px;min-height:290px}
+.node{border:1px solid #38506a;background:#162d42;border-radius:18px;min-height:119px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px}
+.node .symbol{font-size:27px}.node .value{font-size:21px;font-weight:770;font-variant-numeric:tabular-nums}.node small{font-size:11px;color:#a9c1d8}
+.node.home{background:#164657;border-color:#277b8e}.arrow{text-align:center;font-size:24px;color:#53c9c1}
+.battery-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.soc{font-size:38px;font-weight:820;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.meter{height:13px;border-radius:30px;background:#253a4e;overflow:hidden;margin:20px 0 10px}.fill{height:100%;width:0;background:linear-gradient(90deg,#3fbeb5,#6bd29b);transition:width .4s}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:20px}
+.mini{padding:15px;border:1px solid #293e54;background:#0d1c2e;border-radius:12px}.mini small{color:#93acc4;display:block;font-size:11px;margin-bottom:9px}.mini strong{font-size:19px;font-variant-numeric:tabular-nums}
+.toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}.toolbar h2{font-size:20px;margin:0}
+input,select{border:1px solid #3a5067;border-radius:11px;background:#102237;color:#eaf3ff;padding:11px 13px;min-width:180px}input{width:min(320px,100%)}
+.sensor-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding-bottom:45px}
+.sensor{border:1px solid #2a4058;background:#122438;border-radius:14px;padding:17px;min-width:0}
+.sensor .name{font-size:12px;color:#a4bcd4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sensor .reading{font-size:24px;font-weight:760;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+.sensor .reading small{font-size:12px;font-weight:500;color:#96afc8}
+.sensor .stamp{font-size:10px;color:#7e9ab1}
+.empty{color:#b0c1d3;padding:24px;border:1px dashed #3b5874;border-radius:14px}
+footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 30px}
+@media(max-width:1000px){.stats,.sensor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
+@media(max-width:550px){.wrap{padding:0 15px}.top{flex-wrap:wrap}.stats,.sensor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile,.panel{padding:15px}.sensor{padding:12px}.sensor .reading{font-size:20px}.flow{gap:5px}.node{min-height:105px;padding:7px}.node .value{font-size:15px}.arrow{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.fill{transition:none}}
+</style></head><body>
+<header><div class="wrap top"><a class="logo" href="/"><span class="sun">☀️</span><span>Solar Energy Analytics</span></a>
+<nav class="topnav"><a href="/live.html" class="active" id="navLive">Live energy</a><a href="/" id="navReports">Report library</a></nav></div></header>
+<main class="wrap">
+<section class="headline"><div><div style="font-size:11px;color:#60d0cb;font-weight:780;letter-spacing:.17em" id="eyebrow">REAL-TIME OVERVIEW</div><h1 id="title">Your energy, right now.</h1><div class="intro" id="subtitle">Live readings from Home Assistant · auto-refresh every 10 seconds</div></div>
+<div class="status" role="status" aria-live="polite"><span class="dot" id="dot"></span><span id="status">Connecting to Home Assistant…</span></div></section>
+<section class="stats" aria-label="Current energy">
+<div class="tile"><div class="label" id="labelSolar">☀ Solar generation</div><div class="number"><span id="solar">—</span><span class="unit" id="solarUnit"></span></div><div class="hint" id="hintSolar">Current PV output</div></div>
+<div class="tile"><div class="label" id="labelHome">⌂ House consumption</div><div class="number"><span id="home">—</span><span class="unit" id="homeUnit"></span></div><div class="hint" id="hintHome">Current home load</div></div>
+<div class="tile"><div class="label" id="labelImport">⇢ Grid import</div><div class="number"><span id="grid_import">—</span><span class="unit" id="grid_importUnit"></span></div><div class="hint" id="hintImport">Electricity from grid</div></div>
+<div class="tile"><div class="label" id="labelExport">⇠ Grid export</div><div class="number"><span id="grid_export">—</span><span class="unit" id="grid_exportUnit"></span></div><div class="hint" id="hintExport">Electricity sent to grid</div></div>
+</section>
+<section class="grid">
+<div class="panel"><h2 id="flowTitle">Live energy flow</h2><p class="description" id="flowSub">A simplified view of current measurements (not calculated energy allocation)</p>
+<div class="flow"><div class="node"><span class="symbol">☀️</span><span class="value" id="flowSolar">—</span><small id="flowSolarLabel">Solar</small></div><div class="arrow">→</div><div class="node home"><span class="symbol">🏠</span><span class="value" id="flowHome">—</span><small id="flowHomeLabel">Home</small></div><div class="node"><span class="symbol">🔋</span><span class="value" id="flowBattery">—</span><small id="flowBatteryLabel">Battery power*</small></div><div class="arrow">↔</div><div class="node"><span class="symbol">⚡</span><span class="value" id="flowGrid">—</span><small id="flowGridLabel">Grid import / export</small></div></div>
+<p class="description" id="flowNote" style="margin:10px 0 0">* Battery power sign depends on inverter configuration. No inferred charge direction.</p></div>
+<div class="panel"><div class="battery-top"><div><h2 id="batteryTitle">Battery status</h2><p class="description" id="batterySub" style="margin:6px 0">State of charge</p></div><span class="soc" id="soc">—</span></div><div class="meter"><div class="fill" id="socBar"></div></div><div class="metrics"><div class="mini"><small id="batteryPowerLabel">Battery power</small><strong id="batteryPower">—</strong></div><div class="mini"><small id="sensorsLabel">Available sensors</small><strong id="sensorCount">—</strong></div></div><p class="description" style="margin:28px 0 0" id="freshness">Measurements may be unavailable if sensors are offline.</p></div>
+</section>
+<div class="toolbar"><h2 id="allSensorsTitle">All available live measurements</h2><input id="search" type="search" placeholder="Search sensors…" aria-label="Filter sensor readings"></div>
+<div class="sensor-grid" id="sensors" aria-live="polite"><div class="empty">Loading sensor readings…</div></div>
+</main><footer><div class="wrap" id="footer">Read-only monitoring · No inverter controls · Data from Home Assistant</div></footer>
+<script>
+"use strict";
+const $=x=>document.getElementById(x);let lang="en", rows=[],lastGood=null;
+const tr=(en,uk)=>lang==="uk"?uk:en;
+function n(v){return typeof v==="number"&&Number.isFinite(v)?v.toLocaleString(lang==="uk"?"uk-UA":"en-US",{maximumFractionDigits:2}):"—"}
+function display(x){return x?n(x.value)+" "+x.unit:"—"}
+function age(item){if(!item?.updated)return null;const t=Date.parse(item.updated);return Number.isFinite(t)?Math.max(0,(Date.now()-t)/60000):null}
+function assign(key,row){const stale=age(row)>15;$(key).textContent=row&&!stale?n(row.value):"—";$(key+"Unit").textContent=row&&!stale?row.unit:""}
+function label(id,en,uk){$(id).textContent=tr(en,uk)}
+function translate(){
+document.documentElement.lang=lang;
+const phrases=[
+["navLive","Live energy","Жива енергія"],["navReports","Report library","Архів звітів"],
+["eyebrow","REAL-TIME OVERVIEW","ПОКАЗНИКИ В РЕАЛЬНОМУ ЧАСІ"],["title","Your energy, right now.","Енергія прямо зараз."],
+["subtitle","Live readings from Home Assistant · refresh every 10 seconds","Дані Home Assistant · оновлення кожні 10 секунд"],
+["labelSolar","☀ Solar generation","☀ Сонячна генерація"],["labelHome","⌂ House consumption","⌂ Споживання будинку"],
+["labelImport","⇢ Grid import","⇢ Імпорт з мережі"],["labelExport","⇠ Grid export","⇠ Експорт у мережу"],
+["hintSolar","Current PV output","Поточна потужність СЕС"],["hintHome","Current home load","Поточне навантаження"],
+["hintImport","Electricity from grid","Потужність з мережі"],["hintExport","Electricity to grid","Потужність у мережу"],
+["flowTitle","Live energy flow","Поточний потік енергії"],["flowSub","Current measurements, not calculated energy allocation","Поточні вимірювання без обчислення розподілу енергії"],
+["flowSolarLabel","Solar","Сонце"],["flowHomeLabel","Home","Будинок"],["flowBatteryLabel","Battery power*","Потужність АКБ*"],
+["flowGridLabel","Grid import / export","Мережа: імпорт / експорт"],
+["flowNote","* Battery power sign depends on inverter configuration; charge direction is not inferred.","* Знак потужності АКБ залежить від інвертора; напрям заряду не визначається автоматично."],
+["batteryTitle","Battery status","Стан акумулятора"],["batterySub","State of charge","Рівень заряду"],
+["batteryPowerLabel","Battery power","Потужність АКБ"],["sensorsLabel","Available sensors","Доступні датчики"],
+["allSensorsTitle","All available live measurements","Усі доступні поточні показники"],
+["footer","Read-only monitoring · No inverter controls · Data from Home Assistant","Лише перегляд · Без керування інвертором · Дані Home Assistant"]
+];phrases.forEach(([id,en,uk])=>label(id,en,uk));
+$("search").placeholder=tr("Search sensors…","Пошук датчиків…");
+}
+function render(){
+ const q=$("search").value.trim().toLocaleLowerCase(),target=$("sensors");target.replaceChildren();
+ const filtered=rows.filter(r=>(r.name+" "+r.id+" "+r.unit).toLocaleLowerCase().includes(q));
+ if(!filtered.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=tr("No matching sensors available.","Відповідних датчиків немає.");target.append(empty);return}
+ for(const r of filtered){
+  const card=document.createElement("article");card.className="sensor";card.title=r.id;
+  const name=document.createElement("div");name.className="name";name.textContent=r.name;
+  const reading=document.createElement("div");reading.className="reading";reading.textContent=age(r)>15?"—":n(r.value)+" ";
+  const unit=document.createElement("small");unit.textContent=r.unit;reading.append(unit);
+  const stamp=document.createElement("div");stamp.className="stamp";stamp.textContent=age(r)>15?tr("Stale reading","Застарілі дані"):r.updated?new Date(r.updated).toLocaleTimeString(lang==="uk"?"uk-UA":"en-GB"):"—";
+  card.append(name,reading,stamp);target.append(card);
+ }
+}
+function apply(data){
+ rows=data.sensors||[];const m=data.metrics||{};
+ ["solar","home","grid_import","grid_export"].forEach(k=>assign(k,m[k]));
+ $("flowSolar").textContent=display(age(m.solar)>15?null:m.solar);
+ $("flowHome").textContent=display(age(m.home)>15?null:m.home);
+ $("flowBattery").textContent=display(age(m.battery)>15?null:m.battery);
+ $("flowGrid").textContent=tr("In ","Імпорт ")+display(age(m.grid_import)>15?null:m.grid_import)+" / "+tr("Out ","Експорт ")+display(age(m.grid_export)>15?null:m.grid_export);
+ $("soc").textContent=m.battery_soc&&age(m.battery_soc)<=15?n(m.battery_soc.value)+" %":"—";
+ $("socBar").style.width=m.battery_soc&&age(m.battery_soc)<=15?Math.max(0,Math.min(100,m.battery_soc.value))+"%":"0%";
+ $("batteryPower").textContent=display(age(m.battery)>15?null:m.battery);
+ $("sensorCount").textContent=rows.length;
+ $("freshness").textContent=tr("Latest successful update: ","Останнє успішне оновлення: ")+new Date(data.timestamp).toLocaleTimeString(lang==="uk"?"uk-UA":"en-GB");
+ render();
+}
+let loading=false;
+async function refresh(){
+ if(loading||document.hidden)return;loading=true;
+ try{
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000);
+  let resp;try{resp=await fetch("/api/live",{cache:"no-store",signal:controller.signal})}finally{clearTimeout(timeout)}
+  if(!resp.ok)throw Error("unavailable");
+  const data=await resp.json();if(!Array.isArray(data.sensors))throw Error("invalid");
+  lastGood=Date.now();apply(data);$("dot").className="dot ok";
+  $("status").textContent=tr("Connected · updated ","З’єднано · оновлено ")+new Date().toLocaleTimeString(lang==="uk"?"uk-UA":"en-GB");
+ }catch(e){$("dot").className="dot bad";$("status").textContent=tr("Live connection unavailable · last data may be stale","Немає з’єднання · показники можуть бути застарілими");if(lastGood&&Date.now()-lastGood>15000){rows=[];document.querySelectorAll(".number span:first-child").forEach(x=>x.textContent="—");$("soc").textContent="—";$("batteryPower").textContent="—";$("flowSolar").textContent=$("flowHome").textContent=$("flowBattery").textContent=$("flowGrid").textContent="—";$("socBar").style.width="0%";render();}}
+ finally{loading=false}
+}
+$("search").addEventListener("input",render);
+(async()=>{try{const r=await fetch("/api/config",{cache:"no-store"});if(r.ok){const c=await r.json();lang=c.language==="uk"?"uk":"en"}}catch(e){}translate();refresh();setInterval(refresh,10000)})();
+</script></body></html>
