@@ -3,7 +3,7 @@
 This module does not alter energy totals or the raw historical dataset.
 """
 import re
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 HOUR_MS = 3600000
@@ -30,7 +30,7 @@ def parse_activation_config(config):
     return result
 
 
-def summarize_activation(rows, start, end, configured_start):
+def summarize_activation(rows, start, end, configured_start, timezone_name=None):
     from ha_client import expected_hours, valid_rows, numeric, assess_energy_gaps
     if type(configured_start) is not str or DATE_RE.fullmatch(configured_start) is None:
         raise ValueError("Invalid configured activation date")
@@ -39,7 +39,7 @@ def summarize_activation(rows, start, end, configured_start):
     except ValueError:
         raise ValueError("Invalid configured activation date") from None
 
-    tz = start.tzinfo
+    tz = ZoneInfo(timezone_name) if timezone_name else start.tzinfo
     # The report's timezone (including DST) defines local activation midnight.
     activation = datetime(activation_date.year, activation_date.month,
                           activation_date.day, tzinfo=tz)
