@@ -34,7 +34,7 @@ jobs:
 
       - name: Validate Python syntax
         run: |
-          python3 -m compileall -q scripts installer tests
+          python3 -m compileall -q scripts installer portal tests
 
       - name: Validate report portal JavaScript
         run: |
@@ -43,10 +43,41 @@ jobs:
           import re
           import subprocess
 
-          content = Path("portal/site/index.html").read_text(encoding="utf-8")
-          matches = re.findall(r"<script>(.*?)</script>", content, flags=re.S)
-          assert len(matches) == 1, "Expected exactly one inline portal script"
-          subprocess.run(["node", "--check"], input=matches[0], text=True, check=True)
+          for path in ("portal/site/index.html", "portal/site/live.html"):
+              content = Path(path).read_text(encoding="utf-8")
+              matches = re.findall(r"<script>(.*?)</script>", content, flags=re.S)
+              assert len(matches) == 1, f"{path}: expected exactly one inline script"
+              subprocess.run(["node", "--check"], input=matches[0], text=True, check=True)
+              print(f"JavaScript syntax OK: {path}")
+          PY
+
+      - name: Fast portal API regression tests (offline)
+        run: |
+          python3 -m unittest discover -s tests -p 'test_live_portal.py' -v
+
+      - name: Portal presentation and security contract
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          index = Path("portal/site/index.html").read_text()
+          live = Path("portal/site/live.html").read_text()
+          nginx = Path("portal/nginx.conf").read_text()
+          compose = Path("compose.portal.yaml").read_text()
+
+          assert 'href="/live.html"' in index, "Report portal must link to live readings"
+          assert 'href="/"' in live, "Live dashboard must return to archive"
+          for marker in ("sensorTabs", "categorySummary", "readingHighlights",
+                         "sensorCountNote", "expandGroups", "themeToggle",
+                         "/api/live", "setInterval(refresh,10000)"):
+              assert marker in live, f"Missing live feature: {marker}"
+          for route in ("location /api/", "location /report/"):
+              assert route in nginx, f"Missing Nginx route: {route}"
+          assert 'auth_basic_user_file' in nginx, "Portal authentication must remain enabled"
+          assert './reports:/app/reports:ro' in compose, "Archive must be mounted read-only"
+          assert './secrets:/run/secrets:ro' in compose, "Token files must be mounted read-only"
+          assert 'read_only: true' in compose, "Portal containers must remain read-only"
+          assert 'no-new-privileges:true' in compose
+          print("Frontend features, report links and security invariants OK")
           PY
 
       - name: Prepare synthetic configuration
