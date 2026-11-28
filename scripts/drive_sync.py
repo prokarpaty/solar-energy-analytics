@@ -82,7 +82,7 @@ class Drive:
             query+=" and mimeType = '"+mime+"'"
         response=self.call("GET",DRIVE_API+"/files",params={
             "q":query,"fields":"nextPageToken,files(id,name,mimeType,size)",
-            "page_size":100,"spaces":"drive","supportsAllDrives":"true",
+            "pageSize":100,"spaces":"drive","supportsAllDrives":"true",
             "includeItemsFromAllDrives":"true"})
         return response.json().get("files",[])
 
