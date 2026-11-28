@@ -61,6 +61,25 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 :root[data-theme="light"] footer{border-color:#dce5ed;color:#637f94}
 .theme-button{border:1px solid #3a5067;background:#142940;color:inherit;padding:10px 13px;border-radius:11px;font-size:13px;font-weight:700}
 .theme-button:focus-visible{outline:3px solid #52b8dd;outline-offset:2px}
+
+/* Scannable category navigation and more readable sensor values */
+.sensor-tabs{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0 16px}
+.sensor-tab{border:1px solid #36516a;background:#172e44;color:#e7f2fc;border-radius:999px;padding:11px 15px;display:inline-flex;gap:8px;align-items:center;font-weight:700;font-size:13px;min-height:43px}
+.sensor-tab[aria-selected="true"]{background:#1684b4;border-color:#1684b4;color:white;box-shadow:0 5px 14px #1385b52e}
+.sensor-tab .count{font-size:11px;opacity:.8;font-variant-numeric:tabular-nums}
+.sensor-tab:focus-visible{outline:3px solid #5cc8ee;outline-offset:3px}
+.sensor-count-note{margin:0 0 16px;font-size:13px;color:#96acc1}
+.sensor-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sensor{min-height:116px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.sensor .name{white-space:normal;overflow:visible;text-overflow:clip;font-size:14px;line-height:1.35;overflow-wrap:anywhere;color:#b7cce0}
+.sensor .reading{font-size:clamp(24px,2.3vw,32px);margin:2px 0 0}
+.sensor .stamp{margin-top:3px;font-size:11px}
+:root[data-theme="light"] .sensor-tab{background:#fff;border-color:#ccdae6;color:#365368}
+:root[data-theme="light"] .sensor-tab[aria-selected="true"]{background:#167ca8;color:#fff;border-color:#167ca8}
+:root[data-theme="light"] .sensor-count-note{color:#60788d}
+:root[data-theme="light"] .sensor .name{color:#455e73}
+@media(max-width:950px){.sensor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sensor-tabs{flex-wrap:nowrap;overflow-x:auto;padding:2px 0 12px;scrollbar-width:thin}.sensor-tab{flex:none;white-space:nowrap}.sensor-grid{grid-template-columns:1fr}.sensor{min-height:95px}.toolbar{align-items:stretch}.toolbar input{width:100%;max-width:none}}
 </style></head><body>
 <header><div class="wrap top"><a class="logo" href="/"><span class="sun">☀️</span><span>Solar Energy Analytics</span></a>
 <nav class="topnav"><button type="button" class="theme-button" id="themeToggle" aria-label="Toggle light and dark theme">☀ Light</button><a href="/live.html" class="active" id="navLive">Live energy</a><a href="/" id="navReports">Report library</a></nav></div></header>
@@ -80,6 +99,8 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 <div class="panel"><div class="battery-top"><div><h2 id="batteryTitle">Battery status</h2><p class="description" id="batterySub" style="margin:6px 0">State of charge</p></div><span class="soc" id="soc">—</span></div><div class="meter"><div class="fill" id="socBar"></div></div><div class="metrics"><div class="mini"><small id="batteryPowerLabel">Battery power</small><strong id="batteryPower">—</strong></div><div class="mini"><small id="sensorsLabel">Available sensors</small><strong id="sensorCount">—</strong></div></div><p class="description" style="margin:28px 0 0" id="freshness">Measurements may be unavailable if sensors are offline.</p></div>
 </section>
 <div class="toolbar"><h2 id="allSensorsTitle">All available live measurements</h2><input id="search" type="search" placeholder="Search sensors…" aria-label="Filter sensor readings"></div>
+<div class="sensor-tabs" id="sensorTabs" role="tablist" aria-label="Sensor categories"></div>
+<p class="sensor-count-note" id="sensorCountNote" aria-live="polite"></p>
 <div class="sensor-grid" id="sensors" aria-live="polite"><div class="empty">Loading sensor readings…</div></div>
 </main><footer><div class="wrap" id="footer">Read-only monitoring · No inverter controls · Data from Home Assistant</div></footer>
 <script>
@@ -113,10 +134,46 @@ const phrases=[
 ];phrases.forEach(([id,en,uk])=>label(id,en,uk));
 $("search").placeholder=tr("Search sensors…","Пошук датчиків…");
 }
+const CATEGORIES=[
+ {id:"all",en:"All",uk:"Усі",icon:"▦"},
+ {id:"solar",en:"Solar",uk:"Сонце",icon:"☀"},
+ {id:"battery",en:"Battery",uk:"Акумулятор",icon:"▰"},
+ {id:"grid",en:"Grid",uk:"Мережа",icon:"⚡"},
+ {id:"house",en:"House & loads",uk:"Будинок",icon:"⌂"},
+ {id:"temperature",en:"Temperatures",uk:"Температури",icon:"🌡"},
+ {id:"other",en:"Other",uk:"Інші",icon:"◉"}
+];
+let activeCategory="all";
+function category(r){
+ const id=(r.id||"").toLowerCase(),name=(r.name||"").toLowerCase(),unit=r.unit||"";
+ const v=id+" "+name;
+ if(/temperature|_temp|температур|темп[._ ]|°c/.test(v)||unit==="°C"||unit==="C")return "temperature";
+ if(/battery|batt_|_soc|акумулятор|акб|заряд|розряд/.test(v))return "battery";
+ if(/grid|import|export|мереж|імпорт|експорт|utility|mains/.test(v))return "grid";
+ if(/solar|pv[_ .]|photovoltaic|соняч|панел|генерац/.test(v))return "solar";
+ if(/house|home|load|споживан|будин|навантаж/.test(v))return "house";
+ return "other";
+}
+function buildTabs(){
+ const nav=$("sensorTabs");nav.replaceChildren();
+ for(const group of CATEGORIES){
+   const count=group.id==="all"?rows.length:rows.filter(r=>category(r)===group.id).length;
+   const button=document.createElement("button");
+   button.type="button";button.className="sensor-tab";button.dataset.category=group.id;
+   button.setAttribute("role","tab");button.setAttribute("aria-selected",String(activeCategory===group.id));
+   button.setAttribute("aria-controls","sensors");
+   const title=document.createElement("span");title.textContent=group.icon+" "+tr(group.en,group.uk);
+   const number=document.createElement("span");number.className="count";number.textContent=count;
+   button.append(title,number);
+   button.addEventListener("click",()=>{activeCategory=group.id;buildTabs();render();});
+   nav.append(button);
+ }
+}
 function render(){
  const q=$("search").value.trim().toLocaleLowerCase(),target=$("sensors");target.replaceChildren();
- const filtered=rows.filter(r=>(r.name+" "+r.id+" "+r.unit).toLocaleLowerCase().includes(q));
- if(!filtered.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=tr("No matching sensors available.","Відповідних датчиків немає.");target.append(empty);return}
+ const filtered=rows.filter(r=>(activeCategory==="all"||category(r)===activeCategory)&&(r.name+" "+r.id+" "+r.unit).toLocaleLowerCase().includes(q));
+ $("sensorCountNote").textContent=tr("Showing "+filtered.length+" of "+rows.length+" sensors","Показано "+filtered.length+" із "+rows.length+" датчиків");
+ if(!filtered.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=tr("No sensors in this category. Select another tab or clear the search.","У цій категорії немає датчиків. Оберіть іншу вкладку або очистьте пошук.");target.append(empty);return}
  for(const r of filtered){
   const card=document.createElement("article");card.className="sensor";card.title=r.id;
   const name=document.createElement("div");name.className="name";name.textContent=r.name;
@@ -128,6 +185,7 @@ function render(){
 }
 function apply(data){
  rows=data.sensors||[];const m=data.metrics||{};
+ buildTabs();
  ["solar","home","grid_import","grid_export"].forEach(k=>assign(k,m[k]));
  $("flowSolar").textContent=display(age(m.solar)>15?null:m.solar);
  $("flowHome").textContent=display(age(m.home)>15?null:m.home);
@@ -164,7 +222,7 @@ async function refresh(){
   const data=await resp.json();if(!Array.isArray(data.sensors))throw Error("invalid");
   lastGood=Date.now();apply(data);$("dot").className="dot ok";
   $("status").textContent=tr("Connected · updated ","З’єднано · оновлено ")+new Date().toLocaleTimeString(lang==="uk"?"uk-UA":"en-GB");
- }catch(e){$("dot").className="dot bad";$("status").textContent=tr("Live connection unavailable · last data may be stale","Немає з’єднання · показники можуть бути застарілими");if(lastGood&&Date.now()-lastGood>15000){rows=[];document.querySelectorAll(".number span:first-child").forEach(x=>x.textContent="—");$("soc").textContent="—";$("batteryPower").textContent="—";$("flowSolar").textContent=$("flowHome").textContent=$("flowBattery").textContent=$("flowGrid").textContent="—";$("socBar").style.width="0%";render();}}
+ }catch(e){$("dot").className="dot bad";$("status").textContent=tr("Live connection unavailable · last data may be stale","Немає з’єднання · показники можуть бути застарілими");if(lastGood&&Date.now()-lastGood>15000){rows=[];buildTabs();document.querySelectorAll(".number span:first-child").forEach(x=>x.textContent="—");$("soc").textContent="—";$("batteryPower").textContent="—";$("flowSolar").textContent=$("flowHome").textContent=$("flowBattery").textContent=$("flowGrid").textContent="—";$("socBar").style.width="0%";render();}}
  finally{loading=false}
 }
 $("search").addEventListener("input",render);
