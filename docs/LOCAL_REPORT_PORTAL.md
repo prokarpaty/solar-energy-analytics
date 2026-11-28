@@ -18,6 +18,8 @@
     yearly/
 ```
 
+**EN — migrated archives:** Existing report directories copied with `rsync -a` or `cp -a` can retain insecure mode `775`. The scheduler requires directories owned by `APP_UID:APP_GID` with private mode `700`. Before starting or upgrading, use `bash deploy.sh --check` to detect problems. If the ownership is already correct, fix modes with `find reports -type d -exec chmod 700 {} +`. Never use `chmod -R 700` on the entire archive; report files should retain their private file permissions. / **Міграція:** Каталоги, скопійовані через `rsync -a` або `cp -a`, можуть зберегти небезпечні права `775`. Планувальник потребує власника `APP_UID:APP_GID` і прав `700` на каталоги. Перевірте `bash deploy.sh --check` перед запуском. Якщо власник правильний, виправте права лише каталогів: `find reports -type d -exec chmod 700 {} +`.
+
 Only existing report files are shown. The portal mounts `reports/` read-only and does not expose `.env`, secrets, database state, raw logs, or configuration. Keep reports/backups private and back them up independently.
 
 ## Install on an existing server / Встановлення на чинний сервер
