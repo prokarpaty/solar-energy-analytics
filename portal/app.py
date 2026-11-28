@@ -46,6 +46,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/api/config":
+            lang = os.getenv("REPORT_LANGUAGE", "en").strip().lower()
+            if lang not in ("en", "uk"):
+                lang = "en"
+            body = json.dumps({"language":lang}).encode()
+            self.send_headers(200,"application/json; charset=utf-8",len(body))
+            self.wfile.write(body)
+            return
         if path == "/api/reports":
             body = json.dumps({"reports":list_reports()},ensure_ascii=False).encode()
             self.send_headers(200,"application/json; charset=utf-8",len(body))
