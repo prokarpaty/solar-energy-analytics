@@ -23,7 +23,8 @@ REPORT_TYPES = frozenset({
     "weekly",
     "monthly",
     "quarterly",
-    "yearly"
+    "yearly",
+    "year_to_date"
 })
 
 ENERGY_KEYS = frozenset({
@@ -201,6 +202,13 @@ def validate_metadata(data):
                 end_date.year * 12 + end_date.month
                 - start_date.year * 12 - start_date.month
             ) == 3
+        )
+
+    elif report_type == "year_to_date":
+        valid = (
+            start_date.year == end_date.year
+            and start_date < end_date
+            and start_date >= start_date.replace(month=1, day=1)
         )
 
     else:

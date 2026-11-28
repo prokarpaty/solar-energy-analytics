@@ -313,3 +313,14 @@ bash deploy.sh --check
 - Код і конфігурація підключаються до контейнера через bind mounts; відкат лише Docker-образу недостатній.
 - Успішне проходження CI не означає повного аудиту безпеки або перевірки на всіх можливих системах.
 - Публікація v1.0.0, перевірка оновлень і відкатів між версіями та аналіз залишкових вразливостей залишаються завданнями релізу.
+
+## Manual year-to-date report / Звіт від початку року
+
+Use a completed local day as the end boundary. This is a **manual** report and does not alter the annual scheduler. For installations that began in July 2026, run:
+
+```bash
+python /app/scripts/generate_report.py --type year_to_date --start-date 2026-07-01 --as-of 2026-11-28
+python /app/scripts/render_report.py /app/reports/yearly/solar-year_to_date-2026-07-01_2026-11-27.json --language uk
+```
+
+The example includes July 1 through November 27, 2026. It never includes uncompleted days or future dates. The HTML/PDF appear in the Yearly portal tab. / Команди формують окремий звіт за 1 липня – 27 листопада 2026 року. Автоматичний річний розклад залишається без змін.

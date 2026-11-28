@@ -4,7 +4,8 @@
     "weekly": "Weekly",
     "monthly": "Monthly",
     "quarterly": "Quarterly",
-    "yearly": "Yearly"
+    "yearly": "Yearly",
+    "year_to_date": "Year to date"
   },
   "energy": {
     "production": "Generation",
@@ -26,7 +27,8 @@
     "weekly": "Weekly report",
     "monthly": "Monthly report",
     "quarterly": "Quarterly report",
-    "yearly": "Yearly report"
+    "yearly": "Yearly report",
+    "year_to_date": "Year-to-date report"
   },
   "unit": {
     "energy": "kWh"
@@ -110,7 +112,8 @@
     "voltage_reference": "Indicative voltage range: {minimum}–{maximum} V; nominal: {nominal} V. Hourly statistics do not establish anomaly duration or grid compliance.",
     "observed_label": "Measured (partial)",
     "observed_heading": "Partial measured energy — not the full period total.",
-    "observed_explanation": "The figures marked “Measured (partial)” are sums of available hourly energy changes only. Missing hours are not estimated; values must not be treated as complete-period totals or used for billing."
+    "observed_explanation": "The figures marked “Measured (partial)” are sums of available hourly energy changes only. Missing hours are not estimated; values must not be treated as complete-period totals or used for billing.",
+    "title_year_to_date": "Year-to-date analytical report"
   },
   "chart": {
     "no_data": "No historical data",

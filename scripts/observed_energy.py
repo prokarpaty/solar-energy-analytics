@@ -5,7 +5,7 @@ labels a sum of available hourly changes for display in HTML/PDF and email.
 """
 import math
 
-LONG_PERIODS = frozenset(("monthly", "quarterly", "yearly"))
+LONG_PERIODS = frozenset(("monthly", "quarterly", "yearly", "year_to_date"))
 
 
 def observed_energy(item, report_type):

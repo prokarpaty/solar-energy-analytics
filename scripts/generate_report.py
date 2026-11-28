@@ -7,7 +7,7 @@ from secure_files import atomic_private
 from report_paths import secure_report_directory
 
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from ha_client import collect_report, TZ, CONFIG, get_period
 from report_validation import (
@@ -22,7 +22,8 @@ REPORT_NAMES = {'daily': 'daily',
  'weekly': 'weekly',
  'monthly': 'monthly',
  'quarterly': 'quarterly',
- 'yearly': 'yearly'}
+ 'yearly': 'yearly',
+ 'year_to_date': 'year_to_date'}
 
 
 
@@ -44,7 +45,17 @@ def main():
         help="Reference date in Europe/Kyiv (YYYY-MM-DD)"
     )
 
+    parser.add_argument(
+        "--start-date",
+        type=date.fromisoformat,
+        default=None,
+        help="Start date for manual year_to_date reports, YYYY-MM-DD"
+    )
+
     args = parser.parse_args()
+
+    if args.start_date is not None and args.type != "year_to_date":
+        parser.error("--start-date is only valid with --type year_to_date")
 
     if args.as_of and args.as_of.date() > datetime.now(TZ).date():
         parser.error("--as-of cannot be a future date")
@@ -52,14 +63,16 @@ def main():
     print(loc.text("cli.generating", period=loc.text("period." + args.type)))
 
     reference = args.as_of or datetime.now(TZ)
-    data = collect_report(args.type, now=reference)
+    if args.type == "year_to_date" and (args.start_date is None or args.start_date.year != reference.year or args.start_date >= reference.date()):
+        parser.error("year_to_date requires a --start-date earlier than --as-of in the same year")
+    data = collect_report(args.type, now=reference, start_date=args.start_date)
 
     validate_structure(data)
     validate_statistics(data)
     reconcile_report(data, CONFIG["energy"])
 
     expected_start, expected_end = get_period(
-        args.type, now=reference
+        args.type, now=reference, start_date=args.start_date
     )
 
     if (
@@ -84,7 +97,7 @@ def main():
         os.environ.get(
             "REPORT_DIRECTORY", "/app/reports"
         )
-    ) / args.type
+    ) / ("yearly" if args.type == "year_to_date" else args.type)
 
     directory = secure_report_directory(directory)
 

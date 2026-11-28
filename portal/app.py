@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 
 REPORTS = Path(os.environ.get("REPORT_DIRECTORY", "/app/reports")).resolve()
 TYPES = ("daily", "weekly", "monthly", "quarterly", "yearly")
-NAME = re.compile(r"solar-(daily|weekly|monthly|quarterly|yearly)-\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.(?:html|pdf)")
+NAME = re.compile(r"solar-(daily|weekly|monthly|quarterly|yearly|year_to_date)-\d{4}-\d{2}-\d{2}_\d{4}-\d{2}-\d{2}\.(?:html|pdf)")
 MAX_RESULTS = 3000
 
 def list_reports():
@@ -21,7 +21,7 @@ def list_reports():
         for file in directory.iterdir():
             if file.is_symlink() or not file.is_file() or not NAME.fullmatch(file.name):
                 continue
-            if not file.name.startswith("solar-" + period + "-"):
+            if not file.name.startswith("solar-" + period + "-") and not (period == "yearly" and file.name.startswith("solar-year_to_date-")):
                 continue
             stat = file.stat()
             results.append({"period":period,"filename":file.name,"kind":file.suffix[1:],
@@ -65,7 +65,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         period = parts[2]
         filename = unquote(parts[3])
-        if not NAME.fullmatch(filename) or not filename.startswith("solar-"+period+"-"):
+        if not NAME.fullmatch(filename) or not (filename.startswith("solar-"+period+"-") or (period == "yearly" and filename.startswith("solar-year_to_date-"))):
             self.send_error(404)
             return
         directory = REPORTS / period

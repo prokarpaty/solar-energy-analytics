@@ -27,7 +27,8 @@ REPORT_TYPES = frozenset({
     "weekly",
     "monthly",
     "quarterly",
-    "yearly"
+    "yearly",
+    "year_to_date"
 })
 
 LANGUAGES = frozenset({"en", "uk"})

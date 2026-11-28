@@ -8,7 +8,7 @@ from unit_normalization import normalize_rows, response_unit
 
 from pathlib import Path
 from secret_reader import read_secret
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 
@@ -23,7 +23,7 @@ CONFIG = yaml.safe_load(
 )
 
 
-def get_period(report_type, now=None):
+def get_period(report_type, now=None, start_date=None):
     now = datetime.now(TZ) if now is None else now
     if now.utcoffset() is None:
         raise ValueError("Report reference time must be timezone-aware")
@@ -59,6 +59,13 @@ def get_period(report_type, now=None):
     elif report_type == "yearly":
         end = today.replace(month=1, day=1)
         start = end.replace(year=end.year - 1)
+
+    elif report_type == "year_to_date":
+        end = today  # Only fully completed days; never include today or the future.
+        requested_start = start_date or date(today.year, 1, 1)
+        if type(requested_start) is not date or not (date(today.year, 1, 1) <= requested_start < end.date()):
+            raise ValueError("Invalid year-to-date start date")
+        start = today.replace(month=requested_start.month, day=requested_start.day)
 
     else:
         raise ValueError(f"Unknown report: {report_type}")
@@ -387,8 +394,8 @@ def extract_sensors(value):
         yield value
 
 
-def collect_report(report_type, now=None):
-    start, end = get_period(report_type, now=now)
+def collect_report(report_type, now=None, start_date=None):
+    start, end = get_period(report_type, now=now, start_date=start_date)
 
     energy_raw = {}
     measurement_raw = {}

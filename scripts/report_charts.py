@@ -84,7 +84,7 @@ def build_series(data, entity, source, metric):
         return series
 
     frequency = (
-        "MS" if report_type == "yearly" else "D"
+        "MS" if report_type in ("yearly", "year_to_date") else "D"
     )
 
     grouped = series.resample(frequency)
