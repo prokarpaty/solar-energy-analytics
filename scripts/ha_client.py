@@ -394,8 +394,8 @@ def extract_sensors(value):
         yield value
 
 
-def collect_report(report_type, now=None):
-    start, end = get_period(report_type, now=now)
+def collect_report(report_type, now=None, start_date=None):
+    start, end = get_period(report_type, now=now, start_date=start_date)
 
     energy_raw = {}
     measurement_raw = {}
