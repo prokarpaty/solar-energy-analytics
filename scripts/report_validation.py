@@ -651,7 +651,7 @@ def validate_energy_summary(item, first, last, hours):
                 and DATE_RE.fullmatch(active["configured_start"]) is not None,
                 "Invalid activation date format")
         try:
-            start_date = datetime.fromisoformat(active["configured_start"]).date()
+            datetime.fromisoformat(active["configured_start"]).date()
         except ValueError:
             raise ReportValidationError("Invalid activation date") from None
 
