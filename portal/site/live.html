@@ -41,9 +41,29 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 @media(max-width:1000px){.stats,.sensor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}}
 @media(max-width:550px){.wrap{padding:0 15px}.top{flex-wrap:wrap}.stats,.sensor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tile,.panel{padding:15px}.sensor{padding:12px}.sensor .reading{font-size:20px}.flow{gap:5px}.node{min-height:105px;padding:7px}.node .value{font-size:15px}.arrow{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.fill{transition:none}}
+
+:root[data-theme="light"]{color-scheme:light;color:#1b2c40;background:#f4f8fd}
+:root[data-theme="light"] body{background:radial-gradient(ellipse at 80% -15%,#d9edfb 0%,transparent 50%),#f4f8fd}
+:root[data-theme="light"] header{background:#fffefee8;border-color:#dbe5ee}
+:root[data-theme="light"] .tile,:root[data-theme="light"] .panel{background:#fff;border-color:#dce5ed;box-shadow:0 10px 26px #294e6610}
+:root[data-theme="light"] .sensor{background:#fff;border-color:#dce5ed}
+:root[data-theme="light"] .mini{background:#f5f9fd;border-color:#e2eaf1}
+:root[data-theme="light"] .node{background:#f0f7fb;border-color:#d4e4ed}
+:root[data-theme="light"] .node.home{background:#dff4f3;border-color:#bce3df}
+:root[data-theme="light"] .topnav a{border-color:#cbdce8}
+:root[data-theme="light"] .topnav a.active{border-color:#167ca8}
+:root[data-theme="light"] .status{color:#536f87;border-color:#dae5ed}
+:root[data-theme="light"] .intro,:root[data-theme="light"] .tile .label,:root[data-theme="light"] .description,:root[data-theme="light"] .node small,:root[data-theme="light"] .sensor .name,:root[data-theme="light"] .mini small{color:#596f83}
+:root[data-theme="light"] .tile .unit,:root[data-theme="light"] .tile .hint,:root[data-theme="light"] .sensor .reading small,:root[data-theme="light"] .sensor .stamp{color:#617e93}
+:root[data-theme="light"] input,:root[data-theme="light"] select,:root[data-theme="light"] .theme-button{background:#fff;color:#1b2c40;border-color:#cbdce8}
+:root[data-theme="light"] .meter{background:#e0eaf0}
+:root[data-theme="light"] .arrow{color:#288c8b}
+:root[data-theme="light"] footer{border-color:#dce5ed;color:#637f94}
+.theme-button{border:1px solid #3a5067;background:#142940;color:inherit;padding:10px 13px;border-radius:11px;font-size:13px;font-weight:700}
+.theme-button:focus-visible{outline:3px solid #52b8dd;outline-offset:2px}
 </style></head><body>
 <header><div class="wrap top"><a class="logo" href="/"><span class="sun">☀️</span><span>Solar Energy Analytics</span></a>
-<nav class="topnav"><a href="/live.html" class="active" id="navLive">Live energy</a><a href="/" id="navReports">Report library</a></nav></div></header>
+<nav class="topnav"><button type="button" class="theme-button" id="themeToggle" aria-label="Toggle light and dark theme">☀ Light</button><a href="/live.html" class="active" id="navLive">Live energy</a><a href="/" id="navReports">Report library</a></nav></div></header>
 <main class="wrap">
 <section class="headline"><div><div style="font-size:11px;color:#60d0cb;font-weight:780;letter-spacing:.17em" id="eyebrow">REAL-TIME OVERVIEW</div><h1 id="title">Your energy, right now.</h1><div class="intro" id="subtitle">Live readings from Home Assistant · auto-refresh every 10 seconds</div></div>
 <div class="status" role="status" aria-live="polite"><span class="dot" id="dot"></span><span id="status">Connecting to Home Assistant…</span></div></section>
@@ -72,6 +92,7 @@ function age(item){if(!item?.updated)return null;const t=Date.parse(item.updated
 function assign(key,row){const stale=age(row)>15;$(key).textContent=row&&!stale?n(row.value):"—";$(key+"Unit").textContent=row&&!stale?row.unit:""}
 function label(id,en,uk){$(id).textContent=tr(en,uk)}
 function translate(){
+ updateThemeLabel();
 document.documentElement.lang=lang;
 const phrases=[
 ["navLive","Live energy","Жива енергія"],["navReports","Report library","Архів звітів"],
@@ -119,6 +140,20 @@ function apply(data){
  $("freshness").textContent=tr("Latest successful update: ","Останнє успішне оновлення: ")+new Date(data.timestamp).toLocaleTimeString(lang==="uk"?"uk-UA":"en-GB");
  render();
 }
+function updateThemeLabel(){
+ const dark=document.documentElement.dataset.theme==="dark";
+ $("themeToggle").textContent=dark?tr("☀ Light","☀ Світла"):tr("☾ Dark","☾ Темна");
+ $("themeToggle").setAttribute("aria-label",dark?tr("Switch to light theme","Увімкнути світлу тему"):tr("Switch to dark theme","Увімкнути темну тему"));
+}
+let selectedTheme="light";
+try{selectedTheme=localStorage.getItem("solar-live-theme")==="dark"?"dark":"light"}catch(e){}
+document.documentElement.dataset.theme=selectedTheme;
+$("themeToggle").addEventListener("click",()=>{
+ const theme=document.documentElement.dataset.theme==="light"?"dark":"light";
+ document.documentElement.dataset.theme=theme;
+ try{localStorage.setItem("solar-live-theme",theme)}catch(e){}
+ updateThemeLabel();
+});
 let loading=false;
 async function refresh(){
  if(loading||document.hidden)return;loading=true;
