@@ -565,7 +565,7 @@ def validate_energy_summary(item, first, last, hours):
 
     require(
         ENERGY_REQUIRED <= keys
-        and keys <= ENERGY_REQUIRED | ENERGY_OPTIONAL | {"quality"},
+        and keys <= ENERGY_REQUIRED | ENERGY_OPTIONAL | {"quality", "activation"},
         "Invalid energy summary fields"
     )
 
@@ -634,6 +634,66 @@ def validate_energy_summary(item, first, last, hours):
             <= quality["bridged_missing_hours"],
             "Inconsistent energy gap accounting"
         )
+
+    if "activation" in item:
+        active = item["activation"]
+        required = {
+            "configured_start", "effective_start", "expected_hours",
+            "recorded_hours", "missing_hours", "coverage",
+            "pre_activation_hours", "bridged_missing_hours",
+            "unresolved_missing_hours", "bridged_intervals"
+        }
+        require(type(active) is dict and set(active) == required,
+                "Invalid per-metric activation data")
+
+        from energy_activation import DATE_RE
+        require(type(active["configured_start"]) is str
+                and DATE_RE.fullmatch(active["configured_start"]) is not None,
+                "Invalid activation date format")
+        try:
+            datetime.fromisoformat(active["configured_start"]).date()
+        except ValueError:
+            raise ReportValidationError("Invalid activation date") from None
+
+        expected_active = active["expected_hours"]
+        for key in (
+            "expected_hours", "recorded_hours", "missing_hours",
+            "pre_activation_hours", "bridged_missing_hours",
+            "unresolved_missing_hours", "bridged_intervals"
+        ):
+            validate_integer(active[key], 0, hours)
+        require(
+            expected_active + active["pre_activation_hours"] == hours
+            and active["recorded_hours"] + active["missing_hours"] == expected_active
+            and active["bridged_missing_hours"]
+                + active["unresolved_missing_hours"] == active["missing_hours"]
+            and active["bridged_intervals"] <= active["bridged_missing_hours"]
+            and active["recorded_hours"] <= item["records"],
+            "Inconsistent per-metric active coverage"
+        )
+        if expected_active == 0:
+            require(active["effective_start"] is None
+                    and active["coverage"] is None,
+                    "Invalid empty active period")
+        else:
+            timestamp = parse_datetime(active["effective_start"])
+            require(first <= int(timestamp.timestamp() * 1000) < last,
+                    "Invalid active start timestamp")
+            require(int(timestamp.timestamp() * 1000) % HOUR_MS == 0,
+                    "Unaligned active start")
+            require(
+                expected_active == (last - int(timestamp.timestamp() * 1000)) // HOUR_MS,
+                "Invalid active duration"
+            )
+            validate_coverage(active["coverage"])
+            require(
+                math.isclose(
+                    active["coverage"],
+                    round(active["recorded_hours"] / expected_active * 100, 2),
+                    rel_tol=0, abs_tol=0.000001
+                ),
+                "Inconsistent active coverage"
+            )
 
     decreases = item["counter_decreases"]
 

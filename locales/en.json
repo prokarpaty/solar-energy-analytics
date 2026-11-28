@@ -115,7 +115,9 @@
     "observed_explanation": "The figures marked “Measured (partial)” are sums of available hourly energy changes only. Missing hours are not estimated; values must not be treated as complete-period totals or used for billing.",
     "title_year_to_date": "Year-to-date analytical report",
     "energy_gap_quality": "Missing hourly slots: {bridged} h bridged by cumulative counter; {unresolved} h unresolved.",
-    "energy_gap_bridge_warning": "{label}: {bridged} missing hourly slots are bridged by validated cumulative readings. The change was recorded when statistics resumed; hourly allocation is unknown. Energy was not counted twice."
+    "energy_gap_bridge_warning": "{label}: {bridged} missing hourly slots are bridged by validated cumulative readings. The change was recorded when statistics resumed; hourly allocation is unknown. Energy was not counted twice.",
+    "metric_active_coverage": "Since activation ({date}): {coverage}% hourly coverage; {bridged} h counter-bridged; {unresolved} h unresolved.",
+    "metric_not_active": "Metric not yet activated in this report period (start: {date})."
   },
   "chart": {
     "no_data": "No historical data",

@@ -105,6 +105,19 @@ def build_context(data, language=None, profile=None):
                     "presentation.energy_gap_bridge_warning",
                     label=label, bridged=bridged
                 ))
+        active = item.get("activation")
+        active_note = ""
+        if active is not None:
+            if active["coverage"] is None:
+                active_note = loc.text("presentation.metric_not_active", date=active["configured_start"])
+            else:
+                active_note = loc.text(
+                    "presentation.metric_active_coverage",
+                    date=active["configured_start"],
+                    coverage=fmt(active["coverage"], 2),
+                    bridged=active["bridged_missing_hours"],
+                    unresolved=active["unresolved_missing_hours"]
+                )
         energy.append({
             "key": key,
             "label": label,
@@ -112,6 +125,7 @@ def build_context(data, language=None, profile=None):
             "value": fmt(display_value),
             "value_kind": display_kind,
             "quality_note": quality_note,
+            "active_note": active_note,
             "value_note": (loc.text("presentation.observed_label")
                            if display_kind == "observed" else ""),
             "coverage": fmt(item.get("coverage", 0), 2) + "%",
