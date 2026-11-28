@@ -30,6 +30,26 @@ class LocalPortalTests(unittest.TestCase):
             self.assertEqual(results[0]["filename"],valid)
             self.assertEqual(results[0]["url"],"/report/daily/"+valid)
 
+    def test_readonly_api_config_only_exposes_language(self):
+        import io
+        import json
+        import os
+        from unittest.mock import patch
+
+        class Request:
+            path = "/api/config"
+            def __init__(self):
+                self.wfile = io.BytesIO()
+                self.headers = []
+            def send_headers(self, code, mime, size):
+                self.headers.append((code, mime, size))
+        for value, expected in (("uk","uk"),("en","en"),("invalid","en")):
+            request=Request()
+            with patch.dict(os.environ,{"REPORT_LANGUAGE":value}):
+                portal.Handler.do_GET(request)
+            self.assertEqual(json.loads(request.wfile.getvalue()),{"language":expected})
+            self.assertEqual(request.headers[0][0],200)
+
     def test_reject_other_filenames(self):
         self.assertFalse(portal.NAME.fullmatch("../secrets/ha_token"))
         self.assertFalse(portal.NAME.fullmatch("myfile.html"))
