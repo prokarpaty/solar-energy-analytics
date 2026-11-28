@@ -115,6 +115,9 @@ footer{background:white;border-top:1px solid var(--line);font-size:12px;color:#8
  .content-title{font-size:22px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.report-card{transition:none}}
+.live-link{display:inline-flex;align-items:center;gap:8px;background:#167ca8;color:#fff;text-decoration:none;padding:11px 16px;border-radius:11px;font-size:13px;font-weight:750;margin-left:auto;white-space:nowrap}
+.live-link:hover{background:#11638b}
+@media(max-width:760px){.live-link{padding:10px 12px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -124,6 +127,7 @@ footer{background:white;border-top:1px solid var(--line);font-size:12px;color:#8
       <span class="mark" aria-hidden="true">☀️</span>
       <div><div class="brand-title">Solar Energy Analytics</div><div class="brand-sub">Home Assistant · Local report library</div></div>
     </div>
+    <a class="live-link" href="/live.html" id="liveNavigation">⚡ Live energy / Живі показники</a>
     <div class="header-tag"><span class="green-dot" aria-hidden="true"></span>Private local archive / Приватний архів</div>
   </div>
 </header>
@@ -177,6 +181,7 @@ function setText(selector,en,uk){
 }
 function translateStatic(){
  document.documentElement.lang=LANG;
+ setText("#liveNavigation","⚡ Live energy","⚡ Живі показники");
  setText(".brand-sub","Home Assistant · Local report library","Home Assistant · Локальний архів звітів");
  const tag=document.querySelector(".header-tag");
  if(tag&&tag.lastChild.nodeType===Node.TEXT_NODE)tag.lastChild.textContent=tr("Private local archive","Приватний локальний архів");

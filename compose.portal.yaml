@@ -7,10 +7,14 @@ services:
     init: true
     restart: unless-stopped
     command: ["python", "/app/portal/app.py"]
+    env_file:
+      - .env
     environment:
       REPORT_LANGUAGE: "${REPORT_LANGUAGE:-en}"
     volumes:
       - ./portal/app.py:/app/portal/app.py:ro
+      - ./portal/live_api.py:/app/portal/live_api.py:ro
+      - ./secrets:/run/secrets:ro
       - ./reports:/app/reports:ro
     read_only: true
     tmpfs:

@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from live_api import snapshot
 
 REPORTS = Path(os.environ.get("REPORT_DIRECTORY", "/app/reports")).resolve()
 TYPES = ("daily", "weekly", "monthly", "quarterly", "yearly")
@@ -46,6 +47,16 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/api/live":
+            try:
+                body = json.dumps(snapshot(), ensure_ascii=False).encode("utf-8")
+                self.send_headers(200, "application/json; charset=utf-8", len(body))
+            except Exception:
+                # Never expose upstream URLs, tokens or error details to browsers.
+                body = json.dumps({"error": "live_data_unavailable"}).encode("utf-8")
+                self.send_headers(503, "application/json; charset=utf-8", len(body))
+            self.wfile.write(body)
+            return
         if path == "/api/config":
             lang = os.getenv("REPORT_LANGUAGE", "en").strip().lower()
             if lang not in ("en", "uk"):
