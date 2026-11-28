@@ -78,7 +78,7 @@ def summary(details, language="en"):
     title = (
         "Підсумок налаштування" if language == "uk" else "Configuration summary"
     )
-    section(7, 7, "Review and save", "Перевірка та збереження", language)
+    section(8, 8, "Review and save", "Перевірка та збереження", language)
     print(paint("  " + title, "1;33"))
     lines = [
         ("Установка" if language == "uk" else "Installation",
@@ -88,6 +88,7 @@ def summary(details, language="en"):
         ("Мова звітів" if language == "uk" else "Report language",
          details["report_language"]),
         ("SMTP", "ON" if details["smtp_enabled"] else "OFF"),
+        ("Web portal / Вебпортал", "ON" if details.get("portal_enabled") else "OFF"),
     ]
     if details["smtp_enabled"]:
         lines.append(("SMTP сервер" if language == "uk" else "SMTP server",
