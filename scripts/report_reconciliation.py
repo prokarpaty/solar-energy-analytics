@@ -6,6 +6,7 @@ from datetime import datetime
 from collections.abc import Mapping
 
 from report_validation import ReportValidationError
+from energy_activation import summarize_activation
 
 from ha_client import (
     summarize_energy,
@@ -64,6 +65,10 @@ def compare_summary(stored, calculated):
                 rel_tol=0.0,
                 abs_tol=0.000001
             ):
+                fail("Statistical summary mismatch")
+
+        elif isinstance(expected, dict):
+            if type(actual) is not dict or actual != expected:
                 fail("Statistical summary mismatch")
 
         else:
@@ -133,6 +138,12 @@ def reconcile_report(data, energy_mapping):
             start,
             end
         )
+
+        if "activation" in stored:
+            calculated["activation"] = summarize_activation(
+                raw_energy.get(sensor, []), start, end,
+                stored["activation"]["configured_start"]
+            )
 
         compare_summary(stored, calculated)
 
