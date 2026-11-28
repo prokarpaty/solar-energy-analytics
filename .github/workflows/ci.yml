@@ -30,6 +30,7 @@ jobs:
           bash -n deploy.sh
           bash -n maintenance.sh
           bash -n installer/bootstrap.sh
+          bash -n scripts/setup_portal_auth.sh
 
       - name: Validate Python syntax
         run: |
@@ -55,6 +56,7 @@ jobs:
       - name: Validate Docker Compose
         run: |
           docker compose -f compose.release.yaml config --quiet
+          docker compose -f compose.portal.yaml --profile drive config --quiet
 
       - name: Build Docker image
         run: |
@@ -82,6 +84,7 @@ jobs:
             -v "$PWD/scripts:/app/scripts:ro" \
             -v "$PWD/tests:/app/tests:ro" \
             -v "$PWD/installer:/app/installer:ro" \
+            -v "$PWD/portal:/app/portal:ro" \
             -v "$PWD/config:/app/config:ro" \
             -v "$PWD/templates:/app/templates:ro" \
             -v "$PWD/locales:/app/locales:ro" \

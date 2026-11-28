@@ -205,6 +205,18 @@ reports:
 
 **UA:** Приватні локальні файли ігноруються Git: `.env`, `secrets/`, `config/sensors.yaml`, `config/schedule.yaml`, `config/installation.yaml`, `reports/`, `logs/`, `state/` і `backups/`. Ніколи не публікуйте справжні токени, паролі, звіти або базу стану SQLite. Режим попередньої перевірки показує конфігурацію без розгортання.
 
+## Google Drive archive and local report portal / Google Drive та локальний портал звітів
+
+**EN:** An optional Google Drive sync worker can save completed PDF, interactive HTML, JSON data and report manifests to your private **Google Drive** account. It uses OAuth 2.0 (client ID, client secret, refresh token and destination folder ID), separate from Gmail SMTP credentials. It supports the existing `Solar/Reports/Daily`, `Weekly`, `Quaterly` and `Yearly` folders and creates `Monthly` when needed. The local **Nginx report portal** offers a searchable archive and PDF/HTML viewing, with password protection, and is bound to loopback by default. Both features are optional and do not replace the existing email scheduler.
+
+**UA:** Додатковий модуль синхронізації може зберігати готові PDF, інтерактивні HTML, вихідні JSON і маніфести цілісності у приватному **Google Drive**. Використовується OAuth 2.0 (client ID, client secret, refresh token та ідентифікатор папки), незалежно від SMTP-облікових даних Gmail. Підтримуються наявні папки `Solar/Reports/Daily`, `Weekly`, `Quaterly` і `Yearly`; папка `Monthly` створюється за потреби. Локальний **вебпортал Nginx** має пошук, перегляд HTML/PDF і захист паролем. За замовчуванням він доступний лише через loopback. Обидві функції необов'язкові та не замінюють наявний планувальник електронної пошти.
+
+**EN:** For a fresh installation, the wizard asks whether to enable Drive archiving. For an existing installation, use `python3 scripts/configure_drive.py` instead of rerunning the wizard. The portal requires an independently configured login. **Do not expose plain HTTP Basic Authentication directly to the Internet.**
+
+**UA:** Для нового встановлення майстер пропонує налаштувати архів Google Drive. Для вже працюючої системи використовуйте `python3 scripts/configure_drive.py`, не запускаючи весь майстер повторно. Портал потребує окремого логіна та пароля. **Не відкривайте Basic Authentication через незахищений HTTP у публічний Інтернет.**
+
+See / Детальніше: **[Google Drive and local portal guide / Інструкція](docs/GOOGLE_DRIVE_PORTAL.md)**.
+
 ## Operations / Керування
 
 ```bash

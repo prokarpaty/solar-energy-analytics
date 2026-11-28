@@ -446,6 +446,15 @@ def validate_job_identity(job, scheduled):
     secure_report_directory(expected_source.parent)
 
 
+def smtp_delivery_enabled():
+    return os.getenv("SMTP_ENABLED", "").lower() == "true"
+
+
+def automatic_generation_enabled():
+    # Drive-only deployments still generate reports on the configured schedule.
+    return smtp_delivery_enabled() or os.getenv("DRIVE_ARCHIVE_ENABLED", "").lower() == "true"
+
+
 def process_job(conn, job):
 
     report_id = job["report_id"]
@@ -453,7 +462,7 @@ def process_job(conn, job):
 
     if STOP or not CONFIG["reports"].get(job["report_type"], {}).get("enabled"):
         return
-    if os.getenv("SMTP_ENABLED", "").lower() != "true":
+    if not automatic_generation_enabled():
         return
 
     # Claim and increment in a single durable transaction.
@@ -566,6 +575,11 @@ def process_job(conn, job):
                 error
             )
 
+        return
+
+    if not smtp_delivery_enabled():
+        update_job(conn, report_id, "generated")
+        log.info("GENERATED | %s (SMTP disabled)", report_id)
         return
 
     import_delivery_history(conn)
@@ -750,7 +764,7 @@ def main():
                         END
                 """, (time.time(), MAX_ATTEMPTS))
                     if CONFIG["reports"].get(row["report_type"], {}).get("enabled")
-                    and os.getenv("SMTP_ENABLED", "").lower() == "true"), None)
+                    and automatic_generation_enabled()), None)
 
                 if job:
 
