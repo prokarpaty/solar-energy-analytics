@@ -14,6 +14,7 @@ sys.path.insert(0,str(ROOT/"scripts"))
 
 import drive_sync
 from drive_wizard import gather, create_private
+from configure_drive import enable_archive_in_env
 
 spec=importlib.util.spec_from_file_location("report_portal",ROOT/"portal/app.py")
 portal=importlib.util.module_from_spec(spec)
@@ -38,6 +39,17 @@ class DriveAndPortalTests(unittest.TestCase):
             os.chmod(target,0o644)
             with self.assertRaises(ValueError):
                 drive_sync.config_from_file(target)
+
+    def test_existing_installation_env_is_updated_safely(self):
+        with tempfile.TemporaryDirectory() as temp:
+            env=Path(temp)/".env"
+            env.write_text("SMTP_ENABLED=false\\nREPORT_LANGUAGE=uk\\n")
+            os.chmod(env,0o600)
+            enable_archive_in_env(env)
+            enable_archive_in_env(env)
+            self.assertEqual(env.read_text().count("DRIVE_ARCHIVE_ENABLED=true"),1)
+            self.assertIn("SMTP_ENABLED=false",env.read_text())
+            self.assertEqual(env.stat().st_mode & 0o777,0o600)
 
     def test_wizard_disables_without_credentials(self):
         answers=iter(["n"])
