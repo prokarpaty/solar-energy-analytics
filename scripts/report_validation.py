@@ -455,6 +455,10 @@ ENERGY_OPTIONAL = frozenset({
     "counter_delta"
 })
 
+ENERGY_QUALITY_FIELDS = frozenset({
+    "bridged_missing_hours", "unresolved_missing_hours", "bridged_intervals"
+})
+
 MEASUREMENT_FIELDS = frozenset({
     "records",
     "expected",
@@ -561,7 +565,7 @@ def validate_energy_summary(item, first, last, hours):
 
     require(
         ENERGY_REQUIRED <= keys
-        and keys <= ENERGY_REQUIRED | ENERGY_OPTIONAL,
+        and keys <= ENERGY_REQUIRED | ENERGY_OPTIONAL | {"quality"},
         "Invalid energy summary fields"
     )
 
@@ -613,6 +617,23 @@ def validate_energy_summary(item, first, last, hours):
         )
 
         seen.add(timestamp)
+
+    if "quality" in item:
+        quality = item["quality"]
+        require(
+            type(quality) is dict
+            and set(quality) == ENERGY_QUALITY_FIELDS,
+            "Invalid energy gap quality fields"
+        )
+        for field in ENERGY_QUALITY_FIELDS:
+            validate_integer(quality[field], 0, hours)
+        require(
+            quality["bridged_missing_hours"]
+            + quality["unresolved_missing_hours"] == item["missing_hours"]
+            and quality["bridged_intervals"]
+            <= quality["bridged_missing_hours"],
+            "Inconsistent energy gap accounting"
+        )
 
     decreases = item["counter_decreases"]
 
