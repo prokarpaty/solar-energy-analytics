@@ -219,7 +219,7 @@ def _main() -> int:
         print(t['exists'])
         return 2
     try:
-        ui.section(1, 7, 'Home Assistant connection', 'Підключення Home Assistant', lang)
+        ui.section(1, 8, 'Home Assistant connection', 'Підключення Home Assistant', lang)
         from sensor_wizard import discover, configure
         from profile_wizard import configure_profile
         import yaml
@@ -241,7 +241,7 @@ def _main() -> int:
                 print(t['api_fail']+type(exc).__name__)
                 if prompt('1) Retry / Повторити  0) Cancel / Скасувати [1]: ','1') != '1': return 2
         ui.message('[OK] ' + t['api_ok'])
-        ui.section(2, 7, 'Sensor discovery and mapping', 'Пошук і прив’язка датчиків', lang)
+        ui.section(2, 8, 'Sensor discovery and mapping', 'Пошук і прив’язка датчиків', lang)
         existing_path=ROOT/'config/sensors.yaml'
         previous=yaml.safe_load(existing_path.read_text()) if existing_path.exists() else None
         mapping = yaml.safe_dump(configure(states, metadata, lang, ask=ui.ask, show=ui.message, existing=previous), allow_unicode=True, sort_keys=False)
@@ -251,11 +251,11 @@ def _main() -> int:
             return 0
         if not yesno(prompt('Confirm mappings? / Підтвердити прив’язки? y/N: ')):
             return 2
-        ui.section(3, 7, 'Regional and report settings', 'Мова та часовий пояс', lang)
+        ui.section(3, 8, 'Regional and report settings', 'Мова та часовий пояс', lang)
         tz=validate_tz(prompt(t['timezone'],'Europe/Kyiv'))
         report_lang=select_language(prompt(t['report_language'], '2' if lang=='uk' else '1'))
         inverter_profile='deye'
-        ui.section(4, 7, 'Installation and equipment', 'Установка та обладнання', lang)
+        ui.section(4, 8, 'Installation and equipment', 'Установка та обладнання', lang)
         profile = configure_profile(
             ROOT/'config/installation.example.yaml',
             lang, ask=ui.ask, show=ui.message
@@ -265,7 +265,7 @@ def _main() -> int:
             allow_unicode=True,
             sort_keys=False
         )
-        ui.section(5, 7, 'Report schedules', 'Розклад звітів', lang)
+        ui.section(5, 8, 'Report schedules', 'Розклад звітів', lang)
         schedule_enabled={}
         schedule_times={}
         names={'daily':('Daily','Щоденні'),'weekly':('Weekly','Щотижневі'),
@@ -294,7 +294,7 @@ def _main() -> int:
                         continue
                     schedule_times[typ] = send_time
                     break
-        ui.section(6, 7, 'Email delivery', 'Електронна пошта', lang)
+        ui.section(6, 8, 'Email delivery', 'Електронна пошта', lang)
         smtp_enabled=yesno(prompt(t['email']))
         smtp={}
         if smtp_enabled:
@@ -327,6 +327,23 @@ def _main() -> int:
                     '[OK] SMTP authentication successful'
                 )
 
+        ui.section(7, 8, 'Local report web portal', 'Локальний вебпортал звітів', lang)
+        portal_enabled=yesno(prompt(
+            'Увімкнути локальний вебпортал звітів? y/N: '
+            if lang == 'uk' else
+            'Enable local report web portal? y/N: '
+        ))
+        if portal_enabled:
+            ui.message(
+                'Після встановлення створіть пароль командою bash scripts/setup_portal_auth.sh '
+                'і запустіть портал за інструкцією docs/LOCAL_REPORT_PORTAL.md.'
+                if lang == 'uk' else
+                'After installation create a password with bash scripts/setup_portal_auth.sh '
+                'and start the portal following docs/LOCAL_REPORT_PORTAL.md.'
+            )
+        # Local files are always generated for enabled report periods,
+        # regardless of whether SMTP or the optional web portal is enabled.
+
         ui.summary({
             'installation': profile['installation']['name'],
             'home_assistant': ha_url,
@@ -335,6 +352,7 @@ def _main() -> int:
             'reports': schedule_enabled,
             'report_times': schedule_times,
             'smtp_enabled': smtp_enabled,
+            'portal_enabled': portal_enabled,
             'smtp_host': smtp.get('host', ''),
             'smtp_port': smtp.get('port', 587),
         }, lang)
@@ -366,6 +384,8 @@ def _main() -> int:
              f'REPORT_TIMEZONE={tz}\nREPORT_LANGUAGE={report_lang}\n'
              f'INVERTER_PROFILE={inverter_profile}\n'
              'REPORT_DIRECTORY=/app/reports\n'
+             'LOCAL_REPORTS_ENABLED=true\n'
+             f'REPORT_WEB_ENABLED={str(portal_enabled).lower()}\n'
              f'SMTP_ENABLED={str(smtp_enabled).lower()}\n'
              f'SMTP_HOST={smtp.get("host", "")}\nSMTP_PORT={smtp.get("port",587)}\n'
              'SMTP_STARTTLS=true\n'
