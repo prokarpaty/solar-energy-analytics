@@ -4,11 +4,35 @@ import getpass
 import os
 import sys
 import warnings
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"installer"))
 from drive_wizard import gather, create_private
+
+
+def enable_archive_in_env(env_path: Path):
+    """Atomically enable scheduled generation even when SMTP is disabled."""
+    if env_path.is_symlink() or not env_path.is_file():
+        raise ValueError("Missing or unsafe .env configuration")
+    stat = env_path.stat()
+    if stat.st_uid != os.geteuid() or stat.st_mode & 0o077:
+        raise ValueError("The .env file must be owned by this user and mode 0600")
+    original = env_path.read_text(encoding="utf-8")
+    lines = [line for line in original.splitlines()
+             if not line.startswith("DRIVE_ARCHIVE_ENABLED=")]
+    updated = "\n".join(lines).rstrip("\n") + "\nDRIVE_ARCHIVE_ENABLED=true\n"
+    fd, name = tempfile.mkstemp(dir=env_path.parent, prefix=".env.drive-")
+    try:
+        with os.fdopen(fd,"w",encoding="utf-8") as stream:
+            os.fchmod(stream.fileno(),0o600)
+            stream.write(updated)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(name,env_path)
+    finally:
+        Path(name).unlink(missing_ok=True)
 
 
 def main():
@@ -28,8 +52,13 @@ def main():
     if not config:
         print("Google Drive not enabled / Google Drive не увімкнено")
         return 0
-    create_private(target,config)
-    print("[OK] Google Drive OAuth details stored privately in secrets/google_drive.json")
+    try:
+        create_private(target,config)
+        enable_archive_in_env(ROOT/".env")
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise
+    print("[OK] Google Drive OAuth details saved and scheduled report generation enabled")
     print("Use the Drive connection-check command in docs/GOOGLE_DRIVE_PORTAL.md")
     return 0
 
