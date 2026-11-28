@@ -36,6 +36,19 @@ jobs:
         run: |
           python3 -m compileall -q scripts installer tests
 
+      - name: Validate report portal JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import subprocess
+
+          content = Path("portal/site/index.html").read_text(encoding="utf-8")
+          matches = re.findall(r"<script>(.*?)</script>", content, flags=re.S)
+          assert len(matches) == 1, "Expected exactly one inline portal script"
+          subprocess.run(["node", "--check"], input=matches[0], text=True, check=True)
+          PY
+
       - name: Prepare synthetic configuration
         run: |
           umask 077
