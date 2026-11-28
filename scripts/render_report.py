@@ -11,6 +11,7 @@ from report_integrity import (
 )
 from installation_config import load_installation
 from report_sections import apply_sections
+from observed_energy import display_energy
 
 from pathlib import Path
 from datetime import datetime, timedelta
@@ -89,11 +90,15 @@ def build_context(data, language=None, profile=None):
             continue
         item = data["energy"].get(key, {})
 
+        display_value, display_kind = display_energy(item, data["report_type"])
         energy.append({
             "key": key,
             "label": label,
             "color": color,
-            "value": fmt(item.get("total")),
+            "value": fmt(display_value),
+            "value_kind": display_kind,
+            "value_note": (loc.text("presentation.observed_label")
+                           if display_kind == "observed" else ""),
             "coverage": fmt(item.get("coverage", 0), 2) + "%",
             "status": loc.text("status." + item["status"]) if item.get("status") in STATUSES else loc.text("presentation.not_configured")
         })
@@ -247,6 +252,7 @@ def build_context(data, language=None, profile=None):
         "batteries": batteries,
         "temperatures": temperatures,
         "warnings": warnings,
+        "has_observed_energy": any(item["value_kind"] == "observed" for item in energy),
         "conclusions": conclusions
     }
 

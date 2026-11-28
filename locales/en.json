@@ -107,7 +107,10 @@
     "template_31": "Generated:",
     "template_32": "Power charts show averaged values. Missing telemetry does not confirm a power outage.",
     "template_33": "Solar Reports — automated energy analytics system.",
-    "voltage_reference": "Indicative voltage range: {minimum}–{maximum} V; nominal: {nominal} V. Hourly statistics do not establish anomaly duration or grid compliance."
+    "voltage_reference": "Indicative voltage range: {minimum}–{maximum} V; nominal: {nominal} V. Hourly statistics do not establish anomaly duration or grid compliance.",
+    "observed_label": "Measured (partial)",
+    "observed_heading": "Partial measured energy — not the full period total.",
+    "observed_explanation": "The figures marked “Measured (partial)” are sums of available hourly energy changes only. Missing hours are not estimated; values must not be treated as complete-period totals or used for billing."
   },
   "chart": {
     "no_data": "No historical data",

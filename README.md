@@ -291,6 +291,12 @@ bash deploy.sh --check
 
 **UA:** Solar Energy Analytics планується поширювати з відкритим вихідним кодом. Програмне забезпечення надається **«ЯК Є»**, без гарантій. Автори та учасники проєкту **не гарантують** технічну підтримку, обслуговування, оновлення, виправлення вразливостей або строки відповіді. Користувачі самостійно відповідають за захист системи, резервні копії й перевірку звітів. Повний текст українською та англійською — у [Повідомленні про використання ПЗ та відмову від гарантій](SOFTWARE_NOTICE.md). **Це повідомлення не є відкритою ліцензією**; для надання прав на використання і поширення потрібен окремий файл `LICENSE`.
 
+## Incomplete historical periods / Неповні історичні дані
+
+**EN:** In monthly, quarterly and yearly PDF, HTML and email reports, when hourly Home Assistant data is incomplete, Solar Energy Analytics can display the **sum of measured energy changes in the available hours** marked **“Measured (partial)”** and its coverage percentage. This is **not** a whole-period total; missing hours are never estimated, and unreliable/invalid observed values are not displayed. The underlying dataset still keeps the authoritative full-period `total` unset until validated. Full-period statistics, daily and weekly behavior are unchanged.
+
+**UA:** У місячних, квартальних і річних PDF-, HTML-звітах та листах за неповної історії Home Assistant система може показувати **суму виміряних змін електроенергії за доступні години** з позначкою **«Виміряно (неповні дані)»** та відсотком повноти. Це **не підсумок за весь період**; пропущені години не оцінюються, а ненадійні чи некоректні значення не відображаються. У вихідному наборі даних повний `total` залишається невизначеним, доки його не підтверджено. Повні звіти та поведінка щоденних і щотижневих звітів не змінюються.
+
 ## Limitations / Обмеження
 
 - Historical reports depend on the availability, timestamps and completeness of Home Assistant recorder statistics. Missing historical periods are flagged rather than fabricated.
