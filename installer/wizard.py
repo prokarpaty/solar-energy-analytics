@@ -371,6 +371,7 @@ def _main() -> int:
              f'REPORT_TIMEZONE={tz}\nREPORT_LANGUAGE={report_lang}\n'
              f'INVERTER_PROFILE={inverter_profile}\n'
              'REPORT_DIRECTORY=/app/reports\n'
+             f'DRIVE_ARCHIVE_ENABLED={str(bool(drive_config)).lower()}\n'
              f'SMTP_ENABLED={str(smtp_enabled).lower()}\n'
              f'SMTP_HOST={smtp.get("host", "")}\nSMTP_PORT={smtp.get("port",587)}\n'
              'SMTP_STARTTLS=true\n'
