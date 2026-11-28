@@ -451,8 +451,8 @@ def smtp_delivery_enabled():
 
 
 def automatic_generation_enabled():
-    # Drive-only deployments still generate reports on the configured schedule.
-    return smtp_delivery_enabled() or os.getenv("DRIVE_ARCHIVE_ENABLED", "").lower() == "true"
+    # Local-only installations can schedule reports without SMTP.
+    return smtp_delivery_enabled() or os.getenv("LOCAL_REPORTS_ENABLED", "").lower() == "true"
 
 
 def process_job(conn, job):
