@@ -80,6 +80,25 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 :root[data-theme="light"] .sensor .name{color:#455e73}
 @media(max-width:950px){.sensor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.sensor-tabs{flex-wrap:nowrap;overflow-x:auto;padding:2px 0 12px;scrollbar-width:thin}.sensor-tab{flex:none;white-space:nowrap}.sensor-grid{grid-template-columns:1fr}.sensor{min-height:95px}.toolbar{align-items:stretch}.toolbar input{width:100%;max-width:none}}
+
+/* Category-specific measurement summaries and readable subgroups */
+.category-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0 22px}
+.summary-block{background:#142a40;border:1px solid #34506a;border-radius:16px;padding:18px;min-height:102px}
+.summary-block .summary-label{font-size:12px;color:#a5bed3;font-weight:650}
+.summary-block .summary-value{font-size:31px;font-weight:800;letter-spacing:-.045em;margin:10px 0 3px;font-variant-numeric:tabular-nums}
+.summary-block .summary-note{color:#88a6be;font-size:11px;line-height:1.5}
+.sensor-groups{display:grid;gap:22px;margin-bottom:42px}
+.sensor-group{min-width:0}
+.group-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px 12px;border-bottom:1px solid #35516a;margin-bottom:12px}
+.group-heading h3{font-size:17px;font-weight:760;margin:0;letter-spacing:-.025em}
+.group-heading .group-total{font-size:12px;color:#9bb6ce;background:#1b354c;border-radius:30px;padding:6px 11px;white-space:nowrap}
+.sensor-group .sensor-grid{padding-bottom:0}
+:root[data-theme="light"] .summary-block{background:#fff;border-color:#dae6f0}
+:root[data-theme="light"] .summary-label{color:#57738a}
+:root[data-theme="light"] .summary-note{color:#6b849a}
+:root[data-theme="light"] .group-heading{border-color:#dce6ee}
+:root[data-theme="light"] .group-heading .group-total{background:#ecf3f8;color:#55768c}
+@media(max-width:600px){.category-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.summary-block{padding:12px;min-height:88px}.summary-block .summary-value{font-size:24px}.summary-block .summary-label{font-size:11px}.group-heading h3{font-size:15px}}
 </style></head><body>
 <header><div class="wrap top"><a class="logo" href="/"><span class="sun">☀️</span><span>Solar Energy Analytics</span></a>
 <nav class="topnav"><button type="button" class="theme-button" id="themeToggle" aria-label="Toggle light and dark theme">☀ Light</button><a href="/live.html" class="active" id="navLive">Live energy</a><a href="/" id="navReports">Report library</a></nav></div></header>
@@ -101,7 +120,8 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 <div class="toolbar"><h2 id="allSensorsTitle">All available live measurements</h2><input id="search" type="search" placeholder="Search sensors…" aria-label="Filter sensor readings"></div>
 <div class="sensor-tabs" id="sensorTabs" role="tablist" aria-label="Sensor categories"></div>
 <p class="sensor-count-note" id="sensorCountNote" aria-live="polite"></p>
-<div class="sensor-grid" id="sensors" aria-live="polite"><div class="empty">Loading sensor readings…</div></div>
+<div id="categorySummary" class="category-summary" aria-label="Selected category summary"></div>
+<div class="sensor-groups" id="sensors" aria-live="polite"><div class="empty">Loading sensor readings…</div></div>
 </main><footer><div class="wrap" id="footer">Read-only monitoring · No inverter controls · Data from Home Assistant</div></footer>
 <script>
 "use strict";
@@ -169,18 +189,66 @@ function buildTabs(){
    nav.append(button);
  }
 }
+const GROUPS=[
+ {id:"power",en:"Power · instantaneous",uk:"Потужність · зараз",icon:"⚡"},
+ {id:"energy",en:"Energy counters",uk:"Лічильники енергії",icon:"▤"},
+ {id:"electrical",en:"Voltage, current & frequency",uk:"Напруга, струм і частота",icon:"⌁"},
+ {id:"charge",en:"Charge and percentages",uk:"Заряд і відсотки",icon:"▰"},
+ {id:"temperature",en:"Temperature readings",uk:"Температурні показники",icon:"🌡"},
+ {id:"other",en:"Additional readings",uk:"Інші показники",icon:"◉"}
+];
+function measureGroup(row){
+ const unit=(row.unit||"").trim();
+ if(["W","kW","MW","VA","kVA","var","kvar"].includes(unit))return "power";
+ if(["Wh","kWh","MWh"].includes(unit))return "energy";
+ if(["V","A","Hz"].includes(unit))return "electrical";
+ if(unit==="%")return "charge";
+ if(["°C","C"].includes(unit))return "temperature";
+ return "other";
+}
+function makeSensorCard(r){
+ const card=document.createElement("article");card.className="sensor";card.title=r.id;
+ const name=document.createElement("div");name.className="name";name.textContent=r.name;
+ const reading=document.createElement("div");reading.className="reading";reading.textContent=age(r)>15?"—":n(r.value)+" ";
+ const unit=document.createElement("small");unit.textContent=r.unit;reading.append(unit);
+ const stamp=document.createElement("div");stamp.className="stamp";stamp.textContent=age(r)>15?tr("Stale reading","Застарілі дані"):r.updated?new Date(r.updated).toLocaleTimeString(lang==="uk"?"uk-UA":"en-GB"):"—";
+ card.append(name,reading,stamp);return card;
+}
+function renderSummary(filtered){
+ const target=$("categorySummary");target.replaceChildren();
+ const fresh=filtered.filter(r=>age(r)<=15).length;
+ const stale=filtered.length-fresh;
+ const groupCount=new Set(filtered.map(measureGroup)).size;
+ const blocks=[
+  [tr("Measurements","Показники"),filtered.length,tr("In selected filter","У вибраній категорії")],
+  [tr("Recent readings","Актуальні дані"),fresh,tr("Updated within 15 min","Оновлені за 15 хв")],
+  [tr("Stale / unknown","Застарілі / невідомі"),stale,tr("Not treated as live","Не вважаються поточними")]
+ ];
+ for(const [heading,value,hint] of blocks){
+  const block=document.createElement("article");block.className="summary-block";
+  const label=document.createElement("div");label.className="summary-label";label.textContent=heading;
+  const number=document.createElement("div");number.className="summary-value";number.textContent=value;
+  const note=document.createElement("div");note.className="summary-note";note.textContent=hint;
+  block.append(label,number,note);target.append(block);
+ }
+}
 function render(){
  const q=$("search").value.trim().toLocaleLowerCase(),target=$("sensors");target.replaceChildren();
  const filtered=rows.filter(r=>(activeCategory==="all"||category(r)===activeCategory)&&(r.name+" "+r.id+" "+r.unit).toLocaleLowerCase().includes(q));
- $("sensorCountNote").textContent=tr("Showing "+filtered.length+" of "+rows.length+" sensors","Показано "+filtered.length+" із "+rows.length+" датчиків");
- if(!filtered.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=tr("No sensors in this category. Select another tab or clear the search.","У цій категорії немає датчиків. Оберіть іншу вкладку або очистьте пошук.");target.append(empty);return}
- for(const r of filtered){
-  const card=document.createElement("article");card.className="sensor";card.title=r.id;
-  const name=document.createElement("div");name.className="name";name.textContent=r.name;
-  const reading=document.createElement("div");reading.className="reading";reading.textContent=age(r)>15?"—":n(r.value)+" ";
-  const unit=document.createElement("small");unit.textContent=r.unit;reading.append(unit);
-  const stamp=document.createElement("div");stamp.className="stamp";stamp.textContent=age(r)>15?tr("Stale reading","Застарілі дані"):r.updated?new Date(r.updated).toLocaleTimeString(lang==="uk"?"uk-UA":"en-GB"):"—";
-  card.append(name,reading,stamp);target.append(card);
+ $("sensorCountNote").textContent=tr("Showing "+filtered.length+" of "+rows.length+" sensors · grouped by measurement type","Показано "+filtered.length+" із "+rows.length+" датчиків · згруповано за типом вимірювання");
+ renderSummary(filtered);
+ if(!filtered.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=tr("No matching readings. Choose another filter or clear the search.","Немає відповідних показників. Оберіть інший фільтр або очистьте пошук.");target.append(empty);return}
+ for(const group of GROUPS){
+  const records=filtered.filter(r=>measureGroup(r)===group.id);
+  if(!records.length)continue;
+  const section=document.createElement("section");section.className="sensor-group";
+  const heading=document.createElement("div");heading.className="group-heading";
+  const title=document.createElement("h3");title.textContent=group.icon+" "+tr(group.en,group.uk);
+  const count=document.createElement("span");count.className="group-total";count.textContent=tr(records.length+" sensors",records.length+" датчиків");
+  heading.append(title,count);
+  const cards=document.createElement("div");cards.className="sensor-grid";
+  for(const record of records)cards.append(makeSensorCard(record));
+  section.append(heading,cards);target.append(section);
  }
 }
 function apply(data){
