@@ -20,7 +20,9 @@ services:
     mem_limit: 192m
 
   report-web:
-    image: nginx:stable-alpine
+    # Rootless Nginx avoids startup chown failures with cap_drop ALL.
+    image: nginx/nginx-unprivileged:stable-alpine
+    user: "${APP_UID:?APP_UID required}:${APP_GID:?APP_GID required}"
     init: true
     restart: unless-stopped
     ports:
@@ -31,9 +33,7 @@ services:
       - ./secrets/web_htpasswd:/etc/nginx/auth/users:ro
     read_only: true
     tmpfs:
-      - /var/cache/nginx
-      - /var/run
-      - /tmp
+      - /tmp:rw,nosuid,nodev,size=64m,mode=1777
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     networks: [reports-internal]
