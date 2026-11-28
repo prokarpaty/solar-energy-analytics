@@ -60,7 +60,8 @@ services:
     tmpfs: ["/tmp:size=32m"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    networks: [reports-internal]
+    # Use the ordinary Compose network so this worker can reach Google OAuth and Drive APIs.
+    # Do not connect it to the report-only private network.
     pids_limit: 64
     mem_limit: 256m
 
