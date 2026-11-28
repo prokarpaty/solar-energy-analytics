@@ -329,7 +329,7 @@ def _main() -> int:
 
         from drive_wizard import gather as gather_drive
         ui.section(7, 8, 'Google Drive report archive', 'Архів звітів Google Drive', lang)
-        drive_config = gather_drive(lang, ui.ask, hidden_input, yesno)
+        drive_config = gather_drive(lang, prompt, hidden_input, yesno)
 
         ui.summary({
             'installation': profile['installation']['name'],
