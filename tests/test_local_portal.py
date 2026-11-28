@@ -38,8 +38,9 @@ class LocalPortalTests(unittest.TestCase):
 
         class Request:
             path = "/api/config"
-            wfile = io.BytesIO()
-            headers = []
+            def __init__(self):
+                self.wfile = io.BytesIO()
+                self.headers = []
             def send_headers(self, code, mime, size):
                 self.headers.append((code, mime, size))
         for value, expected in (("uk","uk"),("en","en"),("invalid","en")):
