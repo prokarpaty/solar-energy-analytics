@@ -205,17 +205,17 @@ reports:
 
 **UA:** Приватні локальні файли ігноруються Git: `.env`, `secrets/`, `config/sensors.yaml`, `config/schedule.yaml`, `config/installation.yaml`, `reports/`, `logs/`, `state/` і `backups/`. Ніколи не публікуйте справжні токени, паролі, звіти або базу стану SQLite. Режим попередньої перевірки показує конфігурацію без розгортання.
 
-## Google Drive archive and local report portal / Google Drive та локальний портал звітів
+## Local report archive and Nginx web portal / Локальні звіти та вебпортал Nginx
 
-**EN:** An optional Google Drive sync worker can save completed PDF, interactive HTML, JSON data and report manifests to your private **Google Drive** account. It uses OAuth 2.0 (client ID, client secret, refresh token and destination folder ID), separate from Gmail SMTP credentials. It supports the existing `Solar/Reports/Daily`, `Weekly`, `Quaterly` and `Yearly` folders and creates `Monthly` when needed. The local **Nginx report portal** offers a searchable archive and PDF/HTML viewing, with password protection, and is bound to loopback by default. Both features are optional and do not replace the existing email scheduler.
+**EN:** Reports are saved locally in `reports/` on your server. An optional password-protected **Nginx web portal** provides an attractive bilingual report library, with search and filters for daily, weekly, monthly, quarterly, and yearly reports. Open interactive HTML dashboards or download PDFs directly in your browser. **No Google Drive, OAuth, cloud account or Google API is required.** Email reporting remains available independently.
 
-**UA:** Додатковий модуль синхронізації може зберігати готові PDF, інтерактивні HTML, вихідні JSON і маніфести цілісності у приватному **Google Drive**. Використовується OAuth 2.0 (client ID, client secret, refresh token та ідентифікатор папки), незалежно від SMTP-облікових даних Gmail. Підтримуються наявні папки `Solar/Reports/Daily`, `Weekly`, `Quaterly` і `Yearly`; папка `Monthly` створюється за потреби. Локальний **вебпортал Nginx** має пошук, перегляд HTML/PDF і захист паролем. За замовчуванням він доступний лише через loopback. Обидві функції необов'язкові та не замінюють наявний планувальник електронної пошти.
+**UA:** Звіти зберігаються локально в каталозі `reports/` сервера. Додатковий захищений паролем **вебпортал Nginx** пропонує двомовний архів із пошуком та фільтрами щоденних, щотижневих, щомісячних, квартальних і річних звітів. Інтерактивні HTML-звіти можна переглядати у браузері, а PDF — завантажувати. **Google Drive, OAuth, хмарний акаунт і Google API не потрібні.** Надсилання листів працює незалежно.
 
-**EN:** For a fresh installation, the wizard asks whether to enable Drive archiving. For an existing installation, use `python3 scripts/configure_drive.py` instead of rerunning the wizard. The portal requires an independently configured login. **Do not expose plain HTTP Basic Authentication directly to the Internet.**
+**EN:** The portal is optional and listens on `127.0.0.1:8088` by default. Before using it, create credentials with `bash scripts/setup_portal_auth.sh`; then launch the optional Nginx and read-only API services. Access from another machine via SSH tunnel, VPN or HTTPS reverse proxy, rather than exposing unencrypted Basic Auth to the Internet.
 
-**UA:** Для нового встановлення майстер пропонує налаштувати архів Google Drive. Для вже працюючої системи використовуйте `python3 scripts/configure_drive.py`, не запускаючи весь майстер повторно. Портал потребує окремого логіна та пароля. **Не відкривайте Basic Authentication через незахищений HTTP у публічний Інтернет.**
+**UA:** Портал необов'язковий і типово слухає `127.0.0.1:8088`. Створіть логін і пароль командою `bash scripts/setup_portal_auth.sh`, а потім запустіть окремі сервіси Nginx та API лише для читання. Для доступу з іншого пристрою використовуйте SSH-тунель, VPN або HTTPS-проксі. Не відкривайте незашифрований Basic Auth безпосередньо в Інтернет.
 
-See / Детальніше: **[Google Drive and local portal guide / Інструкція](docs/GOOGLE_DRIVE_PORTAL.md)**.
+**[Setup guide / Інструкція з налаштування](docs/LOCAL_REPORT_PORTAL.md)**
 
 ## Operations / Керування
 
