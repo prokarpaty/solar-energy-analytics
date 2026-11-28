@@ -243,7 +243,7 @@ function makeCard(b,t){
  upper.append(make("span","card-files",[b.html?"HTML":null,b.pdf?"PDF":null].filter(Boolean).join(" · ")));
  card.append(upper);
  const info=make("div");
- info.append(make("div","report-name",t.singular));
+ info.append(make("div","report-name",tr(t.singular.split(" / ")[0],t.singular.split(" / ")[1])));
  info.append(make("div","report-date","◷  "+fileLabel(b.date)));
  card.append(info);
  const actions=make("div","card-actions");
