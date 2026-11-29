@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_api import snapshot
 
 REPORTS = Path(os.environ.get("REPORT_DIRECTORY", "/app/reports")).resolve()
