@@ -3,6 +3,9 @@ import ssl
 import smtplib
 import argparse
 import logging
+import fcntl
+from contextlib import contextmanager
+from functools import wraps
 
 from pathlib import Path
 from secret_reader import read_secret
@@ -440,6 +443,42 @@ def classify_smtp(exc, submitting):
     return "failed"
 
 
+@contextmanager
+def delivery_guard(source):
+    """Serialize send attempts and suppress already accepted reports.
+
+    The log is written only after SMTP acceptance. Unknown SMTP outcomes
+    remain manual-review cases; do not automatically retry those outcomes.
+    """
+    from secure_files import private_append
+
+    source = Path(source)
+    lock_path = Path("/app/state/email-delivery.lock")
+    history = Path("/app/logs/email-delivery.log")
+    with private_append(lock_path) as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if history.exists():
+            marker = f"SUCCESS | {source.name} | Message-ID:"
+            if any(marker in line for line in history.read_text(
+                encoding="utf-8", errors="replace"
+            ).splitlines()):
+                logger.info("SKIPPED | %s | already accepted by SMTP", source.name)
+                yield False
+                return
+        yield True
+
+
+def prevent_duplicate_delivery(function):
+    @wraps(function)
+    def wrapped(source, *args, **kwargs):
+        with delivery_guard(source) as should_send:
+            if not should_send:
+                return
+            return function(source, *args, **kwargs)
+    return wrapped
+
+
+@prevent_duplicate_delivery
 def send_report(source, language=None):
     if os.environ.get("SMTP_ENABLED", "").lower() != "true":
         raise DeliveryError("failed", "SMTP delivery is disabled")
