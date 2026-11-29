@@ -364,26 +364,15 @@ def run_script(script, *args):
 
     log.info("Executing %s", script)
 
-    # Capture only stderr: stdout can contain large report payloads.
-    # Do not include stderr in logs; third-party errors may contain secrets.
-    result = subprocess.run(
+    # Do not capture subprocess output: upstream failures may include secrets.
+    # CalledProcessError still preserves the exit code for stage diagnostics.
+    subprocess.run(
         command,
-        check=False,
+        check=True,
         timeout=1800,
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.PIPE
+        stderr=subprocess.DEVNULL
     )
-    if result.returncode:
-        detail = result.stderr[-4096:].decode("utf-8", errors="replace")
-        # The exception type and exit code are safe to log; preserve the
-        # underlying detail only for local debugging, not in shared logs.
-        log.error(
-            "Subprocess %s exited with code %d; stderr bytes=%d",
-            script, result.returncode, len(result.stderr)
-        )
-        raise subprocess.CalledProcessError(
-            result.returncode, command, stderr=detail
-        )
 
 
 def statistics_ready(source, *, expected=None):
