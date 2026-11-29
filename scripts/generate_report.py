@@ -148,9 +148,12 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         sys.exit(130)
-    except Exception:
+    except Exception as exc:
+        # Exception messages may contain Home Assistant URLs or credentials.
+        # Preserve the exception class without leaking sensitive details.
         print(
-            "Report generation failed [GENERATION_ERROR]",
+            f"Report generation failed [GENERATION_ERROR] "
+            f"({type(exc).__name__})",
             file=sys.stderr
         )
         sys.exit(1)
