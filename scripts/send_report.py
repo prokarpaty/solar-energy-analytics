@@ -444,7 +444,7 @@ def classify_smtp(exc, submitting):
 
 
 @contextmanager
-def delivery_guard(source):
+def delivery_guard(source, *, lock_path=None, history=None):
     """Serialize send attempts and suppress already accepted reports.
 
     The log is written only after SMTP acceptance. Unknown SMTP outcomes
@@ -453,8 +453,8 @@ def delivery_guard(source):
     from secure_files import private_append
 
     source = Path(source)
-    lock_path = Path("/app/state/email-delivery.lock")
-    history = Path("/app/logs/email-delivery.log")
+    lock_path = Path(lock_path or "/app/state/email-delivery.lock")
+    history = Path(history or "/app/logs/email-delivery.log")
     with private_append(lock_path) as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if history.exists():
