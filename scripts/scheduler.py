@@ -364,13 +364,26 @@ def run_script(script, *args):
 
     log.info("Executing %s", script)
 
-    subprocess.run(
+    # Capture only stderr: stdout can contain large report payloads.
+    # Do not include stderr in logs; third-party errors may contain secrets.
+    result = subprocess.run(
         command,
-        check=True,
+        check=False,
         timeout=1800,
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL
+        stderr=subprocess.PIPE
     )
+    if result.returncode:
+        detail = result.stderr[-4096:].decode("utf-8", errors="replace")
+        # The exception type and exit code are safe to log; preserve the
+        # underlying detail only for local debugging, not in shared logs.
+        log.error(
+            "Subprocess %s exited with code %d; stderr bytes=%d",
+            script, result.returncode, len(result.stderr)
+        )
+        raise subprocess.CalledProcessError(
+            result.returncode, command, stderr=detail
+        )
 
 
 def statistics_ready(source, *, expected=None):
@@ -483,6 +496,7 @@ def process_job(conn, job):
         report_id, attempts, MAX_ATTEMPTS
     )
 
+    stage = "identity"
     try:
 
         scheduled = datetime.fromisoformat(
@@ -491,12 +505,14 @@ def process_job(conn, job):
 
         validate_job_identity(job, scheduled)
 
+        stage = "generation"
         run_script(
             "generate_report.py",
             "--type", job["report_type"],
             "--as-of", scheduled.date()
         )
 
+        stage = "validation"
         missing = statistics_ready(
             source,
             expected=(job["report_type"], scheduled)
@@ -515,11 +531,13 @@ def process_job(conn, job):
                 ", ".join(missing)
             )
 
+        stage = "rendering"
         run_script(
             "render_report.py",
             source
         )
 
+        stage = "attachments"
         for extension in (".pdf", ".html"):
 
             attachment = source.with_suffix(extension)
@@ -540,21 +558,15 @@ def process_job(conn, job):
             return
 
     except Exception as exc:
-
-        if isinstance(exc, subprocess.TimeoutExpired):
-            error = "Report subprocess timed out"
-        elif isinstance(exc, subprocess.CalledProcessError):
-            error = "Report subprocess failed"
-        elif isinstance(exc, OSError):
-            error = "Report filesystem or process error"
-        else:
-            error = "Report generation failed"
-
-        log.error(
-            "%s: %s",
-            error,
-            report_id
+        # Avoid generic "generation failed" for validation/rendering errors.
+        # Never log exception text: it may contain credentials or URLs.
+        code = (
+            f", exit={exc.returncode}"
+            if isinstance(exc, subprocess.CalledProcessError) else ""
         )
+        error = f"{stage}: {type(exc).__name__}{code}"
+        log.error("Report %s failed at %s (%s%s)",
+                  report_id, stage, type(exc).__name__, code)
 
         if attempts < MAX_ATTEMPTS:
 
