@@ -111,7 +111,7 @@ class SchedulerReliability(unittest.TestCase):
         self.assertEqual(job["attempts"], 1)
         self.assertEqual(
             job["last_error"],
-            "Report generation failed"
+            "generation: RuntimeError"
         )
         self.assertNotIn(marker, job["last_error"])
         self.assertNotIn(marker, "\n".join(captured.output))
@@ -207,6 +207,6 @@ class SchedulerReliability(unittest.TestCase):
         self.assertEqual(self.job()["status"], "retry")
         self.assertEqual(
             self.job()["last_error"],
-            "Report subprocess failed"
+            "generation: CalledProcessError, exit=1"
         )
         self.assertNotIn(marker, "\n".join(captured.output))
