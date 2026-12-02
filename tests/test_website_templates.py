@@ -42,3 +42,8 @@ class WebsiteTemplatesTests(unittest.TestCase):
             html = (SITE / page).read_text(encoding="utf-8")
             self.assertIn("window.solarLanguagePreference()", html)
             self.assertIn('addEventListener("solar-language-change"', html)
+
+    def test_battery_direction_contract(self):
+        live = (SITE / "live.html").read_text(encoding="utf-8")
+        for token in ('function batteryDirection(row)', '!hasReading(row)||!fresh(row)', 'W:0.001,kW:1,MW:1000', 'kw>0.02?"discharging":kw< -0.02?"charging":"idle"', 'updateBatteryDirection(m.battery)', 'updateBatteryDirection(null)', 'Заряджання', 'Розряджання'):
+            self.assertIn(token, live)
