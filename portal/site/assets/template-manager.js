@@ -1,6 +1,6 @@
 (()=>{"use strict";
 const root=document.documentElement, key="solar-site-template", themeKey="solar-live-theme";
-const options=[["classic","Classic","Класичний"],["professional","Professional","Професійний"],["minimal","Minimal","Мінімальний"],["energy-flow","Energy Flow","Потік енергії"],["compact","Compact","Компактний"]];
+const options=[["classic","Classic","Класичний"],["professional","Professional","Професійний"],["minimal","Minimal","Мінімальний"],["energy-flow","Energy Flow","Потік енергії"],["compact","Compact","Компактний"],["glass","Glass","Скляний"],["industrial","Industrial","Промисловий"],["premium","Premium","Преміальний"],["eco","Eco","Екологічний"],["cyber","Cyber","Кібер"],["bento","Bento","Модульний"],["nordic","Nordic","Скандинавський"],["material","Material","Матеріальний"],["ocean","Ocean","Океан"],["sunset","Sunset","Захід сонця"],["monochrome","Monochrome","Монохромний"],["retro","Retro","Ретро"],["terminal","Terminal","Термінал"],["editorial","Editorial","Редакційний"],["high-contrast","High Contrast","Високий контраст"]];
 const read=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const valid=v=>options.some(o=>o[0]===v)?v:"classic";
@@ -10,15 +10,16 @@ document.addEventListener("DOMContentLoaded",()=>{
  const bar=document.createElement("section");bar.className="appearance-bar";
  const title=document.createElement("span");bar.append(title);
  const buttons=document.createElement("div");buttons.className="appearance-options";bar.append(buttons);
+ const toggle=document.createElement("button");toggle.type="button";toggle.className="appearance-gallery-toggle";bar.insertBefore(toggle,buttons);buttons.hidden=true;toggle.setAttribute("aria-expanded","false");toggle.addEventListener("click",()=>{buttons.hidden=!buttons.hidden;toggle.setAttribute("aria-expanded",String(!buttons.hidden))});
  const controls=options.map(([id,en,uk])=>{
- const b=document.createElement("button");b.type="button";b.dataset.choice=id;
- b.addEventListener("click",()=>{root.dataset.template=id;save(key,id);sync()});buttons.append(b);return {b,id,en,uk};
+ const b=document.createElement("button");b.type="button";b.dataset.choice=id;const preview=document.createElement("span");preview.className="appearance-preview";preview.setAttribute("aria-hidden","true");const label=document.createElement("span");b.append(preview,label);
+ b.addEventListener("click",()=>{root.dataset.template=id;save(key,id);sync()});buttons.append(b);return {b,id,en,uk,label};
  });
  const existing=document.getElementById("themeToggle");
  const theme=existing||document.createElement("button");
  if(!existing){theme.type="button";theme.className="appearance-theme";bar.append(theme);theme.addEventListener("click",()=>{root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";save(themeKey,root.dataset.theme);sync()})}
- function sync(){const uk=root.lang==="uk";title.textContent=uk?"Оформлення":"Appearance";bar.setAttribute("aria-label",title.textContent);
- controls.forEach(({b,id,en,uk:label})=>{b.textContent=uk?label:en;b.setAttribute("aria-pressed",String(root.dataset.template===id))});
+ function sync(){const uk=root.lang==="uk";title.textContent=uk?"Оформлення":"Appearance";const selected=options.find(o=>o[0]===root.dataset.template)||options[0];toggle.textContent=(uk?"Обрати дизайн: ":"Choose design: ")+selected[uk?2:1];bar.setAttribute("aria-label",title.textContent);
+ controls.forEach(({b,id,en,uk:translation,label})=>{label.textContent=uk?translation:en;b.setAttribute("aria-pressed",String(root.dataset.template===id))});
  if(!existing){theme.textContent=root.dataset.theme==="dark"?(uk?"☀ Світла":"☀ Light"):(uk?"☾ Темна":"☾ Dark");theme.setAttribute("aria-pressed",String(root.dataset.theme==="dark"))}}
  document.querySelector("header").after(bar);sync();
  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:["lang","data-theme","data-template"]});
