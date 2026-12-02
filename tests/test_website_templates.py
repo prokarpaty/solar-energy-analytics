@@ -61,3 +61,9 @@ class WebsiteTemplatesTests(unittest.TestCase):
         self.assertNotIn('class="energy-network"', live)
         self.assertNotIn('function updateNetwork(', live)
         self.assertNotIn('.energy-network', css)
+
+    def test_deye_flow_visible_across_all_themes(self):
+        css = (SITE / "assets/templates.css").read_text(encoding="utf-8")
+        self.assertIn(".deye-original-flow{display:block;", css)
+        self.assertIn(".panel > .flow{display:none!important}", css)
+        self.assertNotIn(".deye-original-flow{display:none;", css)
