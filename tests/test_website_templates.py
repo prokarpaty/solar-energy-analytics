@@ -28,3 +28,17 @@ class WebsiteTemplatesTests(unittest.TestCase):
         self.assertIn('fetch("/api/live"', live)
         self.assertIn("setInterval(refresh,10000)", live)
         self.assertIn('fetch("/api/reports"', archive)
+
+    def test_explicit_sensor_group_controls(self):
+        live = (SITE / "live.html").read_text(encoding="utf-8")
+        for token in ('id="expandGroups"', 'id="collapseGroups"', 'setAllGroups(true)', 'setAllGroups(false)', 'sectionState.set(cat.id+"-"+group.id,expand)', 'Розгорнути все', 'Згорнути все'):
+            self.assertIn(token, live)
+
+    def test_shared_language_controls(self):
+        js = (SITE / "assets/template-manager.js").read_text(encoding="utf-8")
+        for token in ('solar-site-language', 'solarLanguagePreference', 'solar-language-change', '"UA"', '"EN"'):
+            self.assertIn(token, js)
+        for page in ("index.html", "live.html"):
+            html = (SITE / page).read_text(encoding="utf-8")
+            self.assertIn("window.solarLanguagePreference()", html)
+            self.assertIn('addEventListener("solar-language-change"', html)
