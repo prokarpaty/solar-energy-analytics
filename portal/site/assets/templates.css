@@ -215,8 +215,8 @@
 
 
 .appearance-options [data-choice="deye-original"]{--preview-accent:#27874e;--preview-bg:#e4eee6}
-.deye-original-flow{display:none;max-width:740px;margin:12px auto;text-align:center}
-:root[data-template="deye-original"] .deye-original-flow{display:block}
+.deye-original-flow{display:block;max-width:740px;margin:12px auto;text-align:center}
+.panel > .flow{display:none!important}
 .deye-original-flow svg{width:100%;height:auto;display:block}
 .deye-frame{fill:#f9fcfa;stroke:#15201e;stroke-width:7}
 .deye-track,.deye-progress{fill:none;stroke-width:13}.deye-track{stroke:#111b19}.deye-progress{stroke:#35bd43}
