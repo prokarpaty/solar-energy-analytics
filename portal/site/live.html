@@ -168,7 +168,7 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 <div id="categorySummary" class="category-summary" aria-label="Selected category summary"></div>
 <h3 class="detail-heading" id="highlightsTitle"></h3>
 <div class="reading-highlights" id="readingHighlights"></div>
-<div class="details-heading"><h3 id="groupedTitle"></h3><button id="expandGroups" type="button"></button></div>
+<div class="details-heading"><h3 id="groupedTitle"></h3><div class="group-actions"><button id="expandGroups" type="button"></button><button id="collapseGroups" type="button"></button></div></div>
 <div class="sensor-groups" id="sensors" aria-live="polite"><div class="empty">Loading sensor readings…</div></div>
 </main><footer><div class="wrap" id="footer">Read-only monitoring · No inverter controls · Data from Home Assistant</div></footer>
 <script>
@@ -402,14 +402,16 @@ function render(){
  intro.append(heading,body);
  $("sensorCountNote").textContent=tr("Showing "+filtered.length+" of "+rows.length+" readings; click a section to expand.","Показано "+filtered.length+" із "+rows.length+" показників; натисніть на розділ, щоб розгорнути.");
  $("groupedTitle").textContent=tr("Detailed measurements","Детальні вимірювання");
- $("expandGroups").textContent=tr("Expand / collapse all","Розгорнути / згорнути все");
+ $("expandGroups").textContent=tr("Expand all","Розгорнути все");
+ $("collapseGroups").textContent=tr("Collapse all","Згорнути все");
  renderSummary(filtered);renderHighlights(filtered);renderSections(filtered);
 }
-$("expandGroups").addEventListener("click",()=>{
- const all=[...$("sensors").querySelectorAll("details.sensor-group")];
- const expand=all.some(d=>!d.open);
- for(const detail of all){detail.open=expand;sectionState.set(detail.dataset.groupKey,expand);}
-});
+function setAllGroups(expand){
+ for(const cat of CATEGORIES)for(const group of GROUPS)sectionState.set(cat.id+"-"+group.id,expand);
+ for(const detail of $("sensors").querySelectorAll("details.sensor-group")){detail.open=expand;sectionState.set(detail.dataset.groupKey,expand);}
+}
+$("expandGroups").addEventListener("click",()=>setAllGroups(true));
+$("collapseGroups").addEventListener("click",()=>setAllGroups(false));
 function apply(data){
  rows=data.sensors||[];const m=data.metrics||{};
  buildTabs();
@@ -453,5 +455,6 @@ async function refresh(){
  finally{loading=false}
 }
 $("search").addEventListener("input",render);
-(async()=>{try{const r=await fetch("/api/config",{cache:"no-store"});if(r.ok){const c=await r.json();lang=c.language==="uk"?"uk":"en"}}catch(e){}translate();refresh();setInterval(refresh,10000)})();
+window.addEventListener("solar-language-change",e=>{lang=e.detail;translate();buildTabs();render();refresh();});
+(async()=>{try{const r=await fetch("/api/config",{cache:"no-store"});if(r.ok){const c=await r.json();lang=c.language==="uk"?"uk":"en"}}catch(e){}lang=window.solarLanguagePreference()||lang;translate();refresh();setInterval(refresh,10000)})();
 </script></body></html>
