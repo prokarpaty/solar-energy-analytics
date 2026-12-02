@@ -74,14 +74,13 @@ jobs:
             echo "::error::Tracked local changes exist; refusing deployment."
             exit 1
           }
+          # Transfer Git objects from the authenticated checkout, avoiding the
+          # production repository's passphrase-protected SSH remote.
+          git -c protocol.file.allow=always fetch --no-tags "$GITHUB_WORKSPACE" "$EXPECTED_SHA"
           git merge-base --is-ancestor HEAD "$EXPECTED_SHA" || {
             echo "::error::Production HEAD diverges from tested commit."
             exit 1
           }
-
-          # Transfer Git objects from the authenticated checkout, avoiding the
-          # production repository's passphrase-protected SSH remote.
-          git -c protocol.file.allow=always fetch --no-tags "$GITHUB_WORKSPACE" "$EXPECTED_SHA"
           git merge --ff-only "$EXPECTED_SHA"
           [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
 
@@ -90,19 +89,17 @@ jobs:
           ./deploy.sh --check
 
           docker info >/dev/null
-          docker compose -p solar-portal -f compose.portal.yaml \
-            $(if [[ -f compose.portal.override.yaml ]]; then printf '%s' '-f compose.portal.override.yaml'; fi) \
-            config --quiet
+          PORTAL_FILES=(-f compose.portal.yaml)
+          if [[ -f compose.portal.override.yaml ]]; then
+            PORTAL_FILES+=(-f compose.portal.override.yaml)
+          fi
+          docker compose -p solar-portal "${PORTAL_FILES[@]}" config --quiet
 
           # The scheduler and portal API share the local application image.
           docker compose -p solar-energy-analytics -f compose.release.yaml build solar-reports
           docker compose -p solar-energy-analytics -f compose.release.yaml \
             up -d --no-build --no-deps solar-reports
 
-          PORTAL_FILES=(-f compose.portal.yaml)
-          if [[ -f compose.portal.override.yaml ]]; then
-            PORTAL_FILES+=(-f compose.portal.override.yaml)
-          fi
           docker compose -p solar-portal "${PORTAL_FILES[@]}" \
             up -d --no-deps --force-recreate report-api
           docker compose -p solar-portal "${PORTAL_FILES[@]}" \
