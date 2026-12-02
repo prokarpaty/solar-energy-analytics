@@ -213,15 +213,20 @@
 
 .battery-direction{font-size:12px;font-weight:750;overflow-wrap:anywhere}.battery-direction[data-direction="charging"]{color:#70d6a8}.battery-direction[data-direction="discharging"]{color:#f0b86c}:root[data-theme="light"] .battery-direction[data-direction="charging"]{color:#18764b}:root[data-theme="light"] .battery-direction[data-direction="discharging"]{color:#94560d}
 
-.energy-network{max-width:720px;margin:12px auto;text-align:center}.energy-network svg{display:block;width:100%;height:auto;overflow:visible}.energy-links path{stroke-width:2;opacity:.35}.energy-links path[data-flow="forward"],.energy-links path[data-flow="reverse"]{opacity:1;stroke-width:4;stroke-dasharray:2 17;stroke-linecap:round;animation:energy-travel 1.1s linear infinite}.energy-links path[data-flow="reverse"]{animation-direction:reverse}@keyframes energy-travel{to{stroke-dashoffset:-38}}.energy-node circle{fill:#17283b;stroke-width:2.5}.solar-node circle{stroke:#e9a52b}.grid-node circle{stroke:#528fb9}.home-node circle{stroke:#45a99b;stroke-width:4}.battery-node circle{stroke:#8b79c7}.energy-node text{fill:#eaf3ff;text-anchor:middle;font-size:14px;font-weight:650}.energy-node .energy-symbol{font-size:23px}.energy-hub{fill:#528fb9}:root[data-theme="light"] .energy-node circle{fill:#fff}:root[data-theme="light"] .energy-node text{fill:#203449}.energy-network .battery-direction{display:block;margin-top:8px}@media(prefers-reduced-motion:reduce){.energy-links path{animation:none!important}}:root[data-template="energy-flow"] .energy-network{max-width:850px}
 
 .appearance-options [data-choice="deye-original"]{--preview-accent:#27874e;--preview-bg:#e4eee6}
 .deye-original-flow{display:none;max-width:740px;margin:12px auto;text-align:center}
 :root[data-template="deye-original"] .deye-original-flow{display:block}
-:root[data-template="deye-original"] .energy-network{display:none}
 .deye-original-flow svg{width:100%;height:auto;display:block}
 .deye-frame{fill:#f9fcfa;stroke:#15201e;stroke-width:7}
 .deye-track,.deye-progress{fill:none;stroke-width:13}.deye-track{stroke:#111b19}.deye-progress{stroke:#35bd43}
 .deye-gauge text,.deye-time,.deye-center-label{text-anchor:middle;fill:#17312d;font-weight:700}
 .deye-symbol{font-size:36px}.deye-value{font-size:18px;fill:#267650!important}.deye-scale{font-size:12px;font-weight:500!important}.deye-time{font-size:16px}.deye-center{fill:none;stroke:#398b65;stroke-width:3}.deye-center-label{font-size:15px}
 :root[data-theme="dark"] .deye-frame{fill:#142420;stroke:#718a7d}:root[data-theme="dark"] .deye-track{stroke:#41564b}:root[data-theme="dark"] :is(.deye-gauge text,.deye-time,.deye-center-label){fill:#e2f3e8}:root[data-theme="dark"] .deye-value{fill:#70d6a8!important}
+
+/* Animation is scoped only to the retained Deye Original design. */
+.deye-original-flow .energy-links path{stroke-width:2;opacity:.3}
+.deye-original-flow .energy-links path[data-flow="forward"],.deye-original-flow .energy-links path[data-flow="reverse"]{opacity:1;stroke-width:3;stroke-dasharray:2 12;stroke-linecap:round;animation:deye-direction 1.2s linear infinite}
+.deye-original-flow .energy-links path[data-flow="reverse"]{animation-direction:reverse}
+@keyframes deye-direction{to{stroke-dashoffset:-28}}
+@media(prefers-reduced-motion:reduce){.deye-original-flow .energy-links path{animation:none}}
