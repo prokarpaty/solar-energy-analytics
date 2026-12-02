@@ -230,3 +230,5 @@
 .deye-original-flow .energy-links path[data-flow="reverse"]{animation-direction:reverse}
 @keyframes deye-direction{to{stroke-dashoffset:-28}}
 @media(prefers-reduced-motion:reduce){.deye-original-flow .energy-links path{animation:none}}
+
+.deye-symbol{font-size:44px}.deye-icon{color:#15201e}:root[data-theme="dark"] .deye-icon{color:#e2f3e8}
