@@ -482,7 +482,7 @@ function updateDeye(m){
  const incoming=flowKw(m.grid_import),outgoing=flowKw(m.grid_export);
  if(incoming!==null&&outgoing!==null)values.grid=incoming-outgoing;
  for(const [id,value] of Object.entries(values)){
-  $("deyeValue-"+id).textContent=value===null?"—":n(Math.abs(value));
+  $("deyeValue-"+id).textContent=value===null?"—":Math.abs(value).toLocaleString(lang==="uk"?"uk-UA":"en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   $("deyeGauge-"+id).setAttribute("stroke-dasharray",deyeGaugeFill(id,value,soc)+" 100");
  }
  $("deyeSoc").textContent=soc!==null?n(soc)+"%":"—";
