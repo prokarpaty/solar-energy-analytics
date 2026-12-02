@@ -86,9 +86,21 @@ jobs:
 
           # Intentionally retain .env, secrets/, reports/, logs/, state/,
           # config/*.yaml and the untracked compose.portal.override.yaml.
-          ./deploy.sh --check
-
-          docker info >/dev/null
+          # GitHub jobs are non-interactive: never fall back to sudo.
+          # Fail clearly if runner Docker access has not been granted.
+          if ! docker info >/dev/null 2>&1; then
+            echo "::error::Runner user cannot access Docker. Verify docker group membership and restart runner service."
+            exit 1
+          fi
+          for required in .env config/sensors.yaml config/schedule.yaml config/installation.yaml secrets/ha_token; do
+            [[ -f "$required" && ! -L "$required" ]] || {
+              echo "::error::Missing or unsafe production file: $required"
+              exit 1
+            }
+          done
+          python3 installer/preflight.py
+          python3 installer/report_storage_check.py
+          docker compose -p solar-energy-analytics -f compose.release.yaml config --quiet
           PORTAL_FILES=(-f compose.portal.yaml)
           if [[ -f compose.portal.override.yaml ]]; then
             PORTAL_FILES+=(-f compose.portal.override.yaml)
