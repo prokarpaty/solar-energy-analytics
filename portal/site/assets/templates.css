@@ -1,0 +1,33 @@
+/* Shared appearance controls; Classic leaves original content layout intact. */
+.appearance-bar{max-width:1390px;margin:12px auto 0;padding:8px 26px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;font-weight:650}
+.appearance-options{display:flex;flex-wrap:wrap;gap:6px}
+.appearance-bar button{font:inherit;color:inherit;background:transparent;border:1px solid #8195a5;border-radius:8px;padding:8px 12px;cursor:pointer}
+.appearance-bar button[aria-pressed=true]{background:#176c91;color:white;border-color:#176c91}
+.appearance-bar button:focus-visible{outline:3px solid #48a7d2;outline-offset:2px}
+:root[data-template=professional] :is(.wrap,.shell){max-width:1600px}
+:root[data-template=professional] :is(.tile,.panel,.sensor,.stat,.report-card,.summary-block,.reading-highlight,.sidebar){border-radius:5px;box-shadow:none}
+:root[data-template=professional] :is(.number,.reading,.stat-value,.soc){font-family:ui-monospace,Consolas,monospace;letter-spacing:-.04em}
+:root[data-template=professional] :is(.tile,.stat){border-top:3px solid #3985a9}
+:root[data-template=minimal] :is(.wrap,.shell){max-width:1100px}
+:root[data-template=minimal] :is(.tile,.panel,.sensor,.stat,.report-card,.summary-block,.reading-highlight,.sidebar){border-radius:25px;box-shadow:none;padding:24px}
+:root[data-template=minimal] :is(.stats,.overview,.sensor-grid,.cards){gap:20px}
+:root[data-template=energy-flow] :is(.tile,.stat){border-top:4px solid #299d8c}
+:root[data-template=energy-flow] .grid{grid-template-columns:1fr}
+:root[data-template=energy-flow] .flow{min-height:340px;max-width:850px;margin:auto}
+:root[data-template=energy-flow] .node{border-radius:28px;min-height:145px}
+:root[data-template=energy-flow] .node .value{overflow-wrap:anywhere}
+:root[data-template=energy-flow] .meter{height:22px}
+:root[data-template=energy-flow] .report-card{border-left:4px solid #299d8c}
+:root[data-template=compact] :is(.wrap,.shell){max-width:1800px}
+:root[data-template=compact] :is(.tile,.panel,.sensor,.stat,.report-card,.summary-block,.reading-highlight){padding:12px;border-radius:8px;box-shadow:none;min-height:0}
+:root[data-template=compact] :is(.headline,.hero){padding-top:18px;padding-bottom:12px}
+:root[data-template=compact] :is(.sensor-grid,.cards,.stats,.overview){gap:8px}
+:root[data-template=compact] .sensor .reading{font-size:22px}
+@media(min-width:1200px){:root[data-template=compact] .sensor-grid{grid-template-columns:repeat(5,minmax(0,1fr))}:root[data-template=compact] .cards{grid-template-columns:repeat(3,minmax(0,1fr))}:root[data-template=professional] .sensor-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Report library originally light-only; scope dark overrides to its shell. */
+:root[data-theme=dark]:has(.header-inner){color-scheme:dark;--ink:#eaf3ff;--muted:#b0c4d7;--subtle:#a0b5c9;--line:#35485d;--canvas:#101c2b;--white:#17283b;--accent:#77c9ef;--blue-bg:#203c53}
+:root[data-theme=dark]:has(.header-inner) :is(header,footer,.stat,.sidebar,.searchbar,.report-card,.empty){background:#17283b;color:var(--ink)}
+:root[data-theme=dark] :is(.nav-item,.nav-name small,.nav-count,.card-files,.section-kicker,.empty strong){color:#b7cce0}
+:root[data-theme=dark] :is(.nav-item.active,.nav-item:hover,.nav-symbol,.nav-item.active .nav-symbol,.nav-count,.nav-item.active .nav-count,.section-total,.stat-icon,.card-label,.action:not(.primary),.field input,.field select){background:#263d53;color:#eaf3ff;border-color:#40566b}
+:root[data-theme=dark] .hero h1 em{color:#77c9ef}
+@media(max-width:600px){.appearance-bar{padding:8px 15px;gap:8px}.appearance-bar button{padding:7px 9px}:root[data-template=minimal] :is(.tile,.panel,.sensor,.stat,.report-card,.summary-block,.reading-highlight){padding:15px}:root[data-template=energy-flow] .node{min-height:110px}:root[data-template=energy-flow] .flow{min-height:240px}}
