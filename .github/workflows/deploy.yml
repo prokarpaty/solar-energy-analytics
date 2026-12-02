@@ -1,0 +1,124 @@
+name: Deploy Solar Energy Analytics
+
+on:
+  workflow_run:
+    workflows: ["Solar Energy Analytics CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: solar-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy approved main commit to HA
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_repository.full_name == github.repository }}
+    runs-on: [self-hosted, Linux, X64, solar-prod]
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout latest main with temporary Actions credentials
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Deploy tested commit without replacing local secrets or data
+        env:
+          EXPECTED_SHA: ${{ github.event.workflow_run.head_sha }}
+          DEPLOY_ROOT: /opt/solar-energy-analytics
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+
+          # Do not deploy an older successful CI run over a newer main commit.
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          if [[ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]]; then
+            echo "::notice::Superseded CI commit; skipping deployment."
+            exit 0
+          fi
+
+          [[ "$(id -un)" == "pavlo" ]] || {
+            echo "::error::Runner must execute as pavlo."
+            exit 1
+          }
+          [[ -d "$DEPLOY_ROOT/.git" ]] || {
+            echo "::error::Production Git worktree missing."
+            exit 1
+          }
+
+          # Prevent concurrent modifications by this deployment workflow.
+          mkdir -p "$HOME/.local/state/solar-deploy"
+          exec 9>"$HOME/.local/state/solar-deploy/lock"
+          flock -w 30 9 || {
+            echo "::error::Another deployment holds the lock."
+            exit 1
+          }
+
+          cd "$DEPLOY_ROOT"
+          [[ "$(git branch --show-current)" == "main" ]] || {
+            echo "::error::Production worktree is not on main."
+            exit 1
+          }
+          git diff --quiet && git diff --cached --quiet || {
+            echo "::error::Tracked local changes exist; refusing deployment."
+            exit 1
+          }
+          git merge-base --is-ancestor HEAD "$EXPECTED_SHA" || {
+            echo "::error::Production HEAD diverges from tested commit."
+            exit 1
+          }
+
+          # Transfer Git objects from the authenticated checkout, avoiding the
+          # production repository's passphrase-protected SSH remote.
+          git -c protocol.file.allow=always fetch --no-tags "$GITHUB_WORKSPACE" "$EXPECTED_SHA"
+          git merge --ff-only "$EXPECTED_SHA"
+          [[ "$(git rev-parse HEAD)" == "$EXPECTED_SHA" ]]
+
+          # Intentionally retain .env, secrets/, reports/, logs/, state/,
+          # config/*.yaml and the untracked compose.portal.override.yaml.
+          ./deploy.sh --check
+
+          docker info >/dev/null
+          docker compose -p solar-portal -f compose.portal.yaml \
+            $(if [[ -f compose.portal.override.yaml ]]; then printf '%s' '-f compose.portal.override.yaml'; fi) \
+            config --quiet
+
+          # The scheduler and portal API share the local application image.
+          docker compose -p solar-energy-analytics -f compose.release.yaml build solar-reports
+          docker compose -p solar-energy-analytics -f compose.release.yaml \
+            up -d --no-build --no-deps solar-reports
+
+          PORTAL_FILES=(-f compose.portal.yaml)
+          if [[ -f compose.portal.override.yaml ]]; then
+            PORTAL_FILES+=(-f compose.portal.override.yaml)
+          fi
+          docker compose -p solar-portal "${PORTAL_FILES[@]}" \
+            up -d --no-deps --force-recreate report-api
+          docker compose -p solar-portal "${PORTAL_FILES[@]}" \
+            up -d --no-deps --force-recreate report-web
+
+          # Require all three services to be running.
+          for service in solar-reports report-api report-web; do
+            if [[ "$service" == solar-reports ]]; then
+              container="$(docker compose -p solar-energy-analytics -f compose.release.yaml ps -q "$service")"
+            else
+              container="$(docker compose -p solar-portal "${PORTAL_FILES[@]}" ps -q "$service")"
+            fi
+            [[ -n "$container" ]] && [[ "$(docker inspect -f '{{.State.Running}}' "$container")" == true ]] || {
+              echo "::error::$service is not running."
+              exit 1
+            }
+          done
+
+          echo "Deployed commit $EXPECTED_SHA"
