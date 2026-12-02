@@ -272,13 +272,23 @@ const GROUP_HELP={
 };
 const sectionState=new Map();
 function fresh(r){const minutes=age(r);return minutes!==null&&minutes<=15}
+function hasReading(r){
+ return typeof r?.value==="number"&&Number.isFinite(r.value);
+}
+function readingStatus(r){
+ if(!hasReading(r))return tr("● Unavailable","● Недоступний");
+ if(fresh(r))return tr("● Current","● Актуальний");
+ const minutes=age(r);
+ if(minutes===null)return tr("● Update time unknown","● Час оновлення невідомий");
+ return tr("● Last reported value","● Останнє отримане значення");
+}
 function makeSensorCard(r){
  const card=document.createElement("article");card.className="sensor";
  const name=document.createElement("div");name.className="name";name.textContent=r.name;
- const reading=document.createElement("div");reading.className="reading";reading.textContent=fresh(r)?n(r.value)+" ":"—";
+ const reading=document.createElement("div");reading.className="reading";reading.textContent=hasReading(r)?n(r.value)+" ":"—";
  const unit=document.createElement("small");unit.textContent=r.unit;reading.append(unit);
  const state=document.createElement("div");state.className="reading-status"+(fresh(r)?"":" stale");
- state.textContent=fresh(r)?tr("● Current","● Актуальний"):tr("● Stale / unknown","● Застарілий / невідомий");
+ state.textContent=readingStatus(r);
  const stamp=document.createElement("div");stamp.className="stamp";
  stamp.textContent=r.updated?tr("Updated ","Оновлено ")+new Date(r.updated).toLocaleString(lang==="uk"?"uk-UA":"en-GB"):"—";
  const id=document.createElement("div");id.className="entity-id";id.textContent=r.id;
@@ -290,7 +300,7 @@ function renderSummary(filtered){
  const blocks=[
   [tr("Measurements","Показники"),filtered.length,tr("In selected view","У вибраному розділі")],
   [tr("Current","Актуальні"),current,tr("Updated within 15 min","Оновлено за 15 хв")],
-  [tr("Stale / unknown","Застарілі / невідомі"),filtered.length-current,tr("Not considered live","Не вважаються поточними")]
+  [tr("Older / unknown age","Давніші / невідомий час"),filtered.length-current,tr("Values remain visible with freshness status","Значення доступні із зазначенням актуальності")]
  ];
  for(const [heading,value,hint] of blocks){
   const block=document.createElement("article");block.className="summary-block";
@@ -311,7 +321,7 @@ function highlightScore(r){
 }
 function renderHighlights(filtered){
  const target=$("readingHighlights");target.replaceChildren();
- const candidates=filtered.filter(fresh).sort((a,b)=>highlightScore(b)-highlightScore(a)||a.id.localeCompare(b.id));
+ const candidates=filtered.filter(hasReading).sort((a,b)=>Number(fresh(b))-Number(fresh(a))||highlightScore(b)-highlightScore(a)||a.id.localeCompare(b.id));
  const selected=[],seen=new Set();
  for(const sensor of candidates){
   const label=sensor.name.toLowerCase();
@@ -319,17 +329,17 @@ function renderHighlights(filtered){
   seen.add(label);selected.push(sensor);
   if(selected.length>=4)break;
  }
- $("highlightsTitle").textContent=tr("Selected live readings","Основні поточні показники");
+ $("highlightsTitle").textContent=tr("Selected measurements","Основні показники");
  if(!selected.length){
   const empty=document.createElement("div");empty.className="empty";
-  empty.textContent=tr("No recent values in this selection.","У вибраному розділі немає актуальних даних.");
+  empty.textContent=tr("No valid values in this selection.","У вибраному розділі немає доступних значень.");
   target.append(empty);return;
  }
  for(const sensor of selected){
   const card=document.createElement("article");card.className="reading-highlight";
   const name=document.createElement("small");name.textContent=sensor.name;
   const value=document.createElement("strong");value.textContent=n(sensor.value)+" "+sensor.unit;
-  const subtitle=document.createElement("div");subtitle.className="reading-state";subtitle.textContent=tr("Reported by Home Assistant","За даними Home Assistant");
+  const subtitle=document.createElement("div");subtitle.className="reading-state";subtitle.textContent=readingStatus(sensor);
   card.append(name,value,subtitle);target.append(card);
  }
 }
