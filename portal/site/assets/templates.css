@@ -210,3 +210,5 @@
 
 /* Keep sensor group actions together on the left, below the heading. */
 .details-heading{justify-content:flex-start;align-items:flex-start;flex-direction:column}.group-actions{justify-content:flex-start;margin:0}
+
+.battery-direction{font-size:12px;font-weight:750;overflow-wrap:anywhere}.battery-direction[data-direction="charging"]{color:#70d6a8}.battery-direction[data-direction="discharging"]{color:#f0b86c}:root[data-theme="light"] .battery-direction[data-direction="charging"]{color:#18764b}:root[data-theme="light"] .battery-direction[data-direction="discharging"]{color:#94560d}
