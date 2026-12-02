@@ -15,7 +15,10 @@ class WebsiteTemplatesTests(unittest.TestCase):
         css = (SITE / "assets/templates.css").read_text(encoding="utf-8")
         for name in ("classic", "professional", "minimal", "energy-flow", "compact", "glass", "industrial", "premium", "eco", "cyber", "bento", "nordic", "material", "ocean", "sunset", "monochrome", "retro", "terminal", "editorial", "high-contrast", "deye-original"):
             self.assertIn('["' + name + '",', js)
-            if name != "classic":
+            if name == "deye-original":
+                # Deye flow is shared by every design; its selector is no longer theme-specific.
+                self.assertIn("[data-choice=deye-original]", css.replace(chr(34), ""))
+            elif name != "classic":
                 self.assertIn("data-template=" + name, css.replace(chr(34), ""))
         for token in ("localStorage.getItem", "localStorage.setItem", "aria-pressed", "solar-live-theme"):
             self.assertIn(token, js)
