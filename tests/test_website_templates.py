@@ -13,7 +13,7 @@ class WebsiteTemplatesTests(unittest.TestCase):
     def test_all_templates_and_persistence(self):
         js = (SITE / "assets/template-manager.js").read_text(encoding="utf-8")
         css = (SITE / "assets/templates.css").read_text(encoding="utf-8")
-        for name in ("classic", "professional", "minimal", "energy-flow", "compact", "glass", "industrial", "premium", "eco", "cyber", "bento", "nordic", "material", "ocean", "sunset", "monochrome", "retro", "terminal", "editorial", "high-contrast"):
+        for name in ("classic", "professional", "minimal", "energy-flow", "compact", "glass", "industrial", "premium", "eco", "cyber", "bento", "nordic", "material", "ocean", "sunset", "monochrome", "retro", "terminal", "editorial", "high-contrast", "deye-original"):
             self.assertIn('["' + name + '",', js)
             if name != "classic":
                 self.assertIn("data-template=" + name, css.replace(chr(34), ""))
@@ -47,3 +47,17 @@ class WebsiteTemplatesTests(unittest.TestCase):
         live = (SITE / "live.html").read_text(encoding="utf-8")
         for token in ('function batteryDirection(row)', '!hasReading(row)||!fresh(row)', 'W:0.001,kW:1,MW:1000', 'kw>0.02?"discharging":kw< -0.02?"charging":"idle"', 'updateBatteryDirection(m.battery)', 'updateBatteryDirection(null)', 'Заряджання', 'Розряджання'):
             self.assertIn(token, live)
+
+    def test_old_flow_restored_and_deye_remains_selectable(self):
+        live = (SITE / "live.html").read_text(encoding="utf-8")
+        css = (SITE / "assets/templates.css").read_text(encoding="utf-8")
+        manager = (SITE / "assets/template-manager.js").read_text(encoding="utf-8")
+        self.assertIn('<div class="flow">', live)
+        self.assertIn('class="deye-original-flow"', live)
+        self.assertIn('updateDeye(m)', live)
+        self.assertIn('id="deyeSolarLink"', live)
+        self.assertIn('id="deyeBatteryLink"', live)
+        self.assertIn('["deye-original","Deye Original","Оригінальний Deye"]', manager)
+        self.assertNotIn('class="energy-network"', live)
+        self.assertNotIn('function updateNetwork(', live)
+        self.assertNotIn('.energy-network', css)
