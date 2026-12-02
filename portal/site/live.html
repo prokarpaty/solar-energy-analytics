@@ -399,7 +399,23 @@ function renderOverview(){
  $("overviewTitle").textContent=tr("Energy Overview","Огляд енергосистеми");
  $("overviewNote").textContent=tr("Key readings · last reported values retain their freshness status","Ключові показники · останні значення із зазначенням актуальності");
  const byId=new Map([...rows,...roomReadings].map(r=>[r.id,r]));
+ const families=[
+ ["solar","Solar energy","Сонячна енергія",["Solar overview","Solar production"]],
+ ["grid","Grid energy","Енергія мережі",["Grid export","Grid import"]],
+ ["daily","Daily energy","Енергія за день",["Daily energy"]],
+ ["electrical","Electrical measurements","Електричні вимірювання",["House — phase voltage","House — phase power","Grid — phase voltage","Grid — phase power"]],
+ ["battery","Battery system","Акумуляторна система",["Battery bank","Battery 1","Battery 2","Battery 3"]],
+ ["environment","Environmental conditions","Мікроклімат і температури",[]]
+ ];
+ const containers=new Map();
+ for(const [key,en,uk] of families){
+  const family=document.createElement("section");family.className="overview-family";family.dataset.family=key;
+  const title=document.createElement("h3");title.className="overview-family-title";title.textContent=tr(en,uk);
+  const body=document.createElement("div");body.className="overview-family-body";
+  family.append(title,body);target.append(family);containers.set(key,body);
+ }
  for(const [en,uk,items] of OVERVIEW_GROUPS){
+  const family=families.find(f=>f[3].includes(en))?.[0]||"environment";
   const section=document.createElement("section");section.className="category-group";
   const heading=document.createElement("h3");heading.className="detail-heading";heading.textContent=tr(en,uk);
   const grid=document.createElement("div");grid.className="reading-highlights";
@@ -412,7 +428,7 @@ function renderOverview(){
    if(row?.updated)card.title=tr("Updated ","Оновлено ")+new Date(row.updated).toLocaleString(lang==="uk"?"uk-UA":"en-GB");
    card.append(name,value,status);grid.append(card);
   }
-  section.append(heading,grid);target.append(section);
+  section.append(heading,grid);containers.get(family).append(section);
  }
 }
 function render(){
