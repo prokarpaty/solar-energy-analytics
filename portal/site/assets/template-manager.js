@@ -1,14 +1,37 @@
 (()=>{"use strict";
 const root=document.documentElement, key="solar-site-template", themeKey="solar-live-theme";
 const options=[["classic","Classic","Класичний"],["professional","Professional","Професійний"],["minimal","Minimal","Мінімальний"],["energy-flow","Energy Flow","Потік енергії"],["compact","Compact","Компактний"],["glass","Glass","Скляний"],["industrial","Industrial","Промисловий"],["premium","Premium","Преміальний"],["eco","Eco","Екологічний"],["cyber","Cyber","Кібер"],["bento","Bento","Модульний"],["nordic","Nordic","Скандинавський"],["material","Material","Матеріальний"],["ocean","Ocean","Океан"],["sunset","Sunset","Захід сонця"],["monochrome","Monochrome","Монохромний"],["retro","Retro","Ретро"],["terminal","Terminal","Термінал"],["editorial","Editorial","Редакційний"],["high-contrast","High Contrast","Високий контраст"],["deye-original","Deye Original","Оригінальний Deye"]];
-const read=k=>{try{return localStorage.getItem(k)}catch{return null}};
-const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const read=k=>{
+ try{const v=localStorage.getItem(k);if(v!==null)return v}catch{}
+ try{const prefix=encodeURIComponent(k)+"=";const item=document.cookie.split(";").map(s=>s.trim()).find(s=>s.startsWith(prefix));return item?decodeURIComponent(item.slice(prefix.length)):null}catch{return null}
+};
+const save=(k,v)=>{
+ try{localStorage.setItem(k,v)}catch{}
+ try{document.cookie=encodeURIComponent(k)+"="+encodeURIComponent(v)+"; Path=/; Max-Age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"")}catch{}
+};
+window.solarSaveAppearance=save;
+window.solarReadAppearance=read;
 const languageKey="solar-site-language";
 window.solarLanguagePreference=()=>{const v=read(languageKey);return v==="uk"||v==="en"?v:null};
 const valid=v=>options.some(o=>o[0]===v)?v:"classic";
 root.dataset.template=valid(read(key));
 root.dataset.theme=read(themeKey)==="dark"?"dark":"light";
+const preferredLanguage=window.solarLanguagePreference();if(preferredLanguage)root.lang=preferredLanguage;
+for(const k of [key,themeKey,languageKey]){const v=read(k);if(v!==null)save(k,v)}
 document.addEventListener("DOMContentLoaded",()=>{
+ const account=document.createElement("div");account.className="solar-account";
+ const accountButton=document.createElement("button");accountButton.type="button";accountButton.setAttribute("aria-expanded","false");
+ const accountPanel=document.createElement("div");accountPanel.className="solar-account-panel";accountPanel.hidden=true;
+ const identity=document.createElement("span");identity.className="solar-account-identity";
+ const logout=document.createElement("a");logout.href="/cdn-cgi/access/logout";
+ accountPanel.append(identity,logout);account.append(accountButton,accountPanel);
+ const header=document.querySelector("header");const nav=header.querySelector("nav");(nav||header).append(account);
+ let email="";
+ function syncAccount(){const uk=root.lang==="uk";accountButton.textContent="👤 "+(uk?"Обліковий запис":"Account");identity.textContent=email||(uk?"Cloudflare Access":"Cloudflare Access");logout.textContent=uk?"Вийти":"Log out";}
+ accountButton.addEventListener("click",()=>{accountPanel.hidden=!accountPanel.hidden;accountButton.setAttribute("aria-expanded",String(!accountPanel.hidden))});
+ document.addEventListener("click",e=>{if(!account.contains(e.target)){accountPanel.hidden=true;accountButton.setAttribute("aria-expanded","false")}});
+ account.addEventListener("keydown",e=>{if(e.key==="Escape"){accountPanel.hidden=true;accountButton.setAttribute("aria-expanded","false");accountButton.focus()}});
+ if(location.protocol==="https:")fetch("/cdn-cgi/access/get-identity",{credentials:"same-origin",cache:"no-store",redirect:"error"}).then(r=>r.ok?r.json():null).then(data=>{if(typeof data?.email==="string"){email=data.email.slice(0,254);syncAccount()}}).catch(()=>{});
  const bar=document.createElement("section");bar.className="appearance-bar";
  const title=document.createElement("span");bar.append(title);
  const buttons=document.createElement("div");buttons.className="appearance-options";bar.append(buttons);
@@ -22,7 +45,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  const existing=document.getElementById("themeToggle");
  const theme=existing||document.createElement("button");
  if(!existing){theme.type="button";theme.className="appearance-theme";bar.append(theme);theme.addEventListener("click",()=>{root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";save(themeKey,root.dataset.theme);sync()})}
- function sync(){const uk=root.lang==="uk";languages.setAttribute("aria-label",uk?"Мова сайту":"Website language");for(const [code,b] of languageButtons){b.setAttribute("aria-pressed",String(root.lang===code));b.setAttribute("aria-label",code==="uk"?"Українська":"English");}title.textContent=uk?"Оформлення":"Appearance";const selected=options.find(o=>o[0]===root.dataset.template)||options[0];toggle.textContent=(uk?"Обрати дизайн: ":"Choose design: ")+selected[uk?2:1];bar.setAttribute("aria-label",title.textContent);
+ function sync(){syncAccount();const uk=root.lang==="uk";languages.setAttribute("aria-label",uk?"Мова сайту":"Website language");for(const [code,b] of languageButtons){b.setAttribute("aria-pressed",String(root.lang===code));b.setAttribute("aria-label",code==="uk"?"Українська":"English");}title.textContent=uk?"Оформлення":"Appearance";const selected=options.find(o=>o[0]===root.dataset.template)||options[0];toggle.textContent=(uk?"Обрати дизайн: ":"Choose design: ")+selected[uk?2:1];bar.setAttribute("aria-label",title.textContent);
  controls.forEach(({b,id,en,uk:translation,label})=>{label.textContent=uk?translation:en;b.setAttribute("aria-pressed",String(root.dataset.template===id))});
  if(!existing){theme.textContent=root.dataset.theme==="dark"?(uk?"☀ Світла":"☀ Light"):(uk?"☾ Темна":"☾ Dark");theme.setAttribute("aria-pressed",String(root.dataset.theme==="dark"))}}
  document.querySelector("header").after(bar);sync();

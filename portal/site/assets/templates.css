@@ -4,11 +4,11 @@
 .appearance-bar button{font:inherit;color:inherit;background:transparent;border:1px solid #8195a5;border-radius:8px;padding:8px 12px;cursor:pointer}
 .appearance-bar button[aria-pressed=true]{background:#176c91;color:white;border-color:#176c91}
 .appearance-bar button:focus-visible{outline:3px solid #48a7d2;outline-offset:2px}
-:root[data-template=professional] :is(.wrap,.shell){max-width:1600px}
+:root[data-template=professional] :is(.wrap,.shell,.appearance-bar){max-width:1600px}
 :root[data-template=professional] :is(.tile,.panel,.sensor,.stat,.report-card,.summary-block,.reading-highlight,.sidebar){border-radius:5px;box-shadow:none}
 :root[data-template=professional] :is(.number,.reading,.stat-value,.soc){font-family:ui-monospace,Consolas,monospace;letter-spacing:-.04em}
 :root[data-template=professional] :is(.tile,.stat){border-top:3px solid #3985a9}
-:root[data-template=minimal] :is(.wrap,.shell){max-width:1100px}
+:root[data-template=minimal] :is(.wrap,.shell,.appearance-bar){max-width:1100px}
 :root[data-template=minimal] :is(.tile,.panel,.sensor,.stat,.report-card,.summary-block,.reading-highlight,.sidebar){border-radius:25px;box-shadow:none;padding:24px}
 :root[data-template=minimal] :is(.stats,.overview,.sensor-grid,.cards){gap:20px}
 :root[data-template=energy-flow] :is(.tile,.stat){border-top:4px solid #299d8c}
@@ -18,7 +18,7 @@
 :root[data-template=energy-flow] .node .value{overflow-wrap:anywhere}
 :root[data-template=energy-flow] .meter{height:22px}
 :root[data-template=energy-flow] .report-card{border-left:4px solid #299d8c}
-:root[data-template=compact] :is(.wrap,.shell){max-width:1800px}
+:root[data-template=compact] :is(.wrap,.shell,.appearance-bar){max-width:1800px}
 :root[data-template=compact] :is(.tile,.panel,.sensor,.stat,.report-card,.summary-block,.reading-highlight){padding:12px;border-radius:8px;box-shadow:none;min-height:0}
 :root[data-template=compact] :is(.headline,.hero){padding-top:18px;padding-bottom:12px}
 :root[data-template=compact] :is(.sensor-grid,.cards,.stats,.overview){gap:8px}
@@ -193,7 +193,7 @@
 :root[data-template="premium"] :is(h1,h2,.report-name){font-family:Georgia,serif}
 :root[data-template="eco"] :is(.tile,.stat,.report-card){border-left:4px solid var(--design-accent)}
 :root[data-template="cyber"] :is(.tile,.panel,.sensor,.stat,.report-card){box-shadow:0 0 12px #087eae22}
-:root[data-template="nordic"] :is(.wrap,.shell){max-width:1150px}
+:root[data-template="nordic"] :is(.wrap,.shell,.appearance-bar){max-width:1150px}
 :root[data-template="nordic"] :is(.tile,.panel,.sensor,.stat,.report-card){box-shadow:none}
 :root[data-template="material"] :is(.tile,.panel,.sensor,.stat,.report-card){box-shadow:0 4px 12px #6750a41a}
 :root[data-template="ocean"] .node{border-radius:30px}
@@ -251,3 +251,36 @@
 :root[data-theme="dark"] #energyOverview .overview-family{background:rgba(var(--family-rgb),.085)}
 :root[data-theme="dark"] #energyOverview .overview-family .reading-highlight{background:rgba(var(--family-rgb),.10)}
 @media(max-width:550px){#energyOverview .overview-family{padding:10px;margin-bottom:12px}#energyOverview .overview-family-title{font-size:17px}}
+
+/* Compact additions inside the existing battery panel. */
+.grid-extra{margin-top:16px;padding:12px;border:1px solid rgba(128,128,128,.25);border-radius:12px;background:rgba(128,128,128,.045)}
+.grid-extra h3{font-size:15px;margin:0 0 8px}
+.grid-extra p.description{font-size:11px;margin:7px 0}
+#gridAvailability[data-state="online"]{border-color:#39a66b80;background:#39a66b12}
+#gridAvailability[data-state="offline"]{border-color:#d6535380;background:#d6535312}
+#gridAvailability[data-state="online"] #gridAvailabilityState{color:#27945c}
+#gridAvailability[data-state="offline"] #gridAvailabilityState{color:#d65353}
+:root[data-theme="dark"] #gridAvailability[data-state="online"] #gridAvailabilityState{color:#6bd69a}
+:root[data-theme="dark"] #gridAvailability[data-state="offline"] #gridAvailabilityState{color:#ff9999}
+.grid-phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.grid-phases .mini{padding:8px;min-width:0}
+.grid-phases .mini strong{font-size:16px}
+.schedule-groups{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:8px 0}
+.schedule-groups button{font:inherit;font-size:12px;padding:5px 2px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+.schedule-groups button[aria-pressed="true"]{background:#287b69;color:white;border-color:#287b69;font-weight:bold}
+.schedule-timeline{height:16px;border-radius:5px;background:#39a66b55;position:relative;overflow:hidden;margin-top:8px}
+.schedule-timeline[data-available="false"]{background:#8885}
+.schedule-timeline span{position:absolute;top:0;bottom:0;background:#d65353}
+.schedule-axis{display:flex;justify-content:space-between;font-size:10px;margin-top:4px}
+#shutdownSchedule a{font-size:11px;color:inherit}
+
+.solar-account{position:relative;display:inline-flex;align-items:center}.solar-account button,.solar-account-panel a{font:inherit;color:inherit;border:1px solid rgba(128,128,128,.35);border-radius:8px;padding:8px 12px;background:transparent;cursor:pointer;text-decoration:none}.solar-account-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:1000;min-width:190px;max-width:85vw;padding:12px;border:1px solid #9ca3af;border-radius:10px;background:#fff;color:#172b3b;box-shadow:0 8px 24px #0002}.solar-account-panel[hidden]{display:none!important}.solar-account-identity{display:block;overflow-wrap:anywhere;font-size:12px;margin-bottom:10px}.solar-account-panel a{display:block;text-align:center;color:#b33b3b}.solar-account-panel a:hover{background:#d6535315}:root[data-theme="dark"] .solar-account-panel{background:#17232e;color:#f1f5f9}:root[data-theme="dark"] .solar-account-panel a{color:#ffaaaa}
+
+/* Appearance controls share the page content's outer width and gutters. */
+.appearance-bar{box-sizing:border-box;width:100%;max-width:1320px;padding-inline:26px}
+:root:has(.header-inner) .appearance-bar{max-width:1390px;padding-inline:32px}
+:root[data-template=professional] .appearance-bar{max-width:1600px}
+:root[data-template=minimal] .appearance-bar{max-width:1100px}
+:root[data-template=compact] .appearance-bar{max-width:1800px}
+:root[data-template=nordic] .appearance-bar{max-width:1150px}
+@media(max-width:550px){.appearance-bar{padding-inline:15px}}
