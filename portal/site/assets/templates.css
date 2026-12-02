@@ -207,3 +207,6 @@
 @media(min-width:1000px){:root[data-template="bento"] :is(.stats,.overview){grid-template-columns:repeat(6,minmax(0,1fr))}:root[data-template="bento"] :is(.tile,.stat):nth-child(-n+2){grid-column:span 2}:root[data-template="bento"] .grid{grid-template-columns:1.6fr 1fr}:root[data-template="editorial"] .cards{grid-template-columns:1fr}}
 
 .appearance-languages,.group-actions{display:flex;gap:6px;flex-wrap:wrap}.appearance-languages{margin-left:auto}.details-heading{flex-wrap:wrap}.group-actions button{white-space:normal}
+
+/* Keep sensor group actions together on the left, below the heading. */
+.details-heading{justify-content:flex-start;align-items:flex-start;flex-direction:column}.group-actions{justify-content:flex-start;margin:0}
