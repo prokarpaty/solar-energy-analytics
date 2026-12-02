@@ -480,7 +480,12 @@ function updateDeye(m){
  const soc=hasReading(m.battery_soc)&&fresh(m.battery_soc)&&m.battery_soc.unit==="%"?m.battery_soc.value:null;
  const values={solar:flowKw(m.solar),home:flowKw(m.home),battery:flowKw(m.battery),grid:null};
  const incoming=flowKw(m.grid_import),outgoing=flowKw(m.grid_export);
+ const signedGrid=flowKw(rows.find(r=>r.id==="sensor.deye_grid_power_kw"));
  if(incoming!==null&&outgoing!==null)values.grid=incoming-outgoing;
+ else if(signedGrid!==null)values.grid=signedGrid;
+ else if(incoming!==null&&incoming>0)values.grid=incoming;
+ else if(outgoing!==null&&outgoing>0)values.grid=-outgoing;
+ else if([1,2,3].every(i=>{const r=rows.find(r=>r.id==="sensor.inverter_grid_l"+i+"_voltage");return fresh(r)&&hasReading(r)&&r.unit==="V"&&r.value===0}))values.grid=0;
  for(const [id,value] of Object.entries(values)){
   $("deyeValue-"+id).textContent=value===null?"—":Math.abs(value).toLocaleString(lang==="uk"?"uk-UA":"en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   $("deyeGauge-"+id).setAttribute("stroke-dasharray",deyeGaugeFill(id,value,soc)+" 100");
@@ -491,7 +496,7 @@ function updateDeye(m){
  const direction=batteryDirection(m.battery);
  $("deyeSolarLink").dataset.flow=values.solar!==null&&values.solar>0.02?"forward":"idle";
  $("deyeHomeLink").dataset.flow=values.home!==null&&values.home>0.02?"forward":"idle";
- $("deyeGridLink").dataset.flow=values.grid!==null?(values.grid>0.005?"forward":values.grid< -0.005?"reverse":"idle"):"idle";
+ $("deyeGridLink").dataset.flow=values.grid!==null?(values.grid>=0.005?"forward":values.grid<= -0.005?"reverse":"idle"):"idle";
  $("deyeBatteryLink").dataset.flow=direction==="discharging"?"forward":direction==="charging"?"reverse":"idle";
  $("deyeDirection").dataset.direction=direction;
  $("deyeDirection").textContent=tr(...({charging:["Charging","Заряджання"],discharging:["Discharging","Розряджання"],idle:["Idle","Очікування"],unavailable:["Unavailable","Недоступно"]}[direction]));
