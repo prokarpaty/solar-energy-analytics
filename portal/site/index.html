@@ -351,11 +351,13 @@ async function boot(){
   const response=await fetch("/api/config",{cache:"no-store"});
   if(response.ok){const info=await response.json();LANG=info.language==="uk"?"uk":"en";}
  }catch(error){LANG="en";}
+ LANG=window.solarLanguagePreference()||LANG;
  translateStatic();
  const loading=document.querySelector(".loading");
  if(loading)loading.textContent=tr("Loading reports…","Завантаження звітів…");
  await load();
 }
+window.addEventListener("solar-language-change",e=>{LANG=e.detail;translateStatic();activate(selected);load();});
 boot();
 </script>
 </body>
