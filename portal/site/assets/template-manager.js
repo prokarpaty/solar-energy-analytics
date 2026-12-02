@@ -1,13 +1,23 @@
 (()=>{"use strict";
 const root=document.documentElement, key="solar-site-template", themeKey="solar-live-theme";
 const options=[["classic","Classic","Класичний"],["professional","Professional","Професійний"],["minimal","Minimal","Мінімальний"],["energy-flow","Energy Flow","Потік енергії"],["compact","Compact","Компактний"],["glass","Glass","Скляний"],["industrial","Industrial","Промисловий"],["premium","Premium","Преміальний"],["eco","Eco","Екологічний"],["cyber","Cyber","Кібер"],["bento","Bento","Модульний"],["nordic","Nordic","Скандинавський"],["material","Material","Матеріальний"],["ocean","Ocean","Океан"],["sunset","Sunset","Захід сонця"],["monochrome","Monochrome","Монохромний"],["retro","Retro","Ретро"],["terminal","Terminal","Термінал"],["editorial","Editorial","Редакційний"],["high-contrast","High Contrast","Високий контраст"],["deye-original","Deye Original","Оригінальний Deye"]];
-const read=k=>{try{return localStorage.getItem(k)}catch{return null}};
-const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const read=k=>{
+ try{const v=localStorage.getItem(k);if(v!==null)return v}catch{}
+ try{const prefix=encodeURIComponent(k)+"=";const item=document.cookie.split(";").map(s=>s.trim()).find(s=>s.startsWith(prefix));return item?decodeURIComponent(item.slice(prefix.length)):null}catch{return null}
+};
+const save=(k,v)=>{
+ try{localStorage.setItem(k,v)}catch{}
+ try{document.cookie=encodeURIComponent(k)+"="+encodeURIComponent(v)+"; Path=/; Max-Age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"")}catch{}
+};
+window.solarSaveAppearance=save;
+window.solarReadAppearance=read;
 const languageKey="solar-site-language";
 window.solarLanguagePreference=()=>{const v=read(languageKey);return v==="uk"||v==="en"?v:null};
 const valid=v=>options.some(o=>o[0]===v)?v:"classic";
 root.dataset.template=valid(read(key));
 root.dataset.theme=read(themeKey)==="dark"?"dark":"light";
+const preferredLanguage=window.solarLanguagePreference();if(preferredLanguage)root.lang=preferredLanguage;
+for(const k of [key,themeKey,languageKey]){const v=read(k);if(v!==null)save(k,v)}
 document.addEventListener("DOMContentLoaded",()=>{
  const bar=document.createElement("section");bar.className="appearance-bar";
  const title=document.createElement("span");bar.append(title);
