@@ -157,8 +157,8 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 </section>
 <section class="grid">
 <div class="panel"><h2 id="flowTitle">Live energy flow</h2><p class="description" id="flowSub">A simplified view of current measurements (not calculated energy allocation)</p>
-<div class="flow"><div class="node"><span class="symbol">☀️</span><span class="value" id="flowSolar">—</span><small id="flowSolarLabel">Solar</small></div><div class="arrow">→</div><div class="node home"><span class="symbol">🏠</span><span class="value" id="flowHome">—</span><small id="flowHomeLabel">Home</small></div><div class="node"><span class="symbol">🔋</span><span class="value" id="flowBattery">—</span><small id="flowBatteryLabel">Battery power*</small></div><div class="arrow">↔</div><div class="node"><span class="symbol">⚡</span><span class="value" id="flowGrid">—</span><small id="flowGridLabel">Grid import / export</small></div></div>
-<p class="description" id="flowNote" style="margin:10px 0 0">* Battery power sign depends on inverter configuration. No inferred charge direction.</p></div>
+<div class="flow"><div class="node"><span class="symbol">☀️</span><span class="value" id="flowSolar">—</span><small id="flowSolarLabel">Solar</small></div><div class="arrow">→</div><div class="node home"><span class="symbol">🏠</span><span class="value" id="flowHome">—</span><small id="flowHomeLabel">Home</small></div><div class="node"><span class="symbol">🔋</span><span class="value" id="flowBattery">—</span><small id="flowBatteryLabel">Battery power</small><strong id="batteryDirection" class="battery-direction" aria-live="polite">—</strong></div><div class="arrow" aria-hidden="true">·</div><div class="node"><span class="symbol">⚡</span><span class="value" id="flowGrid">—</span><small id="flowGridLabel">Grid import / export</small></div></div>
+<p class="description" id="flowNote" style="margin:10px 0 0">Battery direction is relative to the inverter, not direct grid transfer.</p></div>
 <div class="panel"><div class="battery-top"><div><h2 id="batteryTitle">Battery status</h2><p class="description" id="batterySub" style="margin:6px 0">State of charge</p></div><span class="soc" id="soc">—</span></div><div class="meter"><div class="fill" id="socBar"></div></div><div class="metrics"><div class="mini"><small id="batteryPowerLabel">Battery power</small><strong id="batteryPower">—</strong></div><div class="mini"><small id="sensorsLabel">Available sensors</small><strong id="sensorCount">—</strong></div></div><p class="description" style="margin:28px 0 0" id="freshness">Measurements may be unavailable if sensors are offline.</p></div>
 </section>
 <div class="toolbar"><h2 id="allSensorsTitle">All available live measurements</h2><input id="search" type="search" placeholder="Search sensors…" aria-label="Filter sensor readings"></div>
@@ -192,9 +192,9 @@ const phrases=[
 ["hintSolar","Current PV output","Поточна потужність СЕС"],["hintHome","Current home load","Поточне навантаження"],
 ["hintImport","Electricity from grid","Потужність з мережі"],["hintExport","Electricity to grid","Потужність у мережу"],
 ["flowTitle","Live energy flow","Поточний потік енергії"],["flowSub","Current measurements, not calculated energy allocation","Поточні вимірювання без обчислення розподілу енергії"],
-["flowSolarLabel","Solar","Сонце"],["flowHomeLabel","Home","Будинок"],["flowBatteryLabel","Battery power*","Потужність АКБ*"],
+["flowSolarLabel","Solar","Сонце"],["flowHomeLabel","Home","Будинок"],["flowBatteryLabel","Battery power","Потужність АКБ"],
 ["flowGridLabel","Grid import / export","Мережа: імпорт / експорт"],
-["flowNote","* Battery power sign depends on inverter configuration; charge direction is not inferred.","* Знак потужності АКБ залежить від інвертора; напрям заряду не визначається автоматично."],
+["flowNote","Battery direction is relative to the inverter, not direct grid transfer.","Напрям АКБ визначено відносно інвертора, а не прямого обміну з мережею."],
 ["batteryTitle","Battery status","Стан акумулятора"],["batterySub","State of charge","Рівень заряду"],
 ["batteryPowerLabel","Battery power","Потужність АКБ"],["sensorsLabel","Available sensors","Доступні датчики"],
 ["allSensorsTitle","All available live measurements","Усі доступні поточні показники"],
@@ -412,6 +412,19 @@ function setAllGroups(expand){
 }
 $("expandGroups").addEventListener("click",()=>setAllGroups(true));
 $("collapseGroups").addEventListener("click",()=>setAllGroups(false));
+function batteryDirection(row){
+ if(!hasReading(row)||!fresh(row))return "unavailable";
+ const factor={W:0.001,kW:1,MW:1000}[row.unit];
+ if(!factor)return "unavailable";
+ const kw=row.value*factor;
+ return kw>0.02?"discharging":kw< -0.02?"charging":"idle";
+}
+function updateBatteryDirection(row){
+ const state=batteryDirection(row);
+ const labels={charging:["← Charging","← Заряджання"],discharging:["→ Discharging","→ Розряджання"],idle:["Idle","Очікування"],unavailable:["Unavailable","Недоступно"]};
+ const el=$("batteryDirection");el.dataset.direction=state;el.textContent=tr(...labels[state]);
+
+}
 function apply(data){
  rows=data.sensors||[];const m=data.metrics||{};
  buildTabs();
@@ -419,6 +432,7 @@ function apply(data){
  $("flowSolar").textContent=display(age(m.solar)>15?null:m.solar);
  $("flowHome").textContent=display(age(m.home)>15?null:m.home);
  $("flowBattery").textContent=display(age(m.battery)>15?null:m.battery);
+ updateBatteryDirection(m.battery);
  $("flowGrid").textContent=tr("In ","Імпорт ")+display(age(m.grid_import)>15?null:m.grid_import)+" / "+tr("Out ","Експорт ")+display(age(m.grid_export)>15?null:m.grid_export);
  $("soc").textContent=m.battery_soc&&age(m.battery_soc)<=15?n(m.battery_soc.value)+" %":"—";
  $("socBar").style.width=m.battery_soc&&age(m.battery_soc)<=15?Math.max(0,Math.min(100,m.battery_soc.value))+"%":"0%";
@@ -451,7 +465,7 @@ async function refresh(){
   const data=await resp.json();if(!Array.isArray(data.sensors))throw Error("invalid");
   lastGood=Date.now();apply(data);$("dot").className="dot ok";
   $("status").textContent=tr("Connected · updated ","З’єднано · оновлено ")+new Date().toLocaleTimeString(lang==="uk"?"uk-UA":"en-GB");
- }catch(e){$("dot").className="dot bad";$("status").textContent=tr("Live connection unavailable · last data may be stale","Немає з’єднання · показники можуть бути застарілими");if(lastGood&&Date.now()-lastGood>15000){rows=[];buildTabs();document.querySelectorAll(".number span:first-child").forEach(x=>x.textContent="—");$("soc").textContent="—";$("batteryPower").textContent="—";$("flowSolar").textContent=$("flowHome").textContent=$("flowBattery").textContent=$("flowGrid").textContent="—";$("socBar").style.width="0%";render();}}
+ }catch(e){updateBatteryDirection(null);$("dot").className="dot bad";$("status").textContent=tr("Live connection unavailable · last data may be stale","Немає з’єднання · показники можуть бути застарілими");if(lastGood&&Date.now()-lastGood>15000){rows=[];buildTabs();document.querySelectorAll(".number span:first-child").forEach(x=>x.textContent="—");$("soc").textContent="—";$("batteryPower").textContent="—";$("flowSolar").textContent=$("flowHome").textContent=$("flowBattery").textContent=$("flowGrid").textContent="—";$("socBar").style.width="0%";render();}}
  finally{loading=false}
 }
 $("search").addEventListener("input",render);
