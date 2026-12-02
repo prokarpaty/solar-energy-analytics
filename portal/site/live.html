@@ -157,7 +157,7 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 </section>
 <section class="grid">
 <div class="panel"><h2 id="flowTitle">Live energy flow</h2><p class="description" id="flowSub">A simplified view of current measurements (not calculated energy allocation)</p>
-<div class="energy-network">
+<div class="deye-original-flow"><svg viewBox="0 0 500 365" role="img" aria-labelledby="flowTitle"><rect class="deye-frame" x="5" y="5" width="490" height="355" rx="9"/><text id="deyeClock" x="250" y="27" class="deye-time">—</text><g class="energy-links" fill="none"><path id="deyeSolarLink" d="M168 100 H205 V160 H218" stroke="#398b65"/><path id="deyeGridLink" d="M332 100 H295 V160 H282" stroke="#398b65"/><path id="deyeBatteryLink" d="M168 275 H205 V205 H218" stroke="#398b65"/><path id="deyeHomeLink" d="M282 205 H295 V275 H332" stroke="#398b65"/></g><circle cx="250" cy="182" r="32" class="deye-center"/><text id="deyeCenter" x="250" y="188" class="deye-center-label">—</text><g class="deye-gauge" transform="translate(110 100)"><path class="deye-track" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100"/><path id="deyeGauge-solar" class="deye-progress" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100" stroke-dasharray="0 100"/><text class="deye-symbol" x="0" y="9">☀</text><text id="deyeValue-solar" x="0" y="58" class="deye-value">—</text><text x="-62" y="58" class="deye-scale">0</text><text x="62" y="58" class="deye-scale">8</text><text x="0" y="75" class="deye-scale">kW</text></g><g class="deye-gauge" transform="translate(390 100)"><path class="deye-track" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100"/><path id="deyeGauge-grid" class="deye-progress" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100" stroke-dasharray="0 100"/><text class="deye-symbol" x="0" y="9">⚡</text><text id="deyeValue-grid" x="0" y="58" class="deye-value">—</text><text x="-62" y="58" class="deye-scale">0</text><text x="62" y="58" class="deye-scale">8</text><text x="0" y="75" class="deye-scale">kW</text></g><g class="deye-gauge" transform="translate(110 275)"><path class="deye-track" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100"/><path id="deyeGauge-battery" class="deye-progress" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100" stroke-dasharray="0 100"/><text class="deye-symbol" x="0" y="9">▰</text><text id="deyeValue-battery" x="0" y="58" class="deye-value">—</text><text x="-62" y="58" class="deye-scale">0</text><text x="62" y="58" class="deye-scale">8</text><text x="0" y="75" class="deye-scale">kW</text><text id="deyeSoc" x="0" y="-20" class="deye-value">—</text></g><g class="deye-gauge" transform="translate(390 275)"><path class="deye-track" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100"/><path id="deyeGauge-home" class="deye-progress" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100" stroke-dasharray="0 100"/><text class="deye-symbol" x="0" y="9">⌂</text><text id="deyeValue-home" x="0" y="58" class="deye-value">—</text><text x="-62" y="58" class="deye-scale">0</text><text x="62" y="58" class="deye-scale">8</text><text x="0" y="75" class="deye-scale">kW</text></g></svg><p id="deyeDirection" class="battery-direction"></p></div><div class="energy-network">
 <svg viewBox="0 0 600 380" role="img" aria-labelledby="flowTitle flowNote">
 <g class="energy-links" fill="none">
 <path id="solarLink" d="M300 100 V190" stroke="#e9a52b"/>
@@ -444,6 +444,25 @@ function flowKw(row){
  return factor?row.value*factor:null;
 }
 function setFlowLink(id,direction){$(id).dataset.flow=direction;}
+function updateDeye(m){
+ const values={solar:flowKw(m.solar),home:flowKw(m.home),battery:flowKw(m.battery),grid:null};
+ const incoming=flowKw(m.grid_import),outgoing=flowKw(m.grid_export);
+ if(incoming!==null&&outgoing!==null)values.grid=incoming-outgoing;
+ for(const [id,value] of Object.entries(values)){
+ $("deyeValue-"+id).textContent=value===null?"—":n(Math.abs(value));
+ $("deyeGauge-"+id).setAttribute("stroke-dasharray",Math.min(100,Math.abs(value||0)/8*100)+" 100");
+ }
+ $("deyeSoc").textContent=hasReading(m.battery_soc)&&fresh(m.battery_soc)?n(m.battery_soc.value)+"%":"—";
+ $("deyeClock").textContent=new Date().toLocaleString(lang==="uk"?"uk-UA":"en-GB");
+ $("deyeCenter").textContent=Object.values(values).some(v=>v!==null)?tr("LIVE","ДАНІ"):"—";
+ for(const id of ["solar","grid","battery","home"]){
+ const cap=id[0].toUpperCase()+id.slice(1);
+ $("deye"+cap+"Link").dataset.flow=$(id+"Link").dataset.flow;
+ }
+ const direction=batteryDirection(m.battery);
+ $("deyeDirection").dataset.direction=direction;
+ $("deyeDirection").textContent=tr(...({charging:["Charging","Заряджання"],discharging:["Discharging","Розряджання"],idle:["Idle","Очікування"],unavailable:["Unavailable","Недоступно"]}[direction]));
+}
 function updateNetwork(m){
  const solar=flowKw(m.solar),home=flowKw(m.home),incoming=flowKw(m.grid_import),outgoing=flowKw(m.grid_export);
  setFlowLink("solarLink",solar!==null&&solar>0.02?"forward":"idle");
@@ -454,6 +473,7 @@ function updateNetwork(m){
  $("flowSoc").textContent=hasReading(m.battery_soc)&&fresh(m.battery_soc)?n(m.battery_soc.value)+" %":"—";
  $("flowGrid").textContent="↓ "+display(fresh(m.grid_import)?m.grid_import:null);
  $("flowGridOut").textContent="↑ "+display(fresh(m.grid_export)?m.grid_export:null);
+ updateDeye(m);
 }
 function apply(data){
  rows=data.sensors||[];const m=data.metrics||{};
