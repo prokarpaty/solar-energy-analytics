@@ -13,10 +13,10 @@ class WebsiteTemplatesTests(unittest.TestCase):
     def test_all_templates_and_persistence(self):
         js = (SITE / "assets/template-manager.js").read_text(encoding="utf-8")
         css = (SITE / "assets/templates.css").read_text(encoding="utf-8")
-        for name in ("classic", "professional", "minimal", "energy-flow", "compact"):
+        for name in ("classic", "professional", "minimal", "energy-flow", "compact", "glass", "industrial", "premium", "eco", "cyber", "bento", "nordic", "material", "ocean", "sunset", "monochrome", "retro", "terminal", "editorial", "high-contrast"):
             self.assertIn('["' + name + '",', js)
             if name != "classic":
-                self.assertIn("data-template=" + name, css)
+                self.assertIn("data-template=" + name, css.replace(chr(34), ""))
         for token in ("localStorage.getItem", "localStorage.setItem", "aria-pressed", "solar-live-theme"):
             self.assertIn(token, js)
 
