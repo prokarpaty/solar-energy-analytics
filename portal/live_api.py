@@ -20,6 +20,8 @@ CORE = {
 TAGS = ("deye", "inverter", "battery", "solar", "pv_", "grid_", "garage", "garazh", "energy", "power", "voltage", "current", "temperature")
 UNITS = {"W", "kW", "MW", "Wh", "kWh", "MWh", "%", "V", "A", "Hz", "°C", "C", "VA", "kVA", "var", "kvar", "W/m²"}
 
+ROOM_IDS = ["sensor.garazh_temperatura_garazh_temperature","sensor.garazh_temperatura_garazh_humidity","sensor.garazh_temperatura_garazh_battery_state","sensor.garazh_temperatura_ofis_temperature","sensor.garazh_temperatura_ofis_humidity","sensor.garazh_temperatura_ofis_battery_state","sensor.garazh_temperatura_zzovni_temperature","sensor.garazh_temperatura_zzovni_humidity","sensor.garazh_temperatura_zzovni_battery_state","sensor.babulka_khatatemperatura_temperature","sensor.babulka_khatatemperatura_humidity","sensor.babulka_khatatemperatura_battery"]
+
 def _number(value):
     try:
         result = float(value)
@@ -52,6 +54,7 @@ def snapshot():
     if not isinstance(states, list):
         raise RuntimeError("Unexpected Home Assistant response")
     selected = []
+    room_sensors = []
     for record in states:
         if not isinstance(record, dict):
             continue
@@ -62,6 +65,13 @@ def snapshot():
         if not isinstance(attrs, dict):
             continue
         unit = attrs.get("unit_of_measurement", "")
+        if ident in ROOM_IDS:
+            state = record.get("state")
+            value = _number(state)
+            room_sensors.append({"id": ident, "value": value if isinstance(unit, str) and unit in UNITS else None,
+                "unit": unit if isinstance(unit, str) and unit in UNITS else "",
+                "state": state if isinstance(state, str) and state in ("low", "middle", "high") and ident.endswith("_battery_state") else None,
+                "updated": str(record.get("last_updated") or "")[:40]})
         if not isinstance(unit, str) or unit not in UNITS:
             continue
         if not any(tag in ident.lower() for tag in TAGS) and not any(ident == item for names in CORE.values() for item in names):
@@ -88,6 +98,7 @@ def snapshot():
         "source": "Home Assistant",
         "metrics": highlights,
         "sensors": selected,
+        "room_sensors": room_sensors,
     }
     _CACHE.update(at=now, data=output)
     return output

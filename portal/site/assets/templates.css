@@ -232,3 +232,22 @@
 @media(prefers-reduced-motion:reduce){.deye-original-flow .energy-links path{animation:none}}
 
 .deye-symbol{font-size:44px}.deye-icon{color:#15201e}:root[data-theme="dark"] .deye-icon{color:#e2f3e8}
+
+/* Semantic overview grouping, scoped to the overview only. */
+#energyOverview .overview-family{--family-rgb:57,142,170;background:rgba(var(--family-rgb),.065);border:1px solid rgba(var(--family-rgb),.28);border-inline-start:4px solid rgba(var(--family-rgb),.72);border-radius:14px;padding:16px;margin:0 0 18px;min-width:0}
+#energyOverview .overview-family[data-family="solar"]{--family-rgb:232,163,35}
+#energyOverview .overview-family[data-family="grid"]{--family-rgb:57,139,201}
+#energyOverview .overview-family[data-family="daily"]{--family-rgb:139,107,196}
+#energyOverview .overview-family[data-family="electrical"]{--family-rgb:57,142,170}
+#energyOverview .overview-family[data-family="battery"]{--family-rgb:54,162,105}
+#energyOverview .overview-family[data-family="environment"]{--family-rgb:199,123,72}
+#energyOverview .overview-family-title{font-size:19px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid rgba(var(--family-rgb),.25);display:flex;align-items:center;gap:9px}
+#energyOverview .overview-family-title::before{content:"";width:10px;height:10px;border-radius:50%;background:rgb(var(--family-rgb));flex:none}
+#energyOverview .overview-family .category-group{margin:0 0 16px}
+#energyOverview .overview-family .category-group:last-child{margin-bottom:0}
+#energyOverview .overview-family .detail-heading{margin:0 0 9px;font-size:15px}
+#energyOverview .overview-family .reading-highlights{margin:0}
+#energyOverview .overview-family .reading-highlight{background:rgba(var(--family-rgb),.075);border-color:rgba(var(--family-rgb),.23)}
+:root[data-theme="dark"] #energyOverview .overview-family{background:rgba(var(--family-rgb),.085)}
+:root[data-theme="dark"] #energyOverview .overview-family .reading-highlight{background:rgba(var(--family-rgb),.10)}
+@media(max-width:550px){#energyOverview .overview-family{padding:10px;margin-bottom:12px}#energyOverview .overview-family-title{font-size:17px}}

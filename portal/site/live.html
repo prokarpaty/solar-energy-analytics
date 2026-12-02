@@ -161,6 +161,7 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 <p class="description" id="flowNote" style="margin:10px 0 0">Battery direction is relative to the inverter, not direct grid transfer.</p></div>
 <div class="panel"><div class="battery-top"><div><h2 id="batteryTitle">Battery status</h2><p class="description" id="batterySub" style="margin:6px 0">State of charge</p></div><span class="soc" id="soc">—</span></div><div class="meter"><div class="fill" id="socBar"></div></div><div class="metrics"><div class="mini"><small id="batteryPowerLabel">Battery power</small><strong id="batteryPower">—</strong></div><div class="mini"><small id="sensorsLabel">Available sensors</small><strong id="sensorCount">—</strong></div></div><p class="description" style="margin:28px 0 0" id="freshness">Measurements may be unavailable if sensors are offline.</p></div>
 </section>
+<section id="energyOverview" aria-labelledby="overviewTitle"><h2 id="overviewTitle">Energy Overview</h2><p class="description" id="overviewNote"></p><div id="overviewGroups"></div></section>
 <div class="toolbar"><h2 id="allSensorsTitle">All available live measurements</h2><input id="search" type="search" placeholder="Search sensors…" aria-label="Filter sensor readings"></div>
 <div class="sensor-tabs" id="sensorTabs" role="tablist" aria-label="Sensor categories"></div>
 <div class="category-intro" id="categoryIntro"></div>
@@ -168,8 +169,8 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 <div id="categorySummary" class="category-summary" aria-label="Selected category summary"></div>
 <h3 class="detail-heading" id="highlightsTitle"></h3>
 <div class="reading-highlights" id="readingHighlights"></div>
-<div class="details-heading"><h3 id="groupedTitle"></h3><div class="group-actions"><button id="expandGroups" type="button"></button><button id="collapseGroups" type="button"></button></div></div>
-<div class="sensor-groups" id="sensors" aria-live="polite"><div class="empty">Loading sensor readings…</div></div>
+<details id="detailedMeasurements" class="sensor-group"><summary><strong id="groupedTitle"></strong></summary><div class="details-heading"><div class="group-actions"><button id="expandGroups" type="button"></button><button id="collapseGroups" type="button"></button></div></div>
+<div class="sensor-groups" id="sensors" aria-live="polite"><div class="empty">Loading sensor readings…</div></div></details>
 </main><footer><div class="wrap" id="footer">Read-only monitoring · No inverter controls · Data from Home Assistant</div></footer>
 <script>
 "use strict";
@@ -386,13 +387,52 @@ function renderSections(filtered){
    const records=matching.filter(r=>measureGroup(r)===group.id);
    if(!records.length)continue;
    const key=cat.id+"-"+group.id;
-   subgroupContainer.append(renderGroup(records,group,key,activeCategory!=="all"||sections<2));
+   subgroupContainer.append(renderGroup(records,group,key,false));
    sections++;
   }
   wrapper.append(subgroupContainer);target.append(wrapper);
  }
 }
+const OVERVIEW_GROUPS=[["Solar overview","Огляд СЕС",[["PV1","PV1","sensor.inverter_pv1_power"],["PV2","PV2","sensor.inverter_pv2_power"],["House","Будинок","sensor.deye_house_power_kw"],["Export","Експорт","sensor.deye_grid_export_power"],["Battery","АКБ","sensor.inverter_battery"]]],["Solar production","Сонячна генерація",[["Today","Сьогодні","sensor.inverter_today_production"],["Month","Місяць","sensor.garazh_inverter_solar_production_monthly"],["Year","Рік","sensor.garazh_inverter_solar_production_yearly"],["Lifetime","За весь час","sensor.inverter_total_production"]]],["Grid export","Експорт у мережу",[["Today","Сьогодні","sensor.inverter_today_energy_export"],["Month","Місяць","sensor.garazh_inverter_grid_export_monthly"],["Year","Рік","sensor.garazh_inverter_grid_export_yearly"],["Lifetime","За весь час","sensor.inverter_total_energy_export"]]],["Grid import","Імпорт з мережі",[["Today","Сьогодні","sensor.inverter_today_energy_import"],["Month","Місяць","sensor.garazh_inverter_grid_import_monthly"],["Year","Рік","sensor.garazh_inverter_grid_import_yearly"],["Lifetime","За весь час","sensor.inverter_total_energy_import"]]],["Daily energy","Енергія за день",[["Consumption","Споживання","sensor.inverter_today_load_consumption"],["Battery charged","Заряд АКБ","sensor.inverter_today_battery_charge"],["Battery discharged","Розряд АКБ","sensor.inverter_today_battery_discharge"],["Losses","Втрати","sensor.inverter_today_losses"]]],["House — phase voltage","Будинок — напруга фаз",[["L1 · Office","L1 · Офіс","sensor.inverter_load_l1_voltage"],["L2 · House","L2 · Хата","sensor.inverter_load_l2_voltage"],["L3 · Grandma","L3 · Бабулька","sensor.inverter_load_l3_voltage"]]],["House — phase power","Будинок — потужність фаз",[["L1 · Office","L1 · Офіс","sensor.inverter_load_l1_power"],["L2 · House","L2 · Хата","sensor.inverter_load_l2_power"],["L3 · Grandma","L3 · Бабулька","sensor.inverter_load_l3_power"]]],["Grid — phase voltage","Мережа — напруга фаз",[["L1 · Office","L1 · Офіс","sensor.inverter_grid_l1_voltage"],["L2 · House","L2 · Хата","sensor.inverter_grid_l2_voltage"],["L3 · Grandma","L3 · Бабулька","sensor.inverter_grid_l3_voltage"]]],["Grid — phase power","Мережа — потужність фаз",[["L1 · Office","L1 · Офіс","sensor.inverter_grid_l1_power"],["L2 · House","L2 · Хата","sensor.inverter_grid_l2_power"],["L3 · Grandma","L3 · Бабулька","sensor.inverter_grid_l3_power"]]],["Battery bank","Акумуляторний блок",[["Charge","Заряд","sensor.inverter_battery"],["Capacity","Ємність","sensor.inverter_battery_capacity"],["Voltage","Напруга","sensor.inverter_battery_voltage"],["Current","Струм","sensor.inverter_battery_current"],["Health","Стан здоров’я","sensor.inverter_battery_soh"]]],["Battery 1","Акумулятор 1",[["Charge","Заряд","sensor.inverter_battery_1"],["Voltage","Напруга","sensor.inverter_battery_1_voltage"],["Current","Струм","sensor.inverter_battery_1_current"],["Min cell","Мін. комірка","sensor.inverter_battery_1_min_cell_voltage"],["Max cell","Макс. комірка","sensor.inverter_battery_1_max_cell_voltage"],["Imbalance","Дисбаланс","sensor.inverter_battery_1_imbalance"],["Health","Стан здоров’я","sensor.inverter_battery_1_soh"],["Temperature","Температура","sensor.inverter_battery_1_temperature"],["MOS","MOS","sensor.inverter_battery_1_mos_temperature"],["Min temperature","Мін. температура","sensor.inverter_battery_1_min_cell_temperature"],["Max temperature","Макс. температура","sensor.inverter_battery_1_max_cell_temperature"]]],["Battery 2","Акумулятор 2",[["Charge","Заряд","sensor.inverter_battery_2"],["Voltage","Напруга","sensor.inverter_battery_2_voltage"],["Current","Струм","sensor.inverter_battery_2_current"],["Min cell","Мін. комірка","sensor.inverter_battery_2_min_cell_voltage"],["Max cell","Макс. комірка","sensor.inverter_battery_2_max_cell_voltage"],["Imbalance","Дисбаланс","sensor.inverter_battery_2_imbalance"],["Health","Стан здоров’я","sensor.inverter_battery_2_soh"],["Temperature","Температура","sensor.inverter_battery_2_temperature"],["MOS","MOS","sensor.inverter_battery_2_mos_temperature"],["Min temperature","Мін. температура","sensor.inverter_battery_2_min_cell_temperature"],["Max temperature","Макс. температура","sensor.inverter_battery_2_max_cell_temperature"]]],["Battery 3","Акумулятор 3",[["Charge","Заряд","sensor.inverter_battery_3"],["Voltage","Напруга","sensor.inverter_battery_3_voltage"],["Current","Струм","sensor.inverter_battery_3_current"],["Min cell","Мін. комірка","sensor.inverter_battery_3_min_cell_voltage"],["Max cell","Макс. комірка","sensor.inverter_battery_3_max_cell_voltage"],["Imbalance","Дисбаланс","sensor.inverter_battery_3_imbalance"],["Health","Стан здоров’я","sensor.inverter_battery_3_soh"],["Temperature","Температура","sensor.inverter_battery_3_temperature"],["MOS","MOS","sensor.inverter_battery_3_mos_temperature"],["Min temperature","Мін. температура","sensor.inverter_battery_3_min_cell_temperature"],["Max temperature","Макс. температура","sensor.inverter_battery_3_max_cell_temperature"]]],["Inverter temperatures","Температури інвертора",[["Inverter","Інвертор","sensor.inverter_temperature"],["DC","DC","sensor.inverter_dc_temperature"],["Battery bank","АКБ","sensor.inverter_battery_temperature"]]],["Garage","Гараж",[["Temperature","Температура","sensor.garazh_temperatura_garazh_temperature"],["Humidity","Вологість","sensor.garazh_temperatura_garazh_humidity"],["Battery","Батарейка","sensor.garazh_temperatura_garazh_battery_state"]]],["Office","Офіс",[["Temperature","Температура","sensor.garazh_temperatura_ofis_temperature"],["Humidity","Вологість","sensor.garazh_temperatura_ofis_humidity"],["Battery","Батарейка","sensor.garazh_temperatura_ofis_battery_state"]]],["Outside","Ззовні",[["Temperature","Температура","sensor.garazh_temperatura_zzovni_temperature"],["Humidity","Вологість","sensor.garazh_temperatura_zzovni_humidity"],["Battery","Батарейка","sensor.garazh_temperatura_zzovni_battery_state"]]],["Grandma's house","Бабулька",[["Temperature","Температура","sensor.babulka_khatatemperatura_temperature"],["Humidity","Вологість","sensor.babulka_khatatemperatura_humidity"],["Battery","Батарейка","sensor.babulka_khatatemperatura_battery"]]]];
+function renderOverview(){
+ const target=$("overviewGroups");target.replaceChildren();
+ $("overviewTitle").textContent=tr("Energy Overview","Огляд енергосистеми");
+ $("overviewNote").textContent=tr("Key readings · last reported values retain their freshness status","Ключові показники · останні значення із зазначенням актуальності");
+ const byId=new Map([...rows,...roomReadings].map(r=>[r.id,r]));
+ const families=[
+ ["solar","Solar energy","Сонячна енергія",["Solar overview","Solar production"]],
+ ["grid","Grid energy","Енергія мережі",["Grid export","Grid import"]],
+ ["daily","Daily energy","Енергія за день",["Daily energy"]],
+ ["electrical","Electrical measurements","Електричні вимірювання",["House — phase voltage","House — phase power","Grid — phase voltage","Grid — phase power"]],
+ ["battery","Battery system","Акумуляторна система",["Battery bank","Battery 1","Battery 2","Battery 3"]],
+ ["environment","Environmental conditions","Мікроклімат і температури",[]]
+ ];
+ const containers=new Map();
+ for(const [key,en,uk] of families){
+  const family=document.createElement("section");family.className="overview-family";family.dataset.family=key;
+  const title=document.createElement("h3");title.className="overview-family-title";title.textContent=tr(en,uk);
+  const body=document.createElement("div");body.className="overview-family-body";
+  family.append(title,body);target.append(family);containers.set(key,body);
+ }
+ for(const [en,uk,items] of OVERVIEW_GROUPS){
+  const family=families.find(f=>f[3].includes(en))?.[0]||"environment";
+  const section=document.createElement("section");section.className="category-group";
+  const heading=document.createElement("h3");heading.className="detail-heading";heading.textContent=tr(en,uk);
+  const grid=document.createElement("div");grid.className="reading-highlights";
+  for(const [nameEn,nameUk,id] of items){
+   const row=byId.get(id);
+   const card=document.createElement("article");card.className="reading-highlight";
+   const name=document.createElement("small");name.textContent=tr(nameEn,nameUk);
+   const value=document.createElement("strong");const states={low:["Low","Низький"],middle:["Medium","Середній"],high:["High","Високий"]};const state=states[row?.state];value.textContent=state?tr(...state):hasReading(row)?n(row.value)+" "+row.unit:tr("Unavailable","Недоступно");
+   const status=document.createElement("div");status.className="reading-state";status.textContent=state?(fresh(row)?tr("● Current","● Актуальний"):tr("● Last reported value","● Останнє отримане значення")):readingStatus(row);
+   if(row?.updated)card.title=tr("Updated ","Оновлено ")+new Date(row.updated).toLocaleString(lang==="uk"?"uk-UA":"en-GB");
+   card.append(name,value,status);grid.append(card);
+  }
+  section.append(heading,grid);containers.get(family).append(section);
+ }
+}
 function render(){
+ renderOverview();
  const q=$("search").value.trim().toLocaleLowerCase();
  const filtered=rows.filter(r=>(activeCategory==="all"||category(r)===activeCategory)&&(r.name+" "+r.id+" "+r.unit).toLocaleLowerCase().includes(q));
  const cat=CATEGORIES.find(c=>c.id===activeCategory)||CATEGORIES[0];
@@ -454,7 +494,9 @@ function updateDeye(m){
  $("deyeDirection").dataset.direction=direction;
  $("deyeDirection").textContent=tr(...({charging:["Charging","Заряджання"],discharging:["Discharging","Розряджання"],idle:["Idle","Очікування"],unavailable:["Unavailable","Недоступно"]}[direction]));
 }
+let roomReadings=[];
 function apply(data){
+ roomReadings=Array.isArray(data.room_sensors)?data.room_sensors:[];
  rows=data.sensors||[];const m=data.metrics||{};
  buildTabs();
  ["solar","home","grid_import","grid_export"].forEach(k=>assign(k,m[k]));

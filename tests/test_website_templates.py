@@ -70,3 +70,13 @@ class WebsiteTemplatesTests(unittest.TestCase):
         self.assertIn(".deye-original-flow{display:block;", css)
         self.assertIn(".panel > .flow{display:none!important}", css)
         self.assertNotIn(".deye-original-flow{display:none;", css)
+
+    def test_energy_overview_and_collapsed_details(self):
+        live = (SITE / "live.html").read_text(encoding="utf-8")
+        self.assertIn('id="energyOverview"', live)
+        self.assertIn('<details id="detailedMeasurements" class="sensor-group">', live)
+        self.assertIn('function renderOverview()', live)
+        self.assertIn('renderOverview();', live)
+        self.assertIn('renderGroup(records,group,key,false)', live)
+        for entity in ('sensor.inverter_today_production', 'sensor.inverter_load_l1_voltage', 'sensor.inverter_battery_3_mos_temperature', 'sensor.garazh_temperatura_ofis_humidity'):
+            self.assertIn(entity, live)
