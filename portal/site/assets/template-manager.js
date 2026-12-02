@@ -3,6 +3,8 @@ const root=document.documentElement, key="solar-site-template", themeKey="solar-
 const options=[["classic","Classic","Класичний"],["professional","Professional","Професійний"],["minimal","Minimal","Мінімальний"],["energy-flow","Energy Flow","Потік енергії"],["compact","Compact","Компактний"],["glass","Glass","Скляний"],["industrial","Industrial","Промисловий"],["premium","Premium","Преміальний"],["eco","Eco","Екологічний"],["cyber","Cyber","Кібер"],["bento","Bento","Модульний"],["nordic","Nordic","Скандинавський"],["material","Material","Матеріальний"],["ocean","Ocean","Океан"],["sunset","Sunset","Захід сонця"],["monochrome","Monochrome","Монохромний"],["retro","Retro","Ретро"],["terminal","Terminal","Термінал"],["editorial","Editorial","Редакційний"],["high-contrast","High Contrast","Високий контраст"]];
 const read=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const languageKey="solar-site-language";
+window.solarLanguagePreference=()=>{const v=read(languageKey);return v==="uk"||v==="en"?v:null};
 const valid=v=>options.some(o=>o[0]===v)?v:"classic";
 root.dataset.template=valid(read(key));
 root.dataset.theme=read(themeKey)==="dark"?"dark":"light";
@@ -15,14 +17,16 @@ document.addEventListener("DOMContentLoaded",()=>{
  const b=document.createElement("button");b.type="button";b.dataset.choice=id;const preview=document.createElement("span");preview.className="appearance-preview";preview.setAttribute("aria-hidden","true");const label=document.createElement("span");b.append(preview,label);
  b.addEventListener("click",()=>{root.dataset.template=id;save(key,id);sync()});buttons.append(b);return {b,id,en,uk,label};
  });
+ const languages=document.createElement("div");languages.className="appearance-languages";languages.setAttribute("role","group");
+ const languageButtons=["uk","en"].map(code=>{const b=document.createElement("button");b.type="button";b.textContent=code==="uk"?"UA":"EN";b.lang=code;b.addEventListener("click",()=>{save(languageKey,code);window.dispatchEvent(new CustomEvent("solar-language-change",{detail:code}));});languages.append(b);return [code,b]});bar.insertBefore(languages,buttons);
  const existing=document.getElementById("themeToggle");
  const theme=existing||document.createElement("button");
  if(!existing){theme.type="button";theme.className="appearance-theme";bar.append(theme);theme.addEventListener("click",()=>{root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";save(themeKey,root.dataset.theme);sync()})}
- function sync(){const uk=root.lang==="uk";title.textContent=uk?"Оформлення":"Appearance";const selected=options.find(o=>o[0]===root.dataset.template)||options[0];toggle.textContent=(uk?"Обрати дизайн: ":"Choose design: ")+selected[uk?2:1];bar.setAttribute("aria-label",title.textContent);
+ function sync(){const uk=root.lang==="uk";languages.setAttribute("aria-label",uk?"Мова сайту":"Website language");for(const [code,b] of languageButtons){b.setAttribute("aria-pressed",String(root.lang===code));b.setAttribute("aria-label",code==="uk"?"Українська":"English");}title.textContent=uk?"Оформлення":"Appearance";const selected=options.find(o=>o[0]===root.dataset.template)||options[0];toggle.textContent=(uk?"Обрати дизайн: ":"Choose design: ")+selected[uk?2:1];bar.setAttribute("aria-label",title.textContent);
  controls.forEach(({b,id,en,uk:translation,label})=>{label.textContent=uk?translation:en;b.setAttribute("aria-pressed",String(root.dataset.template===id))});
  if(!existing){theme.textContent=root.dataset.theme==="dark"?(uk?"☀ Світла":"☀ Light"):(uk?"☾ Темна":"☾ Dark");theme.setAttribute("aria-pressed",String(root.dataset.theme==="dark"))}}
  document.querySelector("header").after(bar);sync();
  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:["lang","data-theme","data-template"]});
- window.addEventListener("storage",e=>{if(e.key===key)root.dataset.template=valid(e.newValue);if(e.key===themeKey)root.dataset.theme=e.newValue==="dark"?"dark":"light"});
+ window.addEventListener("storage",e=>{if(e.key===languageKey&&(e.newValue==="uk"||e.newValue==="en"))window.dispatchEvent(new CustomEvent("solar-language-change",{detail:e.newValue}));if(e.key===key)root.dataset.template=valid(e.newValue);if(e.key===themeKey)root.dataset.theme=e.newValue==="dark"?"dark":"light"});
 });
 })();
