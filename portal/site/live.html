@@ -141,7 +141,9 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 :root[data-theme="light"] .category-group-header small{color:#597890}
 @media(max-width:950px){.reading-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){.reading-highlights{gap:8px}.reading-highlight{padding:13px}.reading-highlight strong{font-size:21px}.category-intro{padding:15px}.sensor-group{padding:13px}.sensor-group .group-desc{margin-left:0}}
-</style></head><body>
+</style><link rel="stylesheet" href="/assets/templates.css">
+<script src="/assets/template-manager.js"></script>
+</head><body>
 <header><div class="wrap top"><a class="logo" href="/"><span class="sun">☀️</span><span>Solar Energy Analytics</span></a>
 <nav class="topnav"><button type="button" class="theme-button" id="themeToggle" aria-label="Toggle light and dark theme">☀ Light</button><a href="/live.html" class="active" id="navLive">Live energy</a><a href="/" id="navReports">Report library</a></nav></div></header>
 <main class="wrap">
@@ -155,8 +157,8 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 </section>
 <section class="grid">
 <div class="panel"><h2 id="flowTitle">Live energy flow</h2><p class="description" id="flowSub">A simplified view of current measurements (not calculated energy allocation)</p>
-<div class="flow"><div class="node"><span class="symbol">☀️</span><span class="value" id="flowSolar">—</span><small id="flowSolarLabel">Solar</small></div><div class="arrow">→</div><div class="node home"><span class="symbol">🏠</span><span class="value" id="flowHome">—</span><small id="flowHomeLabel">Home</small></div><div class="node"><span class="symbol">🔋</span><span class="value" id="flowBattery">—</span><small id="flowBatteryLabel">Battery power*</small></div><div class="arrow">↔</div><div class="node"><span class="symbol">⚡</span><span class="value" id="flowGrid">—</span><small id="flowGridLabel">Grid import / export</small></div></div>
-<p class="description" id="flowNote" style="margin:10px 0 0">* Battery power sign depends on inverter configuration. No inferred charge direction.</p></div>
+<div class="deye-original-flow"><svg viewBox="0 0 500 365" role="img" aria-labelledby="flowTitle"><rect class="deye-frame" x="5" y="5" width="490" height="355" rx="9"/><text id="deyeClock" x="250" y="27" class="deye-time">—</text><g class="energy-links" fill="none"><path id="deyeSolarLink" d="M168 100 H205 V160 H218" stroke="#398b65"/><path id="deyeGridLink" d="M332 100 H295 V160 H282" stroke="#398b65"/><path id="deyeBatteryLink" d="M168 275 H205 V205 H218" stroke="#398b65"/><path id="deyeHomeLink" d="M282 205 H295 V275 H332" stroke="#398b65"/></g><circle cx="250" cy="182" r="32" class="deye-center"/><text id="deyeCenter" x="250" y="188" class="deye-center-label">—</text><g class="deye-gauge" transform="translate(110 100)"><path class="deye-track" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100"/><path id="deyeGauge-solar" class="deye-progress" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100" stroke-dasharray="0 100"/><text class="deye-symbol" x="0" y="9">☀</text><text id="deyeValue-solar" x="0" y="58" class="deye-value">—</text><text x="-62" y="58" class="deye-scale">0</text><text x="62" y="58" class="deye-scale">15</text><text x="0" y="75" class="deye-scale">kW</text></g><g class="deye-gauge" transform="translate(390 100)"><path class="deye-track" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100"/><path id="deyeGauge-grid" class="deye-progress" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100" stroke-dasharray="0 100"/><text class="deye-symbol" x="0" y="9">⚡</text><text id="deyeValue-grid" x="0" y="58" class="deye-value">—</text><text x="-62" y="58" class="deye-scale">0</text><text x="62" y="58" class="deye-scale">15</text><text x="0" y="75" class="deye-scale">kW</text></g><g class="deye-gauge" transform="translate(110 275)"><path class="deye-track" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100"/><path id="deyeGauge-battery" class="deye-progress" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100" stroke-dasharray="0 100"/><g class="deye-icon" transform="translate(0 12)" fill="currentColor"><rect x="-24" y="-12" width="45" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="22" y="-5" width="5" height="10" rx="1"/><path d="M-17 -7 L2 -2 L-3 -8 L16 7 L-3 2 L2 8 Z"/></g><text id="deyeValue-battery" x="0" y="58" class="deye-value">—</text><text x="-62" y="58" class="deye-scale">0%</text><text x="62" y="58" class="deye-scale">100%</text><text x="0" y="75" class="deye-scale">kW</text><text id="deyeSoc" x="0" y="-20" class="deye-value">—</text></g><g class="deye-gauge" transform="translate(390 275)"><path class="deye-track" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100"/><path id="deyeGauge-home" class="deye-progress" d="M-43 35 A55 55 0 1 1 43 35" pathLength="100" stroke-dasharray="0 100"/><g class="deye-icon" transform="translate(0 1)" fill="currentColor"><path d="M-28 -5 L0 -25 L28 -5 L24 0 L0 -17 L-24 0 Z M13 -23 H20 V-10 H13 Z"/><path fill-rule="evenodd" d="M-21 0 L0 -15 L21 0 V24 H-21 Z M-12 5 V18 H-3 V5 Z M3 5 V18 H12 V5 Z"/><path d="M-25 27 H25 V30 H-25 Z"/></g><text id="deyeValue-home" x="0" y="58" class="deye-value">—</text><text x="-62" y="58" class="deye-scale">0</text><text x="62" y="58" class="deye-scale">15</text><text x="0" y="75" class="deye-scale">kW</text></g></svg><p id="deyeDirection" class="battery-direction"></p></div><div class="flow"><div class="node"><span class="symbol">☀️</span><span class="value" id="flowSolar">—</span><small id="flowSolarLabel">Solar</small></div><div class="arrow">→</div><div class="node home"><span class="symbol">🏠</span><span class="value" id="flowHome">—</span><small id="flowHomeLabel">Home</small></div><div class="node"><span class="symbol">🔋</span><span class="value" id="flowBattery">—</span><small id="flowBatteryLabel">Battery power</small><strong id="batteryDirection" class="battery-direction" aria-live="polite">—</strong></div><div class="arrow" aria-hidden="true">·</div><div class="node"><span class="symbol">⚡</span><span class="value" id="flowGrid">—</span><small id="flowGridLabel">Grid import / export</small></div></div>
+<p class="description" id="flowNote" style="margin:10px 0 0">Battery direction is relative to the inverter, not direct grid transfer.</p></div>
 <div class="panel"><div class="battery-top"><div><h2 id="batteryTitle">Battery status</h2><p class="description" id="batterySub" style="margin:6px 0">State of charge</p></div><span class="soc" id="soc">—</span></div><div class="meter"><div class="fill" id="socBar"></div></div><div class="metrics"><div class="mini"><small id="batteryPowerLabel">Battery power</small><strong id="batteryPower">—</strong></div><div class="mini"><small id="sensorsLabel">Available sensors</small><strong id="sensorCount">—</strong></div></div><p class="description" style="margin:28px 0 0" id="freshness">Measurements may be unavailable if sensors are offline.</p></div>
 </section>
 <div class="toolbar"><h2 id="allSensorsTitle">All available live measurements</h2><input id="search" type="search" placeholder="Search sensors…" aria-label="Filter sensor readings"></div>
@@ -166,7 +168,7 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 <div id="categorySummary" class="category-summary" aria-label="Selected category summary"></div>
 <h3 class="detail-heading" id="highlightsTitle"></h3>
 <div class="reading-highlights" id="readingHighlights"></div>
-<div class="details-heading"><h3 id="groupedTitle"></h3><button id="expandGroups" type="button"></button></div>
+<div class="details-heading"><h3 id="groupedTitle"></h3><div class="group-actions"><button id="expandGroups" type="button"></button><button id="collapseGroups" type="button"></button></div></div>
 <div class="sensor-groups" id="sensors" aria-live="polite"><div class="empty">Loading sensor readings…</div></div>
 </main><footer><div class="wrap" id="footer">Read-only monitoring · No inverter controls · Data from Home Assistant</div></footer>
 <script>
@@ -190,9 +192,9 @@ const phrases=[
 ["hintSolar","Current PV output","Поточна потужність СЕС"],["hintHome","Current home load","Поточне навантаження"],
 ["hintImport","Electricity from grid","Потужність з мережі"],["hintExport","Electricity to grid","Потужність у мережу"],
 ["flowTitle","Live energy flow","Поточний потік енергії"],["flowSub","Current measurements, not calculated energy allocation","Поточні вимірювання без обчислення розподілу енергії"],
-["flowSolarLabel","Solar","Сонце"],["flowHomeLabel","Home","Будинок"],["flowBatteryLabel","Battery power*","Потужність АКБ*"],
+["flowSolarLabel","Solar","Сонце"],["flowHomeLabel","Home","Будинок"],["flowBatteryLabel","Battery power","Потужність АКБ"],
 ["flowGridLabel","Grid import / export","Мережа: імпорт / експорт"],
-["flowNote","* Battery power sign depends on inverter configuration; charge direction is not inferred.","* Знак потужності АКБ залежить від інвертора; напрям заряду не визначається автоматично."],
+["flowNote","Battery direction is relative to the inverter, not direct grid transfer.","Напрям АКБ визначено відносно інвертора, а не прямого обміну з мережею."],
 ["batteryTitle","Battery status","Стан акумулятора"],["batterySub","State of charge","Рівень заряду"],
 ["batteryPowerLabel","Battery power","Потужність АКБ"],["sensorsLabel","Available sensors","Доступні датчики"],
 ["allSensorsTitle","All available live measurements","Усі доступні поточні показники"],
@@ -400,14 +402,58 @@ function render(){
  intro.append(heading,body);
  $("sensorCountNote").textContent=tr("Showing "+filtered.length+" of "+rows.length+" readings; click a section to expand.","Показано "+filtered.length+" із "+rows.length+" показників; натисніть на розділ, щоб розгорнути.");
  $("groupedTitle").textContent=tr("Detailed measurements","Детальні вимірювання");
- $("expandGroups").textContent=tr("Expand / collapse all","Розгорнути / згорнути все");
+ $("expandGroups").textContent=tr("Expand all","Розгорнути все");
+ $("collapseGroups").textContent=tr("Collapse all","Згорнути все");
  renderSummary(filtered);renderHighlights(filtered);renderSections(filtered);
 }
-$("expandGroups").addEventListener("click",()=>{
- const all=[...$("sensors").querySelectorAll("details.sensor-group")];
- const expand=all.some(d=>!d.open);
- for(const detail of all){detail.open=expand;sectionState.set(detail.dataset.groupKey,expand);}
-});
+function setAllGroups(expand){
+ for(const cat of CATEGORIES)for(const group of GROUPS)sectionState.set(cat.id+"-"+group.id,expand);
+ for(const detail of $("sensors").querySelectorAll("details.sensor-group")){detail.open=expand;sectionState.set(detail.dataset.groupKey,expand);}
+}
+$("expandGroups").addEventListener("click",()=>setAllGroups(true));
+$("collapseGroups").addEventListener("click",()=>setAllGroups(false));
+function batteryDirection(row){
+ if(!hasReading(row)||!fresh(row))return "unavailable";
+ const factor={W:0.001,kW:1,MW:1000}[row.unit];
+ if(!factor)return "unavailable";
+ const kw=row.value*factor;
+ return kw>0.02?"discharging":kw< -0.02?"charging":"idle";
+}
+function updateBatteryDirection(row){
+ const state=batteryDirection(row);
+ const labels={charging:["← Charging","← Заряджання"],discharging:["→ Discharging","→ Розряджання"],idle:["Idle","Очікування"],unavailable:["Unavailable","Недоступно"]};
+ const el=$("batteryDirection");el.dataset.direction=state;el.textContent=tr(...labels[state]);
+
+}
+function flowKw(row){
+ if(!hasReading(row)||!fresh(row))return null;
+ const factor={W:0.001,kW:1,MW:1000}[row.unit];
+ return factor?row.value*factor:null;
+}
+function deyeGaugeFill(id,value,soc){
+ const percent=id==="battery"?soc:(value===null?null:Math.abs(value)/15*100);
+ return typeof percent==="number"&&Number.isFinite(percent)?Math.max(0,Math.min(100,percent)):0;
+}
+function updateDeye(m){
+ const soc=hasReading(m.battery_soc)&&fresh(m.battery_soc)&&m.battery_soc.unit==="%"?m.battery_soc.value:null;
+ const values={solar:flowKw(m.solar),home:flowKw(m.home),battery:flowKw(m.battery),grid:null};
+ const incoming=flowKw(m.grid_import),outgoing=flowKw(m.grid_export);
+ if(incoming!==null&&outgoing!==null)values.grid=incoming-outgoing;
+ for(const [id,value] of Object.entries(values)){
+  $("deyeValue-"+id).textContent=value===null?"—":n(Math.abs(value));
+  $("deyeGauge-"+id).setAttribute("stroke-dasharray",deyeGaugeFill(id,value,soc)+" 100");
+ }
+ $("deyeSoc").textContent=soc!==null?n(soc)+"%":"—";
+ $("deyeClock").textContent=new Date().toLocaleString(lang==="uk"?"uk-UA":"en-GB");
+ $("deyeCenter").textContent=Object.values(values).some(v=>v!==null)?tr("LIVE","ДАНІ"):"—";
+ const direction=batteryDirection(m.battery);
+ $("deyeSolarLink").dataset.flow=values.solar!==null&&values.solar>0.02?"forward":"idle";
+ $("deyeHomeLink").dataset.flow=values.home!==null&&values.home>0.02?"forward":"idle";
+ $("deyeGridLink").dataset.flow=values.grid!==null?(values.grid>0.005?"forward":values.grid< -0.005?"reverse":"idle"):"idle";
+ $("deyeBatteryLink").dataset.flow=direction==="discharging"?"forward":direction==="charging"?"reverse":"idle";
+ $("deyeDirection").dataset.direction=direction;
+ $("deyeDirection").textContent=tr(...({charging:["Charging","Заряджання"],discharging:["Discharging","Розряджання"],idle:["Idle","Очікування"],unavailable:["Unavailable","Недоступно"]}[direction]));
+}
 function apply(data){
  rows=data.sensors||[];const m=data.metrics||{};
  buildTabs();
@@ -415,7 +461,9 @@ function apply(data){
  $("flowSolar").textContent=display(age(m.solar)>15?null:m.solar);
  $("flowHome").textContent=display(age(m.home)>15?null:m.home);
  $("flowBattery").textContent=display(age(m.battery)>15?null:m.battery);
+ updateBatteryDirection(m.battery);
  $("flowGrid").textContent=tr("In ","Імпорт ")+display(age(m.grid_import)>15?null:m.grid_import)+" / "+tr("Out ","Експорт ")+display(age(m.grid_export)>15?null:m.grid_export);
+ updateDeye(m);
  $("soc").textContent=m.battery_soc&&age(m.battery_soc)<=15?n(m.battery_soc.value)+" %":"—";
  $("socBar").style.width=m.battery_soc&&age(m.battery_soc)<=15?Math.max(0,Math.min(100,m.battery_soc.value))+"%":"0%";
  $("batteryPower").textContent=display(age(m.battery)>15?null:m.battery);
@@ -447,9 +495,10 @@ async function refresh(){
   const data=await resp.json();if(!Array.isArray(data.sensors))throw Error("invalid");
   lastGood=Date.now();apply(data);$("dot").className="dot ok";
   $("status").textContent=tr("Connected · updated ","З’єднано · оновлено ")+new Date().toLocaleTimeString(lang==="uk"?"uk-UA":"en-GB");
- }catch(e){$("dot").className="dot bad";$("status").textContent=tr("Live connection unavailable · last data may be stale","Немає з’єднання · показники можуть бути застарілими");if(lastGood&&Date.now()-lastGood>15000){rows=[];buildTabs();document.querySelectorAll(".number span:first-child").forEach(x=>x.textContent="—");$("soc").textContent="—";$("batteryPower").textContent="—";$("flowSolar").textContent=$("flowHome").textContent=$("flowBattery").textContent=$("flowGrid").textContent="—";$("socBar").style.width="0%";render();}}
+ }catch(e){updateBatteryDirection(null);updateDeye({});$("dot").className="dot bad";$("status").textContent=tr("Live connection unavailable · last data may be stale","Немає з’єднання · показники можуть бути застарілими");if(lastGood&&Date.now()-lastGood>15000){rows=[];buildTabs();document.querySelectorAll(".number span:first-child").forEach(x=>x.textContent="—");$("soc").textContent="—";$("batteryPower").textContent="—";$("flowSolar").textContent=$("flowHome").textContent=$("flowBattery").textContent=$("flowGrid").textContent="—";$("socBar").style.width="0%";render();}}
  finally{loading=false}
 }
 $("search").addEventListener("input",render);
-(async()=>{try{const r=await fetch("/api/config",{cache:"no-store"});if(r.ok){const c=await r.json();lang=c.language==="uk"?"uk":"en"}}catch(e){}translate();refresh();setInterval(refresh,10000)})();
+window.addEventListener("solar-language-change",e=>{lang=e.detail;translate();buildTabs();render();refresh();});
+(async()=>{try{const r=await fetch("/api/config",{cache:"no-store"});if(r.ok){const c=await r.json();lang=c.language==="uk"?"uk":"en"}}catch(e){}lang=window.solarLanguagePreference()||lang;translate();refresh();setInterval(refresh,10000)})();
 </script></body></html>

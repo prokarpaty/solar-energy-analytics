@@ -119,6 +119,8 @@ footer{background:white;border-top:1px solid var(--line);font-size:12px;color:#8
 .live-link:hover{background:#11638b}
 @media(max-width:760px){.live-link{padding:10px 12px;font-size:12px}}
 </style>
+<link rel="stylesheet" href="/assets/templates.css">
+<script src="/assets/template-manager.js"></script>
 </head>
 <body>
 <header>
@@ -349,11 +351,13 @@ async function boot(){
   const response=await fetch("/api/config",{cache:"no-store"});
   if(response.ok){const info=await response.json();LANG=info.language==="uk"?"uk":"en";}
  }catch(error){LANG="en";}
+ LANG=window.solarLanguagePreference()||LANG;
  translateStatic();
  const loading=document.querySelector(".loading");
  if(loading)loading.textContent=tr("Loading reports…","Завантаження звітів…");
  await load();
 }
+window.addEventListener("solar-language-change",e=>{LANG=e.detail;translateStatic();activate(selected);load();});
 boot();
 </script>
 </body>
