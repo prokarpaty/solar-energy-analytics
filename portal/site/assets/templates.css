@@ -251,3 +251,25 @@
 :root[data-theme="dark"] #energyOverview .overview-family{background:rgba(var(--family-rgb),.085)}
 :root[data-theme="dark"] #energyOverview .overview-family .reading-highlight{background:rgba(var(--family-rgb),.10)}
 @media(max-width:550px){#energyOverview .overview-family{padding:10px;margin-bottom:12px}#energyOverview .overview-family-title{font-size:17px}}
+
+/* Compact additions inside the existing battery panel. */
+.grid-extra{margin-top:16px;padding:12px;border:1px solid rgba(128,128,128,.25);border-radius:12px;background:rgba(128,128,128,.045)}
+.grid-extra h3{font-size:15px;margin:0 0 8px}
+.grid-extra p.description{font-size:11px;margin:7px 0}
+#gridAvailability[data-state="online"]{border-color:#39a66b80;background:#39a66b12}
+#gridAvailability[data-state="offline"]{border-color:#d6535380;background:#d6535312}
+#gridAvailability[data-state="online"] #gridAvailabilityState{color:#27945c}
+#gridAvailability[data-state="offline"] #gridAvailabilityState{color:#d65353}
+:root[data-theme="dark"] #gridAvailability[data-state="online"] #gridAvailabilityState{color:#6bd69a}
+:root[data-theme="dark"] #gridAvailability[data-state="offline"] #gridAvailabilityState{color:#ff9999}
+.grid-phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.grid-phases .mini{padding:8px;min-width:0}
+.grid-phases .mini strong{font-size:16px}
+.schedule-groups{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:8px 0}
+.schedule-groups button{font:inherit;font-size:12px;padding:5px 2px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+.schedule-groups button[aria-pressed="true"]{background:#287b69;color:white;border-color:#287b69;font-weight:bold}
+.schedule-timeline{height:16px;border-radius:5px;background:#39a66b55;position:relative;overflow:hidden;margin-top:8px}
+.schedule-timeline[data-available="false"]{background:#8885}
+.schedule-timeline span{position:absolute;top:0;bottom:0;background:#d65353}
+.schedule-axis{display:flex;justify-content:space-between;font-size:10px;margin-top:4px}
+#shutdownSchedule a{font-size:11px;color:inherit}
