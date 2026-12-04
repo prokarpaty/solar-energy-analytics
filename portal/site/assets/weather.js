@@ -7,6 +7,50 @@ const num=(value,digits=0)=>typeof value==="number"&&Number.isFinite(value)?valu
 function icon(code){if(code===null||code===undefined)return "🌤️";if(code===0)return "☀️";if(code<=2)return "🌤️";if(code===3)return "☁️";if(code<=48)return "🌫️";if(code<=67)return "🌧️";if(code<=77)return "❄️";if(code<=82)return "🌦️";if(code<=86)return "🌨️";return "⛈️"}
 function description(code){if(code===null||code===undefined)return t("Unknown","Невідомо");if(code===0)return t("Clear sky","Ясно");if(code<=2)return t("Partly cloudy","Мінлива хмарність");if(code===3)return t("Cloudy","Хмарно");if(code<=48)return t("Fog","Туман");if(code<=67)return t("Rain","Дощ");if(code<=77)return t("Snow","Сніг");if(code<=82)return t("Rain showers","Зливи");if(code<=86)return t("Snow showers","Снігопад");return t("Thunderstorms","Грози")}
 function element(tag,cls,content){const node=document.createElement(tag);if(cls)node.className=cls;if(content!==undefined)node.textContent=content;return node}
+
+function localClock(){
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Kyiv",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+ const f=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ return {date:f.year+"-"+f.month+"-"+f.day,minutes:Number(f.hour)*60+Number(f.minute)};
+}
+function solarMinute(value){if(typeof value!=="string"||!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(value))return null;const hour=Number(value.slice(11,13)),minute=Number(value.slice(14,16));return hour<24&&minute<60?hour*60+minute:null}
+function clockString(minutes){if(!Number.isFinite(minutes))return "—";const m=Math.round(minutes);return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
+function durationString(seconds){if(typeof seconds!=="number"||!Number.isFinite(seconds))return "—";const mins=Math.round(seconds/60),h=Math.floor(mins/60),m=mins%60;return h+" "+t("h","год")+" "+String(m).padStart(2,"0")+" "+t(" min"," хв")}
+function renderSun(){
+ const day=forecast?.days?.[selected];
+ if(!day)return;
+ const rise=solarMinute(day.sunrise),set=solarMinute(day.sunset),valid=rise!==null&&set!==null&&set>rise;
+ const now=localClock(),isToday=day.date===now.date;
+ const noon=valid?(rise+set)/2:null;
+ $("weatherSunTitle").textContent=t("Sunrise & sunset","Схід і захід сонця");
+ $("weatherSunSubtitle").textContent=t("Solar day · local time in Lviv","Сонячний день · місцевий час Львова");
+ $("weatherSunriseLabel").textContent=t("Sunrise","Схід сонця");
+ $("weatherNoonLabel").textContent=t("Midday (approx.)","Сонячний полудень (прибл.)");
+ $("weatherSunsetLabel").textContent=t("Sunset","Захід сонця");
+ $("weatherDaylengthLabel").textContent=t("Daylight duration","Тривалість дня");
+ $("weatherSunrise").textContent=clockString(rise);
+ $("weatherNoon").textContent=clockString(noon);
+ $("weatherSunset").textContent=clockString(set);
+ $("weatherDaylength").textContent=durationString(day.daylight_seconds);
+ $("weatherDaylightBadge").textContent="☀ "+durationString(day.daylight_seconds);
+ $("weatherSunAxisStart").textContent=clockString(rise);
+ $("weatherSunAxisNoon").textContent=clockString(noon);
+ $("weatherSunAxisEnd").textContent=clockString(set);
+ const progress=valid?(isToday?Math.max(0,Math.min(1,(now.minutes-rise)/(set-rise))):.5):0;
+ const x=30+440*progress,y=140-440*progress*(1-progress);
+ $("weatherSunMarker").setAttribute("transform","translate("+x.toFixed(1)+" "+y.toFixed(1)+")");
+ $("weatherSunMarker").style.opacity=valid&&(!isToday||now.minutes>=rise&&now.minutes<=set)?"1":"0";
+ $("weatherSunProgress").setAttribute("stroke-dasharray",Math.round(progress*100)+" 100");
+ $("weatherSunDiagram").setAttribute("aria-label",t("Sun path from ","Шлях сонця від ")+clockString(rise)+t(" to "," до ")+clockString(set));
+ let message;
+ if(!valid){message=t("Sun times unavailable for the selected day.","Час сходу та заходу сонця недоступний.");}
+ else if(!isToday){message=t("Selected forecast day · sun icon at approximate midday (illustration).","Обраний день прогнозу · сонце показано приблизно опівдні (ілюстрація).");}
+ else if(now.minutes<rise){message=t("Before sunrise · sunrise in ","До сходу сонця · залишилося ")+durationString((rise-now.minutes)*60);}
+ else if(now.minutes>set){message=t("After sunset · daylight has ended for today.","Після заходу сонця · світловий день завершився.");}
+ else{message=t("Daylight progress ","Пройшло світлового дня ")+Math.round(progress*100)+"% · "+t("sunset in ","до заходу ")+durationString((set-now.minutes)*60);}
+ $("weatherSunNote").textContent=message+" · "+t("Times: Europe/Kyiv. Midday is approximate.","Час: Europe/Kyiv. Полудень орієнтовний.");
+}
+
 function render(){
  $("weatherTitle").textContent=t("Weather & solar outlook","Погода та сонячний прогноз");
  $("weatherLocation").textContent=t("📍 Lviv, Ukraine · today + next 7 days","📍 Львів, Україна · сьогодні + наступні 7 днів");
@@ -49,6 +93,7 @@ function render(){
   [t("High","Максимум"),num(day.high,1)+"°"],
   [t("Low","Мінімум"),num(day.low,1)+"°"]
  ]){const block=element("div");block.append(element("span",null,name),element("strong",null,value));detail.append(block)}
+ renderSun();
 }
 window.solarWeatherRender=render;
 window.addEventListener("solar-language-change",render);
@@ -61,6 +106,6 @@ async function refresh(){
   forecast=data;fetchFailed=false;
  }catch(e){fetchFailed=true}render()
 }
-render();refresh();setInterval(refresh,1800000);
+render();refresh();setInterval(refresh,1800000);setInterval(()=>{if(!document.hidden&&forecast)renderSun()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 })();
