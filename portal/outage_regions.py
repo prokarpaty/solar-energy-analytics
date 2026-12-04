@@ -141,7 +141,10 @@ def operators(region):
             if not isinstance(oid, str) or not SAFE.fullmatch(oid):
                 continue
             queues = _queue_list(op.get("queues") or op.get("groups") or [])
-            result.append({"id": oid, "name": _name(op.get("name") or op.get("title")) or oid,
+            discovered = [g for g in detail.get("groups", []) if isinstance(g, dict) and g.get("operator_id") == oid] if isinstance(detail.get("groups"), list) else []
+            queues = _queue_list(queues + discovered)
+            result.append({"id": oid, "name": _name(op.get("name_uk") or op.get("name") or op.get("title")) or oid,
+                           "name_uk": op.get("name_uk") or oid, "name_en": op.get("name_en") or oid,
                            "queues": queues})
         if not result and isinstance(detail, dict):
             # Some providers expose queues at oblast level rather than per operator.
@@ -197,7 +200,7 @@ def _intervals(payload, today):
         for slot in section:
             if not isinstance(slot, dict):
                 continue
-            status = str(slot.get("state", slot.get("status", "unknown"))).lower()
+            status = str(slot.get("kind", slot.get("state", slot.get("status", "unknown")))).lower()
             if status not in ("off", "outage", "planned", "scheduled", "blackout"):
                 continue
             a = _minutes(slot.get("start") or slot.get("from"), today)
@@ -286,17 +289,24 @@ def group_schedule(region, operator, group):
         if not isinstance(raw, dict) or raw.get("demo") is True:
             return result
         # Prefer explicit outage intervals; iCalendar is a standardized fallback.
-        intervals = _intervals(raw, current)
+        group_data = raw.get("group") if isinstance(raw.get("group"), dict) else raw
+        operator_data = raw.get("operator") if isinstance(raw.get("operator"), dict) else {}
+        intervals = _intervals(group_data, current)
         if not intervals:
             try:
                 intervals = _ics_intervals(_fetch_ics(operator, group), current)
             except Exception:
                 pass
-        if not intervals and raw.get("has_schedule") is not True:
+        if not intervals and raw.get("has_schedule") is not True and not (group_data.get("plan_status") == "applies" and group_data.get("today") == []):
             return result
         result["groups"] = {group: [list(pair) for pair in intervals]}
-        result["published"] = raw.get("updated_at") or raw.get("published_at")
-        result["stale"] = bool(raw.get("stale"))
+        result["published"] = operator_data.get("updated_at") or raw.get("updated_at") or raw.get("published_at")
+        tomorrow = current + timedelta(days=1)
+        if isinstance(group_data.get("tomorrow"), list):
+            result["tomorrow"] = {"date": tomorrow.isoformat(), "groups": {group: [list(pair) for pair in _intervals({"today": group_data["tomorrow"]}, tomorrow)]}}
+        result["next_at"] = group_data.get("next_at")
+        result["next_state"] = group_data.get("next_state")
+        result["stale"] = bool(operator_data.get("stale", raw.get("stale", True)))
     except Exception:
         try:
             intervals = _ics_intervals(_fetch_ics(operator, group), current)
