@@ -6,7 +6,7 @@ The existing official Lvivoblenergo schedule remains the default for Lviv.
 import json
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from threading import Lock
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
@@ -207,6 +207,69 @@ def _intervals(payload, today):
     return sorted({tuple(pair) for pair in found})
 
 
+def _ics_intervals(raw, today):
+    """Extract same-day outage segments from a small RFC5545 calendar."""
+    if len(raw) > 512_000 or "BEGIN:VCALENDAR" not in raw:
+        raise ValueError("Invalid calendar")
+    lines = []
+    for line in raw.replace("\r\n", "\n").split("\n"):
+        if line.startswith((" ", "\t")) and lines:
+            lines[-1] += line[1:]
+        else:
+            lines.append(line.strip())
+    kyiv = ZoneInfo("Europe/Kyiv")
+    midnight = datetime(today.year, today.month, today.day, tzinfo=kyiv)
+    finish = midnight + timedelta(days=1)
+    intervals = []
+    event = None
+
+    def parse_stamp(value, key):
+        tzid = re.search(r";TZID=([A-Za-z_/-]+)", key)
+        stamp = value.strip()
+        if re.fullmatch(r"\d{8}T\d{6}Z", stamp):
+            return datetime.strptime(stamp, "%Y%m%dT%H%M%SZ").replace(
+                tzinfo=ZoneInfo("UTC")).astimezone(kyiv)
+        if re.fullmatch(r"\d{8}T\d{6}", stamp):
+            zone = ZoneInfo(tzid.group(1)) if tzid else kyiv
+            return datetime.strptime(stamp, "%Y%m%dT%H%M%S").replace(
+                tzinfo=zone).astimezone(kyiv)
+        return None
+
+    for line in lines:
+        if line == "BEGIN:VEVENT":
+            event = {}
+        elif line == "END:VEVENT" and event is not None:
+            if event.get("status") != "CANCELLED":
+                start, end = event.get("start"), event.get("end")
+                if start and end and start < finish and end > midnight and end > start:
+                    a = max(0, int((start - midnight).total_seconds() // 60))
+                    b = min(1440, int((end - midnight).total_seconds() // 60))
+                    if 0 <= a < b <= 1440:
+                        intervals.append((a, b))
+            event = None
+        elif event is not None and ":" in line:
+            key, value = line.split(":", 1)
+            field = key.split(";", 1)[0].upper()
+            if field == "DTSTART":
+                event["start"] = parse_stamp(value, key)
+            elif field == "DTEND":
+                event["end"] = parse_stamp(value, key)
+            elif field == "STATUS":
+                event["status"] = value.strip().upper()
+    return sorted(set(intervals))
+
+
+def _fetch_ics(operator, group):
+    path = "/ics/" + operator + "/" + group
+    request = Request(BASE + path, headers={
+        "Accept": "text/calendar", "User-Agent": "SolarEnergyAnalytics/1.0"})
+    with urlopen(request, timeout=6) as response:
+        data = response.read(512_001)
+    if len(data) > 512_000:
+        raise ValueError("Calendar too large")
+    return data.decode("utf-8")
+
+
 def group_schedule(region, operator, group):
     if region not in REGION_IDS or not SAFE.fullmatch(operator) or not SAFE.fullmatch(group):
         raise ValueError("Invalid region or queue")
@@ -222,14 +285,24 @@ def group_schedule(region, operator, group):
         raw = _get("/groups/" + operator + "/" + group)
         if not isinstance(raw, dict) or raw.get("demo") is True:
             return result
-        # Absence of a published schedule is unknown, not "no outages".
+        # Prefer explicit outage intervals; iCalendar is a standardized fallback.
         intervals = _intervals(raw, current)
-        has_schedule = bool(intervals) or raw.get("has_schedule") is True
-        if not has_schedule:
+        if not intervals:
+            try:
+                intervals = _ics_intervals(_fetch_ics(operator, group), current)
+            except Exception:
+                pass
+        if not intervals and raw.get("has_schedule") is not True:
             return result
         result["groups"] = {group: [list(pair) for pair in intervals]}
         result["published"] = raw.get("updated_at") or raw.get("published_at")
         result["stale"] = bool(raw.get("stale"))
     except Exception:
-        pass
+        try:
+            intervals = _ics_intervals(_fetch_ics(operator, group), current)
+            if intervals:
+                result["groups"] = {group: [list(pair) for pair in intervals]}
+                result["stale"] = False
+        except Exception:
+            pass
     return result
