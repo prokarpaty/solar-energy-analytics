@@ -17,6 +17,11 @@ if [[ ! "$user" =~ ^[a-zA-Z0-9_-]{3,40}$ ]]; then
   exit 1
 fi
 mkdir -p -m 700 secrets
+if [[ -d secrets/web_htpasswd ]]; then
+  echo "[ERROR] secrets/web_htpasswd is a directory, not a password file." >&2
+  echo "[ERROR] Stop the portal and remove the empty directory with: rmdir secrets/web_htpasswd" >&2
+  exit 1
+fi
 if [[ -e secrets/web_htpasswd || -L secrets/web_htpasswd ]]; then
   echo "[ERROR] secrets/web_htpasswd already exists; not overwriting" >&2
   exit 1

@@ -37,7 +37,12 @@ services:
     volumes:
       - ./portal/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./portal/site:/usr/share/nginx/html:ro
-      - ./secrets/web_htpasswd:/etc/nginx/auth/users:ro
+      - type: bind
+        source: ./secrets/web_htpasswd
+        target: /etc/nginx/auth/users
+        read_only: true
+        bind:
+          create_host_path: false
     read_only: true
     tmpfs:
       - /tmp:rw,nosuid,nodev,size=64m,mode=1777
