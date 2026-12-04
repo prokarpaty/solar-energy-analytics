@@ -19,8 +19,13 @@ if [[ -e .env || -L .env ]]; then
     exit 1
 fi
 
-if ! docker info >/dev/null 2>&1; then
+if docker info >/dev/null 2>&1; then
+    DOCKER=(docker)
+else
+    # Fresh Ubuntu users usually lack access to /var/run/docker.sock.
+    # Match deploy.sh: use sudo for every Docker operation, not just build.
     sudo -v
+    DOCKER=(sudo docker)
 fi
 
 bash installer/bootstrap.sh
@@ -69,8 +74,8 @@ if grep -Eq '^REPORT_WEB_ENABLED=true$' .env; then
 
     echo
     echo "Starting enabled web portal / Запуск увімкненого вебпорталу..."
-    docker compose -p solar-portal -f compose.portal.yaml up -d report-api report-web
-    docker compose -p solar-portal -f compose.portal.yaml ps
+    "${DOCKER[@]}" compose -p solar-portal -f compose.portal.yaml up -d report-api report-web
+    "${DOCKER[@]}" compose -p solar-portal -f compose.portal.yaml ps
 
     portal_host="$(sed -n 's/^REPORT_WEB_BIND=//p' .env | tail -n 1)"
     portal_port="$(sed -n 's/^REPORT_WEB_PORT=//p' .env | tail -n 1)"
@@ -93,7 +98,7 @@ if grep -Eq '^REPORT_WEB_ENABLED=true$' .env; then
 
     if [[ "$portal_started" != true ]]; then
         echo "[ERROR] Portal did not become ready (HTTP ${portal_http})." >&2
-        echo "Check: docker compose -p solar-portal -f compose.portal.yaml logs --tail=80" >&2
+        echo "Check: ${DOCKER[*]} compose -p solar-portal -f compose.portal.yaml logs --tail=80" >&2
         exit 1
     fi
 

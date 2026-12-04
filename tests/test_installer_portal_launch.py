@@ -15,7 +15,7 @@ class InstallerPortalLaunchTests(unittest.TestCase):
         result = subprocess.run(["bash", "-n", str(SCRIPT)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def run_mock_install(self, enabled=True):
+    def run_mock_install(self, enabled=True, needs_sudo=False):
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp) / "project"
             tools = Path(tmp) / "bin"
@@ -43,8 +43,16 @@ class InstallerPortalLaunchTests(unittest.TestCase):
             docker = tools / "docker"
             docker.write_text(
                 '#!/bin/bash\necho "docker:$*" >> "$TEST_CALL_LOG"\n'
-                'if [[ "$1" == info ]]; then exit 0; fi\n'
+                'if [[ "$1" == info && "${MOCK_DOCKER_NEEDS_SUDO:-0}" == 1 '
+                '&& "${MOCK_VIA_SUDO:-0}" != 1 ]]; then exit 1; fi\n'
             )
+            fakesudo = tools / "sudo"
+            fakesudo.write_text(
+                '#!/bin/bash\necho "sudo:$*" >> "$TEST_CALL_LOG"\n'
+                'if [[ "$1" == -v ]]; then exit 0; fi\n'
+                'MOCK_VIA_SUDO=1 exec "$@"\n'
+            )
+            fakesudo.chmod(0o755)
             docker.chmod(0o755)
             fakecurl = tools / "curl"
             fakecurl.write_text('#!/bin/bash\nprintf 401\n')
@@ -56,6 +64,7 @@ class InstallerPortalLaunchTests(unittest.TestCase):
             env = os.environ.copy()
             env["PATH"] = str(tools) + os.pathsep + env["PATH"]
             env["TEST_CALL_LOG"] = str(log)
+            env["MOCK_DOCKER_NEEDS_SUDO"] = "1" if needs_sudo else "0"
             result = subprocess.run(
                 ["bash", "install.sh"], cwd=project, env=env,
                 input="\n\nn\n", capture_output=True, text=True, timeout=30
@@ -70,6 +79,21 @@ class InstallerPortalLaunchTests(unittest.TestCase):
         self.assertIn("http://127.0.0.1:8088/live.html", result.stdout)
         self.assertIn("Portal is running", result.stdout)
         self.assertNotIn("Start web portal now?", result.stdout)
+        self.assertNotIn("deploy:--start", calls)
+
+    def test_enabled_portal_uses_sudo_when_docker_socket_denied(self):
+        result, calls = self.run_mock_install(enabled=True, needs_sudo=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("sudo:-v", calls)
+        self.assertIn("sudo:docker compose -p solar-portal -f compose.portal.yaml up -d report-api report-web", calls)
+        self.assertIn("sudo:docker compose -p solar-portal -f compose.portal.yaml ps", calls)
+        self.assertIn("Portal is running", result.stdout)
+        self.assertNotIn("deploy:--start", calls)
+
+    def test_disabled_portal_never_uses_sudo_compose(self):
+        result, calls = self.run_mock_install(enabled=False, needs_sudo=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotIn("sudo:docker compose", calls)
         self.assertNotIn("deploy:--start", calls)
 
     def test_disabled_portal_not_started(self):
