@@ -189,6 +189,14 @@ def create_exclusive(path: Path, content: str | bytes, mode: int = 0o600) -> Non
 
 
 
+def friendly_ha_url(value: str) -> str:
+    """Supply Home Assistant's default port for bare local HTTP hostnames."""
+    parsed = urlparse(value)
+    if parsed.scheme == "http" and parsed.hostname and parsed.port is None and not parsed.path.strip("/") and not parsed.query and not parsed.fragment:
+        # Port 80 is rarely a working HA installation. Explicit ports are unchanged.
+        return value.rstrip("/") + ":8123"
+    return value
+
 def portal_access_instructions(lang: str) -> str:
     """Print a local-only URL and the commands required to activate the optional portal."""
     url = "http://127.0.0.1:8088/"
@@ -285,7 +293,8 @@ def _main() -> int:
         except OSError: default_url = None
         while True:
             try:
-                ha_url=validate_url(prompt(('Адреса Home Assistant' if lang=='uk' else 'Home Assistant URL')+(f' [{default_url}]' if default_url else '')+': ',default_url))
+                ha_url=validate_url(friendly_ha_url(prompt(('Адреса Home Assistant' if lang=='uk' else 'Home Assistant URL')+(f' [{default_url}]' if default_url else '')+': ',default_url)))
+                ui.message(f"Home Assistant: {ha_url}")
                 token=hidden_input(t['ha_token'])
                 if not token: raise ValueError('Empty token')
                 check_api(ha_url, token)
@@ -332,11 +341,11 @@ def _main() -> int:
             if schedule_enabled[typ]:
                 while True:
                     question = (
-                        f'Час надсилання {title.lower()} (HH:MM, {tz}) [08:00]: '
+                        f'Час надсилання {title.lower()} (HH:MM, {tz}) [00:10]: '
                         if lang == 'uk' else
-                        f'Send time for {title.lower()} reports (HH:MM, {tz}) [08:00]: '
+                        f'Send time for {title.lower()} reports (HH:MM, {tz}) [00:10]: '
                     )
-                    send_time = prompt(question, '08:00')
+                    send_time = prompt(question, '00:10')
                     try:
                         parse_send_time(send_time)
                     except ValueError:
@@ -404,18 +413,28 @@ def _main() -> int:
             )
             if not re.fullmatch(r"[A-Za-z0-9_-]{3,40}", portal_user):
                 raise ValueError("Invalid portal username")
-            portal_password = hidden_input(
-                "Пароль порталу (приховано, мін. 12 символів): "
-                if lang == "uk" else "Portal password (hidden, min. 12 characters): "
-            )
-            if not 12 <= len(portal_password) <= 1024:
-                raise ValueError("Portal password must be 12–1024 characters")
-            confirmation = hidden_input(
-                "Підтвердьте пароль порталу (приховано): "
-                if lang == "uk" else "Confirm portal password (hidden): "
-            )
-            if portal_password != confirmation:
-                raise ValueError("Portal passwords do not match")
+            while True:
+                portal_password = hidden_input(
+                    "Пароль порталу (приховано): "
+                    if lang == "uk" else "Portal password (hidden): "
+                )
+                if not portal_password or len(portal_password) > 1024:
+                    ui.message(
+                        "Введіть пароль (можна короткий, але непорожній)."
+                        if lang == "uk" else "Enter a nonempty password."
+                    )
+                    continue
+                confirmation = hidden_input(
+                    "Повторіть пароль порталу (приховано): "
+                    if lang == "uk" else "Repeat portal password (hidden): "
+                )
+                if portal_password != confirmation:
+                    ui.message(
+                        "Паролі не збігаються. Спробуйте ще раз."
+                        if lang == "uk" else "Passwords do not match. Try again."
+                    )
+                    continue
+                break
         # Local files are always generated for enabled report periods,
         # regardless of whether SMTP or the optional web portal is enabled.
 
