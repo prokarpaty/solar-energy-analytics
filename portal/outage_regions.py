@@ -197,7 +197,7 @@ def _intervals(payload, today):
         for slot in section:
             if not isinstance(slot, dict):
                 continue
-            status = str(slot.get("state", slot.get("status", "off"))).lower()
+            status = str(slot.get("state", slot.get("status", "unknown"))).lower()
             if status not in ("off", "outage", "planned", "scheduled", "blackout"):
                 continue
             a = _minutes(slot.get("start") or slot.get("from"), today)
