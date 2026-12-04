@@ -143,7 +143,7 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 @media(max-width:550px){.reading-highlights{gap:8px}.reading-highlight{padding:13px}.reading-highlight strong{font-size:21px}.category-intro{padding:15px}.sensor-group{padding:13px}.sensor-group .group-desc{margin-left:0}}
 </style><link rel="stylesheet" href="/assets/templates.css?v=20261204-6">
 <script src="/assets/template-manager.js?v=20261204-5"></script>
-<link rel="stylesheet" href="/assets/weather.css?v=20261204-2"><script defer src="/assets/weather.js?v=20261204-2"></script></head><body>
+<link rel="stylesheet" href="/assets/weather.css?v=20261204-3"><script defer src="/assets/weather.js?v=20261204-3"></script></head><body>
 <header class="unified-header"><div class="wrap unified-header-inner"><a class="unified-brand" href="/"><span class="unified-mark" aria-hidden="true">☀️</span><span>HomeLab Energy</span></a><nav class="topnav unified-nav" aria-label="Main navigation"><a href="/live.html" id="navLive" class="active" aria-current="page">Live energy</a><a href="/" id="navReports">Report library</a><button type="button" class="theme-button" id="themeToggle" aria-label="Toggle light and dark theme">☀ Light</button></nav></div></header>
 <main class="wrap">
 <section class="headline"><div><div style="font-size:11px;color:#60d0cb;font-weight:780;letter-spacing:.17em" id="eyebrow">REAL-TIME OVERVIEW</div><h1 id="title">Your energy, right now.</h1><div class="intro" id="subtitle">Live readings from Home Assistant · auto-refresh every 10 seconds</div></div>
@@ -165,6 +165,7 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 </section>
 <section class="panel weather-panel" id="weatherPanel" aria-labelledby="weatherTitle">
 <div class="weather-head"><div><h2 id="weatherTitle">Weather &amp; solar outlook</h2><p class="weather-location" id="weatherLocation">📍 Lviv, Ukraine · today + next 7 days</p></div><span aria-hidden="true">🌤️</span></div>
+<div class="weather-location-controls"><button type="button" id="weatherDetectLocation" class="weather-location-button" title="Use device location">◎ Use my location</button><span class="weather-caption" id="weatherLocationStatus" role="status" aria-live="polite"></span></div>
 <p class="weather-caption" id="weatherStatus" role="status" aria-live="polite">Loading forecast…</p>
 <div class="weather-current"><div><div class="weather-hero"><span class="weather-symbol" id="weatherIcon" aria-hidden="true">🌤️</span><strong class="weather-temp" id="weatherTemp">—</strong></div><div class="weather-description" id="weatherDescription">—</div></div>
 <div class="weather-facts">
