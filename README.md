@@ -320,6 +320,17 @@ bash -n install.sh
 python3 -m unittest discover -s tests -p 'test_installer_portal_launch.py' -v
 ```
 
+**Fresh Ubuntu Docker permissions / Права Docker у новій Ubuntu:** Installing `docker.io` does not automatically grant a regular user access to the daemon socket. The installer and deployment helper use `sudo docker` when direct Docker access is denied; **you do not need to join the `docker` group**, which grants root-equivalent access. If the Docker image built successfully but an older installer failed at portal startup with `permission denied ... /var/run/docker.sock`, do not rerun the wizard (it intentionally protects the existing `.env`). Instead, from the project directory, use:
+
+**Нова Ubuntu:** Користувач не завжди має доступ до Docker-сокета після встановлення `docker.io`. Інсталятор автоматично використовує `sudo docker` за потреби; **додавати користувача до групи `docker` не потрібно**. Якщо старий інсталятор зібрав образ, але зупинився через помилку доступу до `/var/run/docker.sock`, **не запускайте майстер повторно** — виконайте:
+
+```bash
+sudo docker compose -p solar-portal -f compose.portal.yaml up -d report-api report-web
+sudo docker compose -p solar-portal -f compose.portal.yaml ps
+curl -sS -o /dev/null -w 'HTTP %{http_code}\n' http://127.0.0.1:8088/
+# HTTP 401 before login is expected. The scheduler remains stopped.
+```
+
 **Expected / Очікується:** two running portal services; HTTP `401` before browser login; a regular password file with `600` permissions. The browser should then prompt for credentials and display the report library. A fresh installation has **zero archived reports** until reports are generated; an empty archive is not an error. / Два контейнери порталу працюють, HTTP `401` до входу, файл паролів із правами `600`. Новий архів порожній, доки не створено звіти.
 
 The URL `http://127.0.0.1:8088/` is **local to the machine running Docker** (on WSL2, Windows localhost forwarding may make it accessible in the Windows browser). From another workstation, use SSH forwarding or a properly secured HTTPS endpoint; `127.0.0.1` does not mean a public server address. / Адреса `127.0.0.1` є локальною; з іншого пристрою потрібний тунель або захищений HTTPS-доступ.
