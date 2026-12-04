@@ -754,5 +754,5 @@ async function refresh(){
 }
 $("search").addEventListener("input",render);
 window.addEventListener("solar-language-change",e=>{lang=e.detail;translate();buildTabs();render();renderSchedule();refresh();});
-(async()=>{try{const r=await fetch("/api/config",{cache:"no-store"});if(r.ok){const c=await r.json();lang=c.language==="uk"?"uk":"en"}}catch(e){}lang=window.solarLanguagePreference()||lang;translate();renderGridAvailability();renderSchedule();refreshSchedule();setInterval(refreshSchedule,300000);refresh();setInterval(refresh,10000)})();
+(async()=>{try{const r=await fetch("/api/config",{cache:"no-store"});if(r.ok){const c=await r.json();lang=c.language==="uk"?"uk":"en"}}catch(e){}lang=window.solarLanguagePreference()||lang;translate();renderGridAvailability();renderSchedule();if(scheduleRegion==="UA-46")refreshSchedule();else loadOutageOperators();setInterval(refreshSchedule,300000);refresh();setInterval(refresh,10000)})();
 </script></body></html>
