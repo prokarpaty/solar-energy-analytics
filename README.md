@@ -27,6 +27,53 @@ The application reads historical energy statistics and optional measurements fro
 
 **Статус:** кандидат у реліз v1.0.0 у гілці `main`; перевірено чисте встановлення та міграцію робочого сервера. Перше автоматичне надсилання за розкладом після міграції й публікація релізу на GitHub залишаються окремими етапами.
 
+## Screenshots / Скріншоти
+
+The interface offers English and Ukrainian, multiple design themes, a real-time Home Assistant energy view, weather and solar forecasts, and a searchable local report archive. The following screenshots were captured on 4 December 2026. The values are examples from a running installation and will vary by system.  
+Інтерфейс підтримує українську й англійську, декілька тем, показники Home Assistant у реальному часі, прогноз погоди й сонячних умов, а також локальний архів звітів. Скріншоти зроблено 4 грудня 2026 року; показники залежать від конкретної установки.
+
+### Live energy dashboard / Жива енергія
+
+Current solar generation, home consumption, grid import/export, Deye-style energy-flow gauges, battery charge and grid status.  
+Поточна генерація СЕС, споживання будинку, імпорт/експорт, схема потоків енергії у стилі Deye, заряд АКБ і стан мережі.
+
+![Live energy dashboard — HomeLab Energy](docs/screenshots/live-energy-dashboard.webp)
+
+### Weather and solar outlook / Погода та сонячний прогноз
+
+Live weather, 8-day forecast, solar radiation, UV index, sunrise/sunset times and daylight duration.  
+Погода, прогноз на 8 днів, сонячна радіація, УФ-індекс, час сходу та заходу сонця і тривалість дня.
+
+![Weather, solar outlook and daylight chart](docs/screenshots/weather-solar-outlook.webp)
+
+### Energy overview / Огляд енергії
+
+Solar production, grid import/export and period totals grouped by data source.  
+Сонячна генерація, імпорт/експорт мережі та показники за періодами з поділом на групи.
+
+![Solar and grid energy overview](docs/screenshots/energy-overview.webp)
+
+### Daily energy and electrical measurements / Денна енергія та електричні вимірювання
+
+Daily consumption and battery usage, per-phase voltage and power for the grid and the house.  
+Добове споживання й робота АКБ, пофазні напруги та потужності мережі й будинку.
+
+![Daily energy and three-phase electrical measurements](docs/screenshots/daily-energy-electrical.webp)
+
+### Battery system / Акумуляторна система
+
+Battery-bank state of charge, capacity, health and individual battery measurements.  
+Заряд, ємність, стан батарейного банку й показники кожної батареї.
+
+![Battery bank and individual battery measurements](docs/screenshots/battery-system.webp)
+
+### Report library / Архів звітів
+
+Searchable archive of daily, weekly, monthly, quarterly and yearly HTML/PDF reports.  
+Архів щоденних, щотижневих, щомісячних, квартальних і річних звітів у форматах HTML/PDF з пошуком.
+
+![Local report archive with daily reports and PDF downloads](docs/screenshots/report-library.webp)
+
 ## Example report / Приклад звіту
 
 **EN:** Example of a daily email summary and a detailed analytical report generated automatically from Home Assistant data.
