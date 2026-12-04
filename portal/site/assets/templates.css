@@ -306,3 +306,18 @@ header .topnav{flex-wrap:wrap;align-items:center}
 :root:has(.unified-header) :is(.shell,.wrap,.appearance-bar){box-sizing:border-box;width:100%;margin-inline:auto;padding-inline:26px}
 :root:not([data-template=professional]):not([data-template=minimal]):not([data-template=compact]):not([data-template=nordic]):has(.unified-header) :is(.shell,.wrap,.appearance-bar){max-width:1390px}
 @media(max-width:700px){:root:has(.unified-header) :is(.shell,.wrap,.appearance-bar){padding-inline:15px}:root .unified-header-inner{gap:10px}:root .unified-nav a,:root .unified-nav .solar-account button{padding:8px 10px}}
+
+/* Outage queue selection across Ukrainian regions and operators. */
+.outage-controls{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;margin:10px 0;min-width:0}
+.outage-controls label,.outage-manual label{font-size:11px;opacity:.83}
+.outage-controls select,.outage-manual input{font:inherit;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.5);border-radius:7px;min-width:0;padding:7px 9px;width:100%;box-sizing:border-box}
+.outage-controls select{background:var(--card-bg,#fff)}
+:root[data-theme="dark"] .outage-controls select{background:#202b36;color:#f2f7fa}
+.outage-controls [hidden]{display:none}
+.outage-controls label{grid-row:1}.outage-controls select{grid-row:2}
+.outage-manual{display:flex;align-items:center;gap:6px;margin:8px 0 12px}
+.outage-manual input{flex:1;width:65px}
+.outage-manual button{padding:7px 10px;border:1px solid rgba(128,128,128,.5);border-radius:7px;font:inherit;color:inherit;background:transparent;cursor:pointer}
+.outage-manual button:disabled{opacity:.5;cursor:not-allowed}
+#scheduleGroups[hidden]{display:none}
+@media(max-width:510px){.outage-controls{grid-template-columns:1fr}.outage-controls label,.outage-controls select{grid-row:auto}.outage-manual{flex-wrap:wrap}.outage-manual label{width:100%}}
