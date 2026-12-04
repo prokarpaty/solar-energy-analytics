@@ -186,6 +186,33 @@ def create_exclusive(path: Path, content: str | bytes, mode: int = 0o600) -> Non
         raise
 
 
+
+def portal_access_instructions(lang: str) -> str:
+    """Print a local-only URL and the commands required to activate the optional portal."""
+    url = "http://127.0.0.1:8088/"
+    live = "http://127.0.0.1:8088/live.html"
+    if lang == "uk":
+        return (
+            "\n=== ЛОКАЛЬНИЙ ВЕБПОРТАЛ ===\n"
+            f"Адреса порталу (після запуску): {url}\n"
+            f"Жива енергія: {live}\n"
+            "Портал ще НЕ запущено. Після побудови Docker-образу виконайте:\n"
+            "  bash scripts/setup_portal_auth.sh\n"
+            "  docker compose -f compose.portal.yaml -p solar-portal up -d report-api report-web\n"
+            "Потім відкрийте адресу у браузері цього комп'ютера.\n"
+            "За замовчуванням доступ лише з localhost; не відкривайте HTTP Basic Auth у публічну мережу.\n"
+        )
+    return (
+        "\n=== LOCAL WEB PORTAL ===\n"
+        f"Portal URL (after starting): {url}\n"
+        f"Live energy: {live}\n"
+        "The portal is NOT running yet. After building the Docker image, run:\n"
+        "  bash scripts/setup_portal_auth.sh\n"
+        "  docker compose -f compose.portal.yaml -p solar-portal up -d report-api report-web\n"
+        "Then open the URL in a browser on this computer.\n"
+        "The default binding is localhost only; do not expose Basic Auth over public HTTP.\n"
+    )
+
 def main() -> int:
     try:
         return _main()
@@ -334,13 +361,7 @@ def _main() -> int:
             'Enable local report web portal? y/N: '
         ))
         if portal_enabled:
-            ui.message(
-                'Після встановлення створіть пароль командою bash scripts/setup_portal_auth.sh '
-                'і запустіть портал за інструкцією docs/LOCAL_REPORT_PORTAL.md.'
-                if lang == 'uk' else
-                'After installation create a password with bash scripts/setup_portal_auth.sh '
-                'and start the portal following docs/LOCAL_REPORT_PORTAL.md.'
-            )
+            ui.message(portal_access_instructions(lang))
         # Local files are always generated for enabled report periods,
         # regardless of whether SMTP or the optional web portal is enabled.
 
@@ -418,6 +439,8 @@ def _main() -> int:
             for p in written:p.unlink(missing_ok=True)
             raise
         ui.message('[OK] ' + t['complete'])
+        if portal_enabled:
+            ui.message(portal_access_instructions(lang))
 
         return 0
     except (KeyboardInterrupt, EOFError):
