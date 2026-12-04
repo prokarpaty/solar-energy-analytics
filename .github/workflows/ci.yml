@@ -116,7 +116,8 @@ jobs:
             --read-only \
             --cap-drop ALL \
             --security-opt no-new-privileges:true \
-            --tmpfs /tmp:rw,nosuid,nodev,size=256m,mode=1777 \
+            # The isolated installer tests execute temporary mock Docker/sudo scripts.
+            --tmpfs /tmp:rw,nosuid,nodev,exec,size=256m,mode=1777 \
             --memory 2g \
             --cpus 2.0 \
             --pids-limit 128 \
