@@ -5,7 +5,7 @@ import re
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urlsplit, parse_qs
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_api import snapshot
@@ -136,7 +136,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/weather":
             try:
-                body = json.dumps(forecast(), ensure_ascii=False).encode("utf-8")
+                query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                lat = query.get("lat", [None])
+                lon = query.get("lon", [None])
+                if len(lat) != 1 or len(lon) != 1:
+                    raise ValueError("Invalid location")
+                body = json.dumps(forecast(lat[0], lon[0]), ensure_ascii=False).encode("utf-8")
                 self.send_headers(200, "application/json; charset=utf-8", len(body))
             except Exception:
                 body = b'{"error":"weather_unavailable"}'
