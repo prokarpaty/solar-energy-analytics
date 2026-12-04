@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const root=$("weatherPanel");if(!root)return;
 const t=(en,uk)=>document.documentElement.lang==="uk"?uk:en;
-let forecast=null,selected=0,fetchFailed=false,coordinates=null,locationState='default',locationError='',requestSerial=0,placeName='',placeCountry='',placeNames={},placeRequestSerial=0;
+let forecast=null,selected=0,fetchFailed=false,coordinates=null,locationState='default',locationError='',requestSerial=0,placeName='',placeCountry='',placeNames={},placeRequestSerial=0,preciseCoordinates=null,locationAccuracy=null;
 const num=(value,digits=0)=>typeof value==="number"&&Number.isFinite(value)?value.toLocaleString(document.documentElement.lang==="uk"?"uk-UA":"en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits}):"—";
 function icon(code){if(code===null||code===undefined)return "🌤️";if(code===0)return "☀️";if(code<=2)return "🌤️";if(code===3)return "☁️";if(code<=48)return "🌫️";if(code<=67)return "🌧️";if(code<=77)return "❄️";if(code<=82)return "🌦️";if(code<=86)return "🌨️";return "⛈️"}
 function description(code){if(code===null||code===undefined)return t("Unknown","Невідомо");if(code===0)return t("Clear sky","Ясно");if(code<=2)return t("Partly cloudy","Мінлива хмарність");if(code===3)return t("Cloudy","Хмарно");if(code<=48)return t("Fog","Туман");if(code<=67)return t("Rain","Дощ");if(code<=77)return t("Snow","Сніг");if(code<=82)return t("Rain showers","Зливи");if(code<=86)return t("Snow showers","Снігопад");return t("Thunderstorms","Грози")}
@@ -58,7 +58,7 @@ function render(){
   ?("📍 "+(placeNames[document.documentElement.lang]||placeName||t("Detected location","Визначене місце"))+" · "+coordinates[0].toFixed(2)+", "+coordinates[1].toFixed(2)+t(" · 8 days"," · 8 днів"))
   :t("📍 Lviv, Ukraine · today + next 7 days","📍 Львів, Україна · сьогодні + наступні 7 днів");
  $("weatherDetectLocation").textContent=t("◎ Detect my location","◎ Визначити моє місце");
- $("weatherLocationStatus").textContent=locationState==="loading"?t("Locating…","Визначення місця…"):locationState==="detected"?t("Location detected","Місце визначено"):locationState==="denied"?t("Permission unavailable · using Lviv","Немає дозволу · використовується Львів"):locationState==="unsupported"?t("Location unavailable · using Lviv","Геолокація недоступна · використовується Львів"):locationError;
+ $("weatherLocationStatus").textContent=locationState==="loading"?t("Locating…","Визначення місця…"):locationState==="detected"?(locationError||t("Location detected","Місце визначено")):locationState==="denied"?t("Permission unavailable · using Lviv","Немає дозволу · використовується Львів"):locationState==="unsupported"?t("Location unavailable · using Lviv","Геолокація недоступна · використовується Львів"):locationError;
  $("weatherDaysTitle").textContent=t("8-day forecast","Прогноз на 8 днів");
  $("weatherInsightTitle").textContent=t("Solar conditions","Сонячні умови");
  $("weatherCredit").textContent=t("Weather: Open-Meteo · radiation is not a kWh production prediction","Погода: Open-Meteo · сонячна радіація не є прогнозом генерації у кВт·год");
@@ -102,7 +102,7 @@ function render(){
  renderSun();
 }
 window.solarWeatherRender=render;
-window.addEventListener("solar-language-change",()=>{render();const language=document.documentElement.lang==="uk"?"uk":"en";if(coordinates&&!placeNames[language])resolvePlaceName(coordinates,language)});
+window.addEventListener("solar-language-change",()=>{render();const language=document.documentElement.lang==="uk"?"uk":"en";if(preciseCoordinates&&!placeNames[language])resolvePlaceName(preciseCoordinates,language)});
 async function refresh(){
  if(document.hidden)return;
  const serial=++requestSerial;
@@ -115,8 +115,32 @@ async function refresh(){
   forecast=data;fetchFailed=false;
  }catch(e){fetchFailed=true}render()
 }
+function districtName(value){
+ return /(?:\b(?:district|county|raion|rayon|oblast|province|region|municipality|hromada|community)\b|район|область|громад|повіт|округ)/i.test(value||"");
+}
+function settlementName(data){
+ // The top-level city can actually be a district in rural Ukraine.
+ const entries=[...(Array.isArray(data?.localityInfo?.informative)?data.localityInfo.informative:[]),
+  ...(Array.isArray(data?.localityInfo?.administrative)?data.localityInfo.administrative:[])];
+ const suitable=(name)=>typeof name==="string"&&name.trim()&&!districtName(name);
+ const score=e=>{
+  const d=String(e.description||"").toLowerCase();
+  if(/(?:village|hamlet|settlement|town|city|село|селище|місто|деревн|хутір)/i.test(d))return 100;
+  if(/(?:suburb|neighbourhood|neighborhood|locality|населений пункт)/i.test(d))return 60;
+  if(/(?:district|county|raion|rayon|oblast|region|район|област|громад)/i.test(d))return -100;
+  return 0;
+ };
+ const candidates=entries.filter(e=>e&&suitable(e.name)).map(e=>({name:e.name.trim(),points:score(e)}))
+   .filter(e=>e.points>0).sort((a,b)=>b.points-a.points);
+ if(candidates.length)return candidates[0].name;
+ // locality is often an actual named settlement even when city is the raion.
+ if(suitable(data?.locality))return data.locality.trim();
+ if(suitable(data?.city))return data.city.trim();
+ return "";
+}
 async function resolvePlaceName(coords,language){
- // Browser-only free reverse geocoding; never store position in localStorage.
+ // Use unrounded device coordinates ONLY for village lookup, not weather;
+ // never persist them, and don't claim district names are villages.
  const serial=++placeRequestSerial;
  const params=new URLSearchParams({latitude:String(coords[0]),longitude:String(coords[1]),localityLanguage:language});
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
@@ -124,12 +148,17 @@ async function resolvePlaceName(coords,language){
   const response=await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?"+params.toString(),{signal:controller.signal,cache:"no-store"});
   if(!response.ok)throw Error("reverse geocoding unavailable");
   const data=await response.json();
-  if(serial!==placeRequestSerial||!coordinates||coordinates[0]!==coords[0]||coordinates[1]!==coords[1])return;
-  const city=typeof data.city==="string"&&data.city.trim()?data.city.trim():typeof data.locality==="string"?data.locality.trim():"";
+  if(serial!==placeRequestSerial||!preciseCoordinates||preciseCoordinates[0]!==coords[0]||preciseCoordinates[1]!==coords[1])return;
+  const city=settlementName(data);
   const country=typeof data.countryName==="string"?data.countryName.trim():"";
   const name=[city,country].filter(Boolean).map(x=>x.slice(0,90)).join(", ");
-  if(name){placeNames[language]=name;placeName=name;render()}
- }catch(error){/* Coordinates remain visible if geocoding is unavailable. */}
+  if(city){placeNames[language]=name;placeName=name;render()}
+  else{
+   placeNames[language]="";
+   locationError=t("Exact settlement not available from map data","Немає точної назви населеного пункту в картографічних даних");
+   render();
+  }
+ }catch(error){locationError=t("Village lookup unavailable","Не вдалося визначити назву села");render()}
  finally{clearTimeout(timeout)}
 }
 function detectLocation(){
@@ -140,14 +169,15 @@ function detectLocation(){
    const lat=position.coords.latitude,lon=position.coords.longitude;
    if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){locationState="unsupported";render();return;}
    coordinates=[Math.round(lat*100)/100,Math.round(lon*100)/100];
+   preciseCoordinates=[lat,lon];locationAccuracy=Number(position.coords.accuracy)||null;locationError="";
    placeName="";placeNames={};placeRequestSerial++;
-   locationState="detected";selected=0;render();refresh();resolvePlaceName(coordinates,document.documentElement.lang==="uk"?"uk":"en");
+   locationState="detected";selected=0;render();refresh();resolvePlaceName(preciseCoordinates,document.documentElement.lang==="uk"?"uk":"en");
   },
   error=>{
    locationState=error?.code===1?"denied":"unsupported";
-   coordinates=null;render();
+   coordinates=null;preciseCoordinates=null;render();
   },
-  {enableHighAccuracy:false,timeout:9000,maximumAge:900000}
+  {enableHighAccuracy:true,timeout:12000,maximumAge:300000}
  );
 }
 $("weatherDetectLocation").addEventListener("click",detectLocation);
