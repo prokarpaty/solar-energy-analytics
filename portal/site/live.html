@@ -161,7 +161,7 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 
 <div class="panel"><div class="battery-top"><div><h2 id="batteryTitle">Battery status</h2><p class="description" id="batterySub" style="margin:6px 0">State of charge</p></div><span class="soc" id="soc">—</span></div><div class="meter"><div class="fill" id="socBar"></div></div><div class="metrics"><div class="mini"><small id="batteryPowerLabel">Battery power</small><strong id="batteryPower">—</strong></div><div class="mini"><small id="sensorsLabel">Available sensors</small><strong id="sensorCount">—</strong></div></div><p class="description" style="margin:28px 0 0" id="freshness">Measurements may be unavailable if sensors are offline.</p>
 <section class="grid-extra" id="gridAvailability"><h3 id="gridAvailabilityTitle"></h3><strong id="gridAvailabilityState" aria-live="polite">—</strong><div class="grid-phases" id="gridPhases"></div><p class="description" id="gridAvailabilityNote"></p></section>
-<section class="grid-extra" id="shutdownSchedule"><h3 id="scheduleTitle"></h3><p class="description" id="scheduleGroupLabel"></p><div id="scheduleGroups" class="schedule-groups"></div><strong id="scheduleIntervals">—</strong><div id="scheduleTimeline" class="schedule-timeline" role="img"></div><div class="schedule-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div><p class="description" id="scheduleNote"></p><a href="https://poweron.loe.lviv.ua/" target="_blank" rel="noopener noreferrer">Львівобленерго ↗</a></section></div>
+<section class="grid-extra" id="shutdownSchedule"><h3 id="scheduleTitle"></h3><div class="outage-controls"><label for="scheduleRegion" id="scheduleRegionLabel">Region</label><select id="scheduleRegion" aria-label="Region"></select><label for="scheduleOperator" id="scheduleOperatorLabel">Provider</label><select id="scheduleOperator" aria-label="Provider"></select></div><p class="description" id="scheduleGroupLabel"></p><div id="scheduleGroups" class="schedule-groups"></div><div class="outage-manual"><label for="scheduleManualGroup" id="scheduleManualLabel">Queue / group</label><input id="scheduleManualGroup" type="text" autocomplete="off" maxlength="30" placeholder="e.g. 5.2" pattern="[A-Za-z0-9][A-Za-z0-9._-]*"/><button type="button" id="scheduleManualApply">Apply</button></div><strong id="scheduleIntervals">—</strong><div id="scheduleTimeline" class="schedule-timeline" role="img"></div><div class="schedule-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div><p class="description" id="scheduleNote"></p><a id="scheduleSource" href="https://poweron.loe.lviv.ua/" target="_blank" rel="noopener noreferrer">Львівобленерго ↗</a></section></div>
 </section>
 <section class="panel weather-panel" id="weatherPanel" aria-labelledby="weatherTitle">
 <div class="weather-head"><div><h2 id="weatherTitle">Weather &amp; solar outlook</h2><p class="weather-location" id="weatherLocation">📍 Lviv, Ukraine · today + next 7 days</p></div><span aria-hidden="true">🌤️</span></div>
@@ -542,9 +542,91 @@ function updateDeye(m){
  $("deyeDirection").textContent=tr(...({charging:["Charging","Заряджання"],discharging:["Discharging","Розряджання"],idle:["Idle","Очікування"],unavailable:["Unavailable","Недоступно"]}[direction]));
 }
 
-const shutdownGroups=Array.from({length:6},(_,i)=>[i+1+".1",i+1+".2"]).flat();
-let shutdownGroup="5.2",scheduleData=null,scheduleFailed=false,scheduleLoading=false,gridConnected=false;
-try{const saved=localStorage.getItem("solar-shutdown-group");if(shutdownGroups.includes(saved))shutdownGroup=saved}catch(e){}
+const lvivShutdownGroups=Array.from({length:6},(_,i)=>[i+1+".1",i+1+".2"]).flat();
+const outageRegions=[
+["UA-05","Vinnytsia","Вінницька"],["UA-07","Volyn","Волинська"],
+["UA-12","Dnipropetrovsk","Дніпропетровська"],["UA-14","Donetsk","Донецька"],
+["UA-18","Zhytomyr","Житомирська"],["UA-21","Zakarpattia","Закарпатська"],
+["UA-23","Zaporizhzhia","Запорізька"],["UA-26","Ivano-Frankivsk","Івано-Франківська"],
+["UA-30","Kyiv city","м. Київ"],["UA-32","Kyiv oblast","Київська область"],
+["UA-35","Kirovohrad","Кіровоградська"],["UA-09","Luhansk","Луганська"],
+["UA-46","Lviv","Львівська"],["UA-48","Mykolaiv","Миколаївська"],
+["UA-51","Odesa","Одеська"],["UA-53","Poltava","Полтавська"],
+["UA-56","Rivne","Рівненська"],["UA-59","Sumy","Сумська"],
+["UA-61","Ternopil","Тернопільська"],["UA-63","Kharkiv","Харківська"],
+["UA-65","Kherson","Херсонська"],["UA-68","Khmelnytskyi","Хмельницька"],
+["UA-71","Cherkasy","Черкаська"],["UA-74","Chernihiv","Чернігівська"],
+["UA-77","Chernivtsi","Чернівецька"]
+];
+const outageStore=(key,value)=>{try{localStorage.setItem("solar-outage-"+key,value)}catch(e){}};
+const outageRead=key=>{try{return localStorage.getItem("solar-outage-"+key)}catch(e){return null}};
+let scheduleRegion=outageRead("region")||"UA-46";
+if(!outageRegions.some(x=>x[0]===scheduleRegion))scheduleRegion="UA-46";
+let shutdownGroup=outageRead("group-"+scheduleRegion)||(scheduleRegion==="UA-46"?"5.2":"");
+let shutdownOperator="",regionalOperators=[],scheduleData=null,scheduleFailed=false,scheduleLoading=false,gridConnected=false,scheduleRequest=null;
+const scheduleRegionElement=$("scheduleRegion");
+const scheduleOperatorElement=$("scheduleOperator");
+function buildRegionOptions(){
+ scheduleRegionElement.replaceChildren();
+ for(const [code,en,uk] of outageRegions){
+  const o=document.createElement("option");o.value=code;o.textContent=lang==="uk"?uk:en;
+  scheduleRegionElement.append(o);
+ }
+ scheduleRegionElement.value=scheduleRegion;
+}
+function selectedOutageOperator(){
+ return regionalOperators.find(o=>o.id===shutdownOperator);
+}
+function updateOperatorOptions(){
+ scheduleOperatorElement.replaceChildren();
+ for(const op of regionalOperators){
+  const option=document.createElement("option");option.value=op.id;option.textContent=op.name;
+  scheduleOperatorElement.append(option);
+ }
+ scheduleOperatorElement.disabled=scheduleRegion==="UA-46"||regionalOperators.length===0;
+ scheduleOperatorElement.value=shutdownOperator;
+ scheduleOperatorElement.hidden=scheduleRegion==="UA-46";
+ $("scheduleOperatorLabel").hidden=scheduleRegion==="UA-46";
+}
+async function loadOutageOperators(){
+ if(scheduleRegion==="UA-46"){regionalOperators=[];shutdownOperator="";updateOperatorOptions();refreshSchedule();return}
+ const region=scheduleRegion;
+ regionalOperators=[];shutdownOperator="";updateOperatorOptions();
+ scheduleData=null;renderSchedule();
+ try{
+  const r=await fetch("/api/outage-operators?region="+encodeURIComponent(region),{cache:"no-store"});
+  if(!r.ok)throw Error("unavailable");
+  const data=await r.json();
+  if(scheduleRegion!==region)return;
+  regionalOperators=Array.isArray(data.operators)?data.operators.filter(o=>typeof o.id==="string"&&Array.isArray(o.queues)):[];
+  const saved=outageRead("operator-"+region);
+  shutdownOperator=(regionalOperators.find(o=>o.id===saved)||regionalOperators[0])?.id||"";
+  const queues=selectedOutageOperator()?.queues||[];
+  if(!queues.includes(shutdownGroup)){shutdownGroup=outageRead("group-"+region)||queues[0]||""}
+ }catch(e){if(scheduleRegion!==region)return;regionalOperators=[];shutdownOperator=""}
+ updateOperatorOptions();renderSchedule();refreshSchedule();
+}
+scheduleRegionElement.addEventListener("change",()=>{
+ scheduleRegion=scheduleRegionElement.value;
+ outageStore("region",scheduleRegion);
+ shutdownGroup=outageRead("group-"+scheduleRegion)||(scheduleRegion==="UA-46"?"5.2":"");
+ scheduleData=null;scheduleFailed=false;
+ loadOutageOperators();
+ renderSchedule();
+});
+scheduleOperatorElement.addEventListener("change",()=>{
+ shutdownOperator=scheduleOperatorElement.value;outageStore("operator-"+scheduleRegion,shutdownOperator);
+ const queues=selectedOutageOperator()?.queues||[];
+ shutdownGroup=outageRead("group-"+scheduleRegion)||queues[0]||"";
+ scheduleData=null;renderSchedule();refreshSchedule();
+});
+function chooseOutageGroup(group){
+ if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(group))return;
+ shutdownGroup=group;outageStore("group-"+scheduleRegion,group);
+ scheduleData=null;renderSchedule();refreshSchedule();
+}
+$("scheduleManualApply").addEventListener("click",()=>chooseOutageGroup($("scheduleManualGroup").value.trim()));
+$("scheduleManualGroup").addEventListener("keydown",event=>{if(event.key==="Enter")chooseOutageGroup(event.target.value.trim())});
 function renderGridAvailability(){
  $("gridAvailabilityTitle").textContent=tr("Grid availability","Наявність електромережі");
  const phases=[1,2,3].map(i=>rows.find(r=>r.id==="sensor.inverter_grid_l"+i+"_voltage"));
@@ -562,24 +644,66 @@ function renderSchedule(){
  const date=Object.fromEntries(today.map(p=>[p.type,p.value]));
  const iso=date.year+"-"+date.month+"-"+date.day;
  $("scheduleTitle").textContent=tr("Schedule of hourly shutdowns","Графік погодинних відключень")+" · "+date.day+"."+date.month+"."+date.year;
- $("scheduleGroupLabel").textContent=tr("Select group","Оберіть групу");
+ $("scheduleRegionLabel").textContent=tr("Region / city","Область / місто");
+ $("scheduleOperatorLabel").textContent=tr("Distribution operator","Оператор мережі");
+ $("scheduleGroupLabel").textContent=tr("Select your operator's queue","Оберіть чергу вашого оператора");
+ $("scheduleManualLabel").textContent=tr("Other queue","Інша черга");
+ $("scheduleManualApply").textContent=tr("Select","Обрати");
+ buildRegionOptions();
+ updateOperatorOptions();
  const groups=$("scheduleGroups");groups.replaceChildren();
- for(const group of shutdownGroups){const b=document.createElement("button");b.type="button";b.textContent=group;b.setAttribute("aria-pressed",String(group===shutdownGroup));b.onclick=()=>{shutdownGroup=group;try{localStorage.setItem("solar-shutdown-group",group)}catch(e){}renderSchedule()};groups.append(b)}
+ const choices=scheduleRegion==="UA-46"?lvivShutdownGroups:(selectedOutageOperator()?.queues||[]);
+ const visible=choices.length>0;
+ groups.hidden=!visible;
+ for(const group of choices){
+  const b=document.createElement("button");b.type="button";b.textContent=group;
+  b.setAttribute("aria-pressed",String(group===shutdownGroup));
+  b.addEventListener("click",()=>chooseOutageGroup(group));groups.append(b);
+ }
+ $("scheduleManualGroup").value=shutdownGroup;
+ $("scheduleManualGroup").disabled=scheduleRegion!=="UA-46"&&!shutdownOperator;
+ $("scheduleManualApply").disabled=$("scheduleManualGroup").disabled;
+ const official=scheduleRegion==="UA-46";
+ const link=$("scheduleSource");
+ link.href=official?"https://poweron.loe.lviv.ua/":"https://svitlopulse.andrewboyko.name/en/map";
+ link.textContent=official?"Львівобленерго ↗":tr("Regional schedules (unofficial) ↗","Графіки областей (неофіційно) ↗");
  const intervals=scheduleData?.date===iso?scheduleData.groups?.[shutdownGroup]:null;
  const timeline=$("scheduleTimeline");timeline.replaceChildren();timeline.dataset.available=String(Array.isArray(intervals));
  const label=$("scheduleIntervals");
  if(Array.isArray(intervals)){
   const ranges=intervals.map(([a,b])=>scheduleTime(a)+"–"+scheduleTime(b));
-  label.textContent=intervals.length?tr("Group ","Група ")+shutdownGroup+" · "+ranges.join(", "):tr("No scheduled outages","Відключень не заплановано");
-  for(const [a,b] of intervals){const bar=document.createElement("span");bar.style.left=a/1440*100+"%";bar.style.width=(b-a)/1440*100+"%";timeline.append(bar)}
+  label.textContent=intervals.length?tr("Queue ","Черга ")+shutdownGroup+" · "+ranges.join(", "):tr("No scheduled outages","Відключень не заплановано");
+  for(const [a,b] of intervals){
+   const bar=document.createElement("span");bar.style.left=a/1440*100+"%";bar.style.width=(b-a)/1440*100+"%";timeline.append(bar);
+  }
   timeline.setAttribute("aria-label",label.textContent);
-  $("scheduleNote").textContent=(scheduleFailed||scheduleData.stale?tr("Last known schedule · ","Останній відомий графік · "):"")+tr("Provider update: ","Оновлення оператора: ")+(scheduleData.published||"—")+ " · "+tr("Red: scheduled outage","Червоний: відключення");
- }else{label.textContent=tr("Schedule unavailable","Графік недоступний");timeline.setAttribute("aria-label",label.textContent);$("scheduleNote").textContent=tr("Waiting for today's provider schedule","Очікуємо сьогоднішній графік оператора")}
+  $("scheduleNote").textContent=(scheduleFailed||scheduleData.stale?tr("Last known schedule · ","Останній відомий графік · "):"")
+    +tr("Provider update: ","Оновлення оператора: ")+(scheduleData.published||"—")
+    +" · "+tr("Red: scheduled outage","Червоний: відключення")
+    +(official?"":tr(" · Unofficial source"," · Неофіційне джерело"));
+ }else{
+  label.textContent=tr("Schedule unavailable","Графік недоступний");
+  timeline.setAttribute("aria-label",label.textContent);
+  $("scheduleNote").textContent=!official&&!shutdownOperator?
+    tr("No verified operator queues available for this region; check the linked source.","Для цієї області немає підтверджених черг; перевірте джерело за посиланням."):
+    tr("No confirmed schedule for the selected queue and date. Unknown is not power on.","Немає підтвердженого графіка для вибраної черги та дати. Невідомо — не означає, що світло є.");
+ }
 }
 async function refreshSchedule(){
- if(scheduleLoading||document.hidden)return;scheduleLoading=true;
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
- try{const r=await fetch("/api/outage-schedule",{cache:"no-store",signal:controller.signal});if(!r.ok)throw Error("unavailable");scheduleData=await r.json();scheduleFailed=false}catch(e){scheduleFailed=true}finally{clearTimeout(timeout);scheduleLoading=false;renderSchedule()}
+ if(document.hidden)return;
+ if(scheduleRequest)scheduleRequest.abort();
+ const region=scheduleRegion,operator=shutdownOperator,group=shutdownGroup;
+ if(region!=="UA-46"&&(!operator||!group)){scheduleData=null;renderSchedule();return}
+ const controller=new AbortController();scheduleRequest=controller;scheduleLoading=true;
+ const timeout=setTimeout(()=>controller.abort(),15000);
+ try{
+  const q=region==="UA-46"?"":("?region="+encodeURIComponent(region)+"&operator="+encodeURIComponent(operator)+"&group="+encodeURIComponent(group));
+  const r=await fetch("/api/outage-schedule"+q,{cache:"no-store",signal:controller.signal});
+  if(!r.ok)throw Error("unavailable");
+  const data=await r.json();
+  if(region===scheduleRegion&&operator===shutdownOperator&&group===shutdownGroup){scheduleData=data;scheduleFailed=false}
+ }catch(e){if(!controller.signal.aborted){scheduleFailed=true}}
+ finally{clearTimeout(timeout);if(scheduleRequest===controller){scheduleRequest=null;scheduleLoading=false;renderSchedule()}}
 }
 
 let roomReadings=[];
@@ -630,5 +754,5 @@ async function refresh(){
 }
 $("search").addEventListener("input",render);
 window.addEventListener("solar-language-change",e=>{lang=e.detail;translate();buildTabs();render();renderSchedule();refresh();});
-(async()=>{try{const r=await fetch("/api/config",{cache:"no-store"});if(r.ok){const c=await r.json();lang=c.language==="uk"?"uk":"en"}}catch(e){}lang=window.solarLanguagePreference()||lang;translate();renderGridAvailability();renderSchedule();refreshSchedule();setInterval(refreshSchedule,300000);refresh();setInterval(refresh,10000)})();
+(async()=>{try{const r=await fetch("/api/config",{cache:"no-store"});if(r.ok){const c=await r.json();lang=c.language==="uk"?"uk":"en"}}catch(e){}lang=window.solarLanguagePreference()||lang;translate();renderGridAvailability();renderSchedule();if(scheduleRegion==="UA-46")refreshSchedule();else loadOutageOperators();setInterval(refreshSchedule,300000);refresh();setInterval(refresh,10000)})();
 </script></body></html>

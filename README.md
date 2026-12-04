@@ -254,6 +254,14 @@ reports:
 
 **UA:** Приватні локальні файли ігноруються Git: `.env`, `secrets/`, `config/sensors.yaml`, `config/schedule.yaml`, `config/installation.yaml`, `reports/`, `logs/`, `state/` і `backups/`. Ніколи не публікуйте справжні токени, паролі, звіти або базу стану SQLite. Режим попередньої перевірки показує конфігурацію без розгортання.
 
+### Regional electricity shutdown schedules / Регіональні графіки відключень
+
+**EN:** In **Live energy → Grid availability**, the outage widget supports the **24 Ukrainian oblasts plus Kyiv city** (Kyiv city and Kyiv oblast are separate). Choose the region, distribution operator and queue/subgroup. The chosen region and queue are remembered in the browser. Lviv uses the existing Lvivoblenergo schedule; other regions use the public, **unofficial** SvitloPulse regional feed when it provides recognizable operators and planned intervals. Provider queue numbering may differ (including more than 12 groups), so the widget only offers queues reported by the selected operator and a manual queue entry. If the source is offline or no confirmed schedule is published, the timeline says **Schedule unavailable** rather than implying uninterrupted electricity. The source and outage group do **not** guarantee supply at a specific address. Verify your queue at your distribution operator.
+
+**UA:** У розділі **Жива енергія → Наявність електромережі** доступні **24 області України та м. Київ** (Київ і Київська область — окремі варіанти). Оберіть регіон, оператора системи розподілу та чергу/підчергу. Вибір зберігається в браузері. Для Львівщини використовується наявне джерело Львівобленерго, для інших регіонів — відкриті **неофіційні** дані SvitloPulse за їхньої доступності. Нумерація черг різниться залежно від оператора, зокрема черг може бути більше ніж 12. Якщо немає підтвердженого графіка, відображається **Графік недоступний**, а не помилкове повідомлення про наявність світла. Графік черги не гарантує стану живлення за конкретною адресою — перевіряйте належність адреси до черги в оператора.
+
+Data-source caveats / Застереження щодо джерел: [SvitloPulse API](https://svitlopulse.andrewboyko.name/en/api/) · [Lvivoblenergo](https://poweron.loe.lviv.ua/).
+
 ## Local report archive and Nginx web portal / Локальні звіти та вебпортал Nginx
 
 **EN:** Reports are saved locally in `reports/` on your server. An optional password-protected **Nginx web portal** provides an attractive bilingual report library, with search and filters for daily, weekly, monthly, quarterly, and yearly reports. Open interactive HTML dashboards or download PDFs directly in your browser. **No Google Drive, OAuth, cloud account or Google API is required.** Email reporting remains available independently.
