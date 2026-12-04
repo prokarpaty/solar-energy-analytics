@@ -69,6 +69,10 @@ class RegionOutageTests(unittest.TestCase):
         self.assertEqual(data["groups"], {})
         self.assertTrue(data["stale"])
 
+    def test_adapter_is_mounted_in_portal_container(self):
+        compose = (ROOT / "compose.portal.yaml").read_text(encoding="utf-8")
+        self.assertIn("./portal/outage_regions.py:/app/portal/outage_regions.py:ro", compose)
+
     def test_frontend_region_and_queue_controls(self):
         html = (ROOT / "portal/site/live.html").read_text(encoding="utf-8")
         for text in ("scheduleRegion", "scheduleOperator", "scheduleManualGroup",
