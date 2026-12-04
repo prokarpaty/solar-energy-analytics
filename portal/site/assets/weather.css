@@ -1,5 +1,5 @@
 /* Weather card follows the existing panel/theme system without replacing it. */
-.weather-panel{min-width:0;--weather-accent:var(--design-accent,#39b9be)}
+.weather-panel{margin:19px 0;min-width:0;--weather-accent:var(--design-accent,#39b9be)}
 .weather-head{display:flex;justify-content:space-between;gap:12px;align-items:start}
 .weather-location{font-size:12px;opacity:.72}
 .weather-current{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:18px;margin:15px 0;background:color-mix(in srgb,var(--weather-accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--weather-accent) 25%,transparent);border-radius:14px}
