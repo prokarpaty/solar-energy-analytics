@@ -10,6 +10,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_api import snapshot
 from weather_api import forecast
+from outage_regions import regions as outage_regions, operators as outage_operators, group_schedule as regional_group_schedule
 
 
 from html.parser import HTMLParser
@@ -129,9 +130,38 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
-        if path == "/api/outage-schedule":
-            body = json.dumps(outage_schedule(), ensure_ascii=False).encode("utf-8")
+        if path == "/api/outage-regions":
+            body = json.dumps(outage_regions(), ensure_ascii=False).encode("utf-8")
             self.send_headers(200, "application/json; charset=utf-8", len(body))
+            self.wfile.write(body)
+            return
+        if path == "/api/outage-operators":
+            query = parse_qs(urlsplit(self.path).query)
+            region = query.get("region", [""])[0]
+            try:
+                data = outage_operators(region)
+                status = 200
+            except ValueError:
+                data, status = {"error": "invalid_region"}, 400
+            body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            self.send_headers(status, "application/json; charset=utf-8", len(body))
+            self.wfile.write(body)
+            return
+        if path == "/api/outage-schedule":
+            query = parse_qs(urlsplit(self.path).query)
+            region = query.get("region", ["UA-46"])[0]
+            operator = query.get("operator", [""])[0]
+            group = query.get("group", [""])[0]
+            try:
+                if region == "UA-46" and not operator:
+                    data = outage_schedule()
+                else:
+                    data = regional_group_schedule(region, operator, group)
+                status = 200
+            except ValueError:
+                data, status = {"error": "invalid_region_or_queue"}, 400
+            body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            self.send_headers(status, "application/json; charset=utf-8", len(body))
             self.wfile.write(body)
             return
         if path == "/api/weather":
