@@ -2,14 +2,15 @@
 const $=id=>document.getElementById(id);
 const root=$("weatherPanel");if(!root)return;
 const t=(en,uk)=>document.documentElement.lang==="uk"?uk:en;
-let forecast=null,selected=0,fetchFailed=false;
+let forecast=null,selected=0,fetchFailed=false,coordinates=null,locationState='default',locationError='',requestSerial=0;
 const num=(value,digits=0)=>typeof value==="number"&&Number.isFinite(value)?value.toLocaleString(document.documentElement.lang==="uk"?"uk-UA":"en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits}):"—";
 function icon(code){if(code===null||code===undefined)return "🌤️";if(code===0)return "☀️";if(code<=2)return "🌤️";if(code===3)return "☁️";if(code<=48)return "🌫️";if(code<=67)return "🌧️";if(code<=77)return "❄️";if(code<=82)return "🌦️";if(code<=86)return "🌨️";return "⛈️"}
 function description(code){if(code===null||code===undefined)return t("Unknown","Невідомо");if(code===0)return t("Clear sky","Ясно");if(code<=2)return t("Partly cloudy","Мінлива хмарність");if(code===3)return t("Cloudy","Хмарно");if(code<=48)return t("Fog","Туман");if(code<=67)return t("Rain","Дощ");if(code<=77)return t("Snow","Сніг");if(code<=82)return t("Rain showers","Зливи");if(code<=86)return t("Snow showers","Снігопад");return t("Thunderstorms","Грози")}
 function element(tag,cls,content){const node=document.createElement(tag);if(cls)node.className=cls;if(content!==undefined)node.textContent=content;return node}
 
 function localClock(){
- const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Kyiv",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+ const zone=forecast?.timezone||"Europe/Kyiv";
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
  const f=Object.fromEntries(parts.map(x=>[x.type,x.value]));
  return {date:f.year+"-"+f.month+"-"+f.day,minutes:Number(f.hour)*60+Number(f.minute)};
 }
@@ -23,7 +24,7 @@ function renderSun(){
  const now=localClock(),isToday=day.date===now.date;
  const noon=valid?(rise+set)/2:null;
  $("weatherSunTitle").textContent=t("Sunrise & sunset","Схід і захід сонця");
- $("weatherSunSubtitle").textContent=t("Solar day · local time in Lviv","Сонячний день · місцевий час Львова");
+ $("weatherSunSubtitle").textContent=t("Solar day · local time at forecast location","Сонячний день · місцевий час місця прогнозу");
  $("weatherSunriseLabel").textContent=t("Sunrise","Схід сонця");
  $("weatherNoonLabel").textContent=t("Midday (approx.)","Сонячний полудень (прибл.)");
  $("weatherSunsetLabel").textContent=t("Sunset","Захід сонця");
@@ -48,18 +49,23 @@ function renderSun(){
  else if(now.minutes<rise){message=t("Before sunrise · sunrise in ","До сходу сонця · залишилося ")+durationString((rise-now.minutes)*60);}
  else if(now.minutes>set){message=t("After sunset · daylight has ended for today.","Після заходу сонця · світловий день завершився.");}
  else{message=t("Daylight progress ","Пройшло світлового дня ")+Math.round(progress*100)+"% · "+t("sunset in ","до заходу ")+durationString((set-now.minutes)*60);}
- $("weatherSunNote").textContent=message+" · "+t("Times: Europe/Kyiv. Midday is approximate.","Час: Europe/Kyiv. Полудень орієнтовний.");
+ $("weatherSunNote").textContent=message+" · "+t("Local time: ","Місцевий час: ")+(forecast?.timezone||"Europe/Kyiv")+t(". Midday is approximate.",". Полудень орієнтовний.");
 }
 
 function render(){
  $("weatherTitle").textContent=t("Weather & solar outlook","Погода та сонячний прогноз");
- $("weatherLocation").textContent=t("📍 Lviv, Ukraine · today + next 7 days","📍 Львів, Україна · сьогодні + наступні 7 днів");
+ $("weatherLocation").textContent=coordinates
+  ?t("📍 Detected location ","📍 Визначене місце ")+coordinates[0].toFixed(2)+", "+coordinates[1].toFixed(2)+t(" · 8 days"," · 8 днів")
+  :t("📍 Lviv, Ukraine · today + next 7 days","📍 Львів, Україна · сьогодні + наступні 7 днів");
+ $("weatherDetectLocation").textContent=t("◎ Detect my location","◎ Визначити моє місце");
+ $("weatherLocationStatus").textContent=locationState==="loading"?t("Locating…","Визначення місця…"):locationState==="detected"?t("Location detected","Місце визначено"):locationState==="denied"?t("Permission unavailable · using Lviv","Немає дозволу · використовується Львів"):locationState==="unsupported"?t("Location unavailable · using Lviv","Геолокація недоступна · використовується Львів"):locationError;
  $("weatherDaysTitle").textContent=t("8-day forecast","Прогноз на 8 днів");
  $("weatherInsightTitle").textContent=t("Solar conditions","Сонячні умови");
  $("weatherCredit").textContent=t("Weather: Open-Meteo · radiation is not a kWh production prediction","Погода: Open-Meteo · сонячна радіація не є прогнозом генерації у кВт·год");
  if(!forecast){$("weatherStatus").textContent=t(fetchFailed?"Forecast unavailable — retrying automatically":"Loading forecast…",fetchFailed?"Прогноз недоступний — повторимо спробу автоматично":"Завантаження прогнозу…");return}
  const current=forecast.current||{},days=forecast.days;
- $("weatherStatus").textContent=(forecast.stale||fetchFailed?t("Last available forecast","Останній доступний прогноз"):t("Updated","Оновлено"))+" · "+new Date(forecast.updated_at).toLocaleString(document.documentElement.lang==="uk"?"uk-UA":"en-GB",{dateStyle:"short",timeStyle:"short"});
+ const missingSun=days.some(day=>!day.sunrise||!day.sunset||typeof day.daylight_seconds!=="number");
+ $("weatherStatus").textContent=(missingSun?t("Update report-api container to enable sunrise and sunset","Оновіть контейнер report-api для показу сходу й заходу сонця")+" · ":"")+(forecast.stale||fetchFailed?t("Last available forecast","Останній доступний прогноз"):t("Updated","Оновлено"))+" · "+new Date(forecast.updated_at).toLocaleString(document.documentElement.lang==="uk"?"uk-UA":"en-GB",{dateStyle:"short",timeStyle:"short"});
  $("weatherIcon").textContent=icon(current.code);
  $("weatherTemp").textContent=num(current.temperature,1)+"°";
  $("weatherDescription").textContent=description(current.code);
@@ -99,13 +105,34 @@ window.solarWeatherRender=render;
 window.addEventListener("solar-language-change",render);
 async function refresh(){
  if(document.hidden)return;
+ const serial=++requestSerial;
  try{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
-  let response;try{response=await fetch("/api/weather",{cache:"no-store",signal:controller.signal})}finally{clearTimeout(timer)}
+  let response;const params=coordinates?"?lat="+encodeURIComponent(coordinates[0])+"&lon="+encodeURIComponent(coordinates[1]):"";
+  try{response=await fetch("/api/weather"+params,{cache:"no-store",signal:controller.signal})}finally{clearTimeout(timer)}
   if(!response.ok)throw Error("weather unavailable");
   const data=await response.json();if(!Array.isArray(data.days)||data.days.length!==8)throw Error("invalid forecast");
+  if(serial!==requestSerial)return;
   forecast=data;fetchFailed=false;
  }catch(e){fetchFailed=true}render()
 }
-render();refresh();setInterval(refresh,1800000);setInterval(()=>{if(!document.hidden&&forecast)renderSun()},60000);
+function detectLocation(){
+ if(!navigator.geolocation||!window.isSecureContext){locationState="unsupported";render();return;}
+ locationState="loading";render();
+ navigator.geolocation.getCurrentPosition(
+  position=>{
+   const lat=position.coords.latitude,lon=position.coords.longitude;
+   if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){locationState="unsupported";render();return;}
+   coordinates=[Math.round(lat*100)/100,Math.round(lon*100)/100];
+   locationState="detected";selected=0;render();refresh();
+  },
+  error=>{
+   locationState=error?.code===1?"denied":"unsupported";
+   coordinates=null;render();
+  },
+  {enableHighAccuracy:false,timeout:9000,maximumAge:900000}
+ );
+}
+$("weatherDetectLocation").addEventListener("click",detectLocation);
+render();refresh();detectLocation();setInterval(refresh,1800000);setInterval(()=>{if(!document.hidden&&forecast)renderSun()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 })();
