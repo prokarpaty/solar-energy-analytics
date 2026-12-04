@@ -44,6 +44,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  const languageButtons=["uk","en"].map(code=>{const b=document.createElement("button");b.type="button";b.textContent=code==="uk"?"UA":"EN";b.lang=code;b.addEventListener("click",()=>{save(languageKey,code);window.dispatchEvent(new CustomEvent("solar-language-change",{detail:code}));});languages.append(b);return [code,b]});bar.insertBefore(languages,buttons);
  const existing=document.getElementById("themeToggle");
  const theme=existing||document.createElement("button");
+ if(existing){bar.append(theme);theme.classList.add("appearance-theme")}
  if(!existing){theme.type="button";theme.className="appearance-theme";bar.append(theme);theme.addEventListener("click",()=>{root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";save(themeKey,root.dataset.theme);sync()})}
  function sync(){syncAccount();const uk=root.lang==="uk";languages.setAttribute("aria-label",uk?"Мова сайту":"Website language");for(const [code,b] of languageButtons){b.setAttribute("aria-pressed",String(root.lang===code));b.setAttribute("aria-label",code==="uk"?"Українська":"English");}title.textContent=uk?"Оформлення":"Appearance";const selected=options.find(o=>o[0]===root.dataset.template)||options[0];toggle.textContent=(uk?"Обрати дизайн: ":"Choose design: ")+selected[uk?2:1];bar.setAttribute("aria-label",title.textContent);
  controls.forEach(({b,id,en,uk:translation,label})=>{label.textContent=uk?translation:en;b.setAttribute("aria-pressed",String(root.dataset.template===id))});
