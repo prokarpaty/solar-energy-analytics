@@ -25,7 +25,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  const identity=document.createElement("span");identity.className="solar-account-identity";
  const logout=document.createElement("a");logout.href="/cdn-cgi/access/logout";
  accountPanel.append(identity,logout);account.append(accountButton,accountPanel);
- const header=document.querySelector("header");const nav=header.querySelector("nav");(nav||header).append(account);
+ const header=document.querySelector("header");const nav=header.querySelector("nav");const headerInner=header.querySelector(".header-inner, .top");(nav||headerInner||header).append(account);
  let email="";
  function syncAccount(){const uk=root.lang==="uk";accountButton.textContent="👤 "+(uk?"Обліковий запис":"Account");identity.textContent=email||(uk?"Cloudflare Access":"Cloudflare Access");logout.textContent=uk?"Вийти":"Log out";}
  accountButton.addEventListener("click",()=>{accountPanel.hidden=!accountPanel.hidden;accountButton.setAttribute("aria-expanded",String(!accountPanel.hidden))});
