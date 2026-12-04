@@ -161,7 +161,7 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 
 <div class="panel"><div class="battery-top"><div><h2 id="batteryTitle">Battery status</h2><p class="description" id="batterySub" style="margin:6px 0">State of charge</p></div><span class="soc" id="soc">—</span></div><div class="meter"><div class="fill" id="socBar"></div></div><div class="metrics"><div class="mini"><small id="batteryPowerLabel">Battery power</small><strong id="batteryPower">—</strong></div><div class="mini"><small id="sensorsLabel">Available sensors</small><strong id="sensorCount">—</strong></div></div><p class="description" style="margin:28px 0 0" id="freshness">Measurements may be unavailable if sensors are offline.</p>
 <section class="grid-extra" id="gridAvailability"><h3 id="gridAvailabilityTitle"></h3><strong id="gridAvailabilityState" aria-live="polite">—</strong><div class="grid-phases" id="gridPhases"></div><p class="description" id="gridAvailabilityNote"></p></section>
-<section class="grid-extra" id="shutdownSchedule"><h3 id="scheduleTitle"></h3><div class="outage-controls"><label for="scheduleRegion" id="scheduleRegionLabel">Region</label><select id="scheduleRegion" aria-label="Region"></select><label for="scheduleOperator" id="scheduleOperatorLabel">Provider</label><select id="scheduleOperator" aria-label="Provider"></select></div><p class="description" id="scheduleGroupLabel"></p><div id="scheduleGroups" class="schedule-groups"></div><div class="outage-manual"><label for="scheduleManualGroup" id="scheduleManualLabel">Queue / group</label><input id="scheduleManualGroup" type="text" autocomplete="off" maxlength="30" placeholder="e.g. 5.2" pattern="[A-Za-z0-9][A-Za-z0-9._-]*"/><button type="button" id="scheduleManualApply">Apply</button></div><strong id="scheduleIntervals">—</strong><div id="scheduleTimeline" class="schedule-timeline" role="img"></div><div class="schedule-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div><p class="description" id="scheduleNote"></p><a id="scheduleSource" href="https://poweron.loe.lviv.ua/" target="_blank" rel="noopener noreferrer">Львівобленерго ↗</a></section></div>
+<section class="grid-extra" id="shutdownSchedule"><h3 id="scheduleTitle"></h3><div class="outage-controls"><label for="scheduleRegion" id="scheduleRegionLabel">Region</label><select id="scheduleRegion" aria-label="Region"></select><label for="scheduleOperator" id="scheduleOperatorLabel">Provider</label><select id="scheduleOperator" aria-label="Provider"></select></div><p class="description" id="scheduleGroupLabel"></p><div id="scheduleGroups" class="schedule-groups"></div><div class="outage-manual"><label for="scheduleManualGroup" id="scheduleManualLabel">Queue / group</label><input id="scheduleManualGroup" type="text" autocomplete="off" maxlength="30" placeholder="e.g. 5.2" pattern="[A-Za-z0-9][A-Za-z0-9._-]*"/><button type="button" id="scheduleManualApply">Apply</button></div><strong id="scheduleIntervals">—</strong><div id="scheduleTimeline" class="schedule-timeline" role="img"></div><div class="schedule-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div><p class="description" id="scheduleNote"></p><div id="scheduleTomorrow" hidden><strong id="scheduleTomorrowLabel"></strong><div id="scheduleTomorrowTimeline" class="schedule-timeline" role="img"></div><div class="schedule-axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div></div><p class="description" id="scheduleNext"></p><a id="scheduleSource" href="https://poweron.loe.lviv.ua/" target="_blank" rel="noopener noreferrer">Львівобленерго ↗</a></section></div>
 </section>
 <section class="panel weather-panel" id="weatherPanel" aria-labelledby="weatherTitle">
 <div class="weather-head"><div><h2 id="weatherTitle">Weather &amp; solar outlook</h2><p class="weather-location" id="weatherLocation">📍 Lviv, Ukraine · today + next 7 days</p></div><span aria-hidden="true">🌤️</span></div>
@@ -580,7 +580,7 @@ function selectedOutageOperator(){
 function updateOperatorOptions(){
  scheduleOperatorElement.replaceChildren();
  for(const op of regionalOperators){
-  const option=document.createElement("option");option.value=op.id;option.textContent=op.name;
+  const option=document.createElement("option");option.value=op.id;option.textContent=(lang==="uk"?op.name_uk:op.name_en)||op.name;
   scheduleOperatorElement.append(option);
  }
  scheduleOperatorElement.disabled=scheduleRegion==="UA-46"||regionalOperators.length===0;
@@ -602,7 +602,7 @@ async function loadOutageOperators(){
   const saved=outageRead("operator-"+region);
   shutdownOperator=(regionalOperators.find(o=>o.id===saved)||regionalOperators[0])?.id||"";
   const queues=selectedOutageOperator()?.queues||[];
-  if(!queues.includes(shutdownGroup)){shutdownGroup=outageRead("group-"+region)||queues[0]||""}
+  if(!queues.includes(shutdownGroup)){shutdownGroup=queues[0]||outageRead("group-"+region)||""}
  }catch(e){if(scheduleRegion!==region)return;regionalOperators=[];shutdownOperator=""}
  updateOperatorOptions();renderSchedule();refreshSchedule();
 }
@@ -617,7 +617,7 @@ scheduleRegionElement.addEventListener("change",()=>{
 scheduleOperatorElement.addEventListener("change",()=>{
  shutdownOperator=scheduleOperatorElement.value;outageStore("operator-"+scheduleRegion,shutdownOperator);
  const queues=selectedOutageOperator()?.queues||[];
- shutdownGroup=outageRead("group-"+scheduleRegion)||queues[0]||"";
+ shutdownGroup=queues.includes(outageRead("group-"+scheduleRegion))?outageRead("group-"+scheduleRegion):(queues[0]||"");
  scheduleData=null;renderSchedule();refreshSchedule();
 });
 function chooseOutageGroup(group){
@@ -667,6 +667,17 @@ function renderSchedule(){
  const link=$("scheduleSource");
  link.href=official?"https://poweron.loe.lviv.ua/":"https://svitlopulse.andrewboyko.name/en/map";
  link.textContent=official?"Львівобленерго ↗":tr("Regional schedules (unofficial) ↗","Графіки областей (неофіційно) ↗");
+ const tomorrow=scheduleData?.date===iso?scheduleData.tomorrow:null;
+ const nextIntervals=tomorrow?.groups?.[shutdownGroup];
+ const nextBox=$("scheduleTomorrow"),nextTimeline=$("scheduleTomorrowTimeline");
+ nextBox.hidden=!Array.isArray(nextIntervals);
+ nextTimeline.replaceChildren();nextTimeline.dataset.available=String(Array.isArray(nextIntervals));
+ if(Array.isArray(nextIntervals)){
+  const label=tr("Tomorrow","Завтра")+" · "+tomorrow.date+" · "+nextIntervals.map(([a,b])=>scheduleTime(a)+"–"+scheduleTime(b)).join(", ");
+  $("scheduleTomorrowLabel").textContent=label;nextTimeline.setAttribute("aria-label",label);
+  for(const [a,b] of nextIntervals){const bar=document.createElement("span");bar.style.left=a/1440*100+"%";bar.style.width=(b-a)/1440*100+"%";nextTimeline.append(bar)}
+ }
+ $("scheduleNext").textContent=scheduleData?.next_state==="off"&&scheduleData.next_at?tr("Next planned outage: ","Наступне відключення: ")+new Date(scheduleData.next_at).toLocaleString(lang==="uk"?"uk-UA":"en-GB",{timeZone:"Europe/Kyiv"}):"";
  const intervals=scheduleData?.date===iso?scheduleData.groups?.[shutdownGroup]:null;
  const timeline=$("scheduleTimeline");timeline.replaceChildren();timeline.dataset.available=String(Array.isArray(intervals));
  const label=$("scheduleIntervals");
@@ -754,5 +765,5 @@ async function refresh(){
 }
 $("search").addEventListener("input",render);
 window.addEventListener("solar-language-change",e=>{lang=e.detail;translate();buildTabs();render();renderSchedule();refresh();});
-(async()=>{try{const r=await fetch("/api/config",{cache:"no-store"});if(r.ok){const c=await r.json();lang=c.language==="uk"?"uk":"en"}}catch(e){}lang=window.solarLanguagePreference()||lang;translate();renderGridAvailability();renderSchedule();if(scheduleRegion==="UA-46")refreshSchedule();else loadOutageOperators();setInterval(refreshSchedule,300000);refresh();setInterval(refresh,10000)})();
+(async()=>{try{const r=await fetch("/api/config",{cache:"no-store"});if(r.ok){const c=await r.json();lang=c.language==="uk"?"uk":"en"}}catch(e){}lang=window.solarLanguagePreference()||lang;translate();refresh();setInterval(refresh,10000);try{renderGridAvailability();renderSchedule();if(scheduleRegion==="UA-46")refreshSchedule();else loadOutageOperators();setInterval(refreshSchedule,300000)}catch(e){console.error("Outage widget initialization failed",e)}})();
 </script></body></html>
