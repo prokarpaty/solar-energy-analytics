@@ -1,0 +1,66 @@
+(()=>{"use strict";
+const $=id=>document.getElementById(id);
+const root=$("weatherPanel");if(!root)return;
+const t=(en,uk)=>document.documentElement.lang==="uk"?uk:en;
+let forecast=null,selected=0,fetchFailed=false;
+const num=(value,digits=0)=>typeof value==="number"&&Number.isFinite(value)?value.toLocaleString(document.documentElement.lang==="uk"?"uk-UA":"en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits}):"—";
+function icon(code){if(code===null||code===undefined)return "🌤️";if(code===0)return "☀️";if(code<=2)return "🌤️";if(code===3)return "☁️";if(code<=48)return "🌫️";if(code<=67)return "🌧️";if(code<=77)return "❄️";if(code<=82)return "🌦️";if(code<=86)return "🌨️";return "⛈️"}
+function description(code){if(code===null||code===undefined)return t("Unknown","Невідомо");if(code===0)return t("Clear sky","Ясно");if(code<=2)return t("Partly cloudy","Мінлива хмарність");if(code===3)return t("Cloudy","Хмарно");if(code<=48)return t("Fog","Туман");if(code<=67)return t("Rain","Дощ");if(code<=77)return t("Snow","Сніг");if(code<=82)return t("Rain showers","Зливи");if(code<=86)return t("Snow showers","Снігопад");return t("Thunderstorms","Грози")}
+function element(tag,cls,content){const node=document.createElement(tag);if(cls)node.className=cls;if(content!==undefined)node.textContent=content;return node}
+function render(){
+ $("weatherTitle").textContent=t("Weather & solar outlook","Погода та сонячний прогноз");
+ $("weatherLocation").textContent=t("📍 Lviv, Ukraine · today + next 7 days","📍 Львів, Україна · сьогодні + наступні 7 днів");
+ $("weatherDaysTitle").textContent=t("8-day forecast","Прогноз на 8 днів");
+ $("weatherInsightTitle").textContent=t("Solar conditions","Сонячні умови");
+ $("weatherCredit").textContent=t("Weather: Open-Meteo · radiation is not a kWh production prediction","Погода: Open-Meteo · сонячна радіація не є прогнозом генерації у кВт·год");
+ if(!forecast){$("weatherStatus").textContent=t(fetchFailed?"Forecast unavailable — retrying automatically":"Loading forecast…",fetchFailed?"Прогноз недоступний — повторимо спробу автоматично":"Завантаження прогнозу…");return}
+ const current=forecast.current||{},days=forecast.days;
+ $("weatherStatus").textContent=(forecast.stale||fetchFailed?t("Last available forecast","Останній доступний прогноз"):t("Updated","Оновлено"))+" · "+new Date(forecast.updated_at).toLocaleString(document.documentElement.lang==="uk"?"uk-UA":"en-GB",{dateStyle:"short",timeStyle:"short"});
+ $("weatherIcon").textContent=icon(current.code);
+ $("weatherTemp").textContent=num(current.temperature,1)+"°";
+ $("weatherDescription").textContent=description(current.code);
+ $("weatherHumidity").textContent=num(current.humidity)+"%";
+ $("weatherWind").textContent=num(current.wind,1)+" km/h";
+ $("weatherFeels").textContent=num(current.feels_like,1)+"°";
+ $("weatherRain").textContent=num(days[0].rain_probability)+"%";
+ for(const [id,en,uk] of [["weatherHumidityLabel","Humidity","Вологість"],["weatherWindLabel","Wind","Вітер"],["weatherFeelsLabel","Feels like","Відчувається"],["weatherRainLabel","Rain chance","Імовірність опадів"]])$(id).textContent=t(en,uk);
+ const daysTarget=$("weatherDays");daysTarget.replaceChildren();
+ days.forEach((day,i)=>{
+  const date=new Date(day.date+"T12:00:00Z");
+  const label=i===0?t("Today","Сьогодні"):date.toLocaleDateString(document.documentElement.lang==="uk"?"uk-UA":"en-GB",{weekday:"short",timeZone:"UTC"});
+  const button=element("button","weather-day");button.type="button";button.setAttribute("aria-pressed",String(i===selected));
+  button.setAttribute("aria-label",label+" "+description(day.code)+" "+num(day.high)+"°");
+  button.append(element("span","weather-day-name",label),element("span","weather-day-icon",icon(day.code)),element("span","weather-day-temp",num(day.high)+"° / "+num(day.low)+"°"));
+  button.addEventListener("click",()=>{selected=i;render()});daysTarget.append(button);
+ });
+ const day=days[selected],solar=day.solar_radiation_mj;
+ $("weatherSelectedDay").textContent=selected===0?t("Today","Сьогодні"):new Date(day.date+"T12:00:00Z").toLocaleDateString(document.documentElement.lang==="uk"?"uk-UA":"en-GB",{weekday:"long",day:"numeric",month:"short",timeZone:"UTC"});
+ const levels=days.map(x=>x.solar_radiation_mj).filter(x=>typeof x==="number"&&Number.isFinite(x)&&x>=0);
+ const max=Math.max(0,...levels);const percent=typeof solar==="number"&&max>0?Math.max(0,Math.min(100,solar/max*100)):0;
+ $("weatherSolarBar").style.width=percent+"%";
+ $("weatherSolarBar").parentElement.setAttribute("aria-label",t("Relative incoming solar radiation","Відносна сонячна радіація")+" "+num(percent)+"%");
+ $("weatherSolarNote").textContent=t("Relative radiation within these 8 days; not expected inverter output.","Відносна радіація протягом 8 днів; це не прогноз виробітку інвертора.");
+ const detail=$("weatherDetail");detail.replaceChildren();
+ for(const [name,value] of [
+  [t("Sunshine","Сонячне сяйво"),num(day.sunshine_hours,1)+" h"],
+  [t("Solar radiation","Сонячна радіація"),num(solar,1)+" MJ/m²"],
+  [t("Precipitation","Опади"),num(day.rain_probability)+"%"],
+  [t("UV index","УФ-індекс"),num(day.uv_index,1)],
+  [t("High","Максимум"),num(day.high,1)+"°"],
+  [t("Low","Мінімум"),num(day.low,1)+"°"]
+ ]){const block=element("div");block.append(element("span",null,name),element("strong",null,value));detail.append(block)}
+}
+window.solarWeatherRender=render;
+window.addEventListener("solar-language-change",render);
+async function refresh(){
+ if(document.hidden)return;
+ try{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
+  let response;try{response=await fetch("/api/weather",{cache:"no-store",signal:controller.signal})}finally{clearTimeout(timer)}
+  if(!response.ok)throw Error("weather unavailable");
+  const data=await response.json();if(!Array.isArray(data.days)||data.days.length!==8)throw Error("invalid forecast");
+  forecast=data;fetchFailed=false;
+ }catch(e){fetchFailed=true}render()
+}
+render();refresh();setInterval(refresh,1800000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
+})();

@@ -9,6 +9,7 @@ from urllib.parse import unquote, urlsplit
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_api import snapshot
+from weather_api import forecast
 
 
 from html.parser import HTMLParser
@@ -131,6 +132,15 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/outage-schedule":
             body = json.dumps(outage_schedule(), ensure_ascii=False).encode("utf-8")
             self.send_headers(200, "application/json; charset=utf-8", len(body))
+            self.wfile.write(body)
+            return
+        if path == "/api/weather":
+            try:
+                body = json.dumps(forecast(), ensure_ascii=False).encode("utf-8")
+                self.send_headers(200, "application/json; charset=utf-8", len(body))
+            except Exception:
+                body = b'{"error":"weather_unavailable"}'
+                self.send_headers(503, "application/json; charset=utf-8", len(body))
             self.wfile.write(body)
             return
         if path == "/api/live":

@@ -14,6 +14,7 @@ services:
     volumes:
       - ./portal/app.py:/app/portal/app.py:ro
       - ./portal/live_api.py:/app/portal/live_api.py:ro
+      - ./portal/weather_api.py:/app/portal/weather_api.py:ro
       - ./secrets:/run/secrets:ro
       - ./reports:/app/reports:ro
     read_only: true
