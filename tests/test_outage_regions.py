@@ -12,7 +12,8 @@ import outage_regions as o
 
 class RegionOutageTests(unittest.TestCase):
     def test_all_24_oblasts_and_separate_kyiv_city(self):
-        regions = o.regions()["regions"]
+        with patch.object(o, "_get", side_effect=OSError("offline")):
+            regions = o.regions()["regions"]
         codes = [r["id"] for r in regions]
         self.assertEqual(len(codes), 25)
         self.assertEqual(len(set(codes)), 25)
