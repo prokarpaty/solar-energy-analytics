@@ -180,12 +180,12 @@ curl -sS -o /dev/null -w 'HTTP %{http_code}\n' \
 
 ### 3. Clone and install / Клонування та встановлення
 
-**EN:** Cloning over SSH requires an authorized GitHub SSH key. When the repository becomes public, HTTPS cloning can also be used.
+**EN:** This repository is public. **Use HTTPS to clone it—no GitHub account or SSH key is required.** Run these commands in an Ubuntu/Linux terminal (on Windows, open WSL first). SSH is optional for contributors who have configured their GitHub keys.
 
-**UA:** Для клонування через SSH потрібен авторизований SSH-ключ GitHub. Після відкриття репозиторію можна буде використовувати HTTPS.
+**UA:** Репозиторій публічний. **Клонуйте його через HTTPS — обліковий запис GitHub і SSH-ключ не потрібні.** Запускайте команди в терміналі Ubuntu/Linux (у Windows спочатку відкрийте WSL). SSH необов’язковий і потрібний лише тим, хто налаштував ключі.
 
 ```bash
-git clone git@github.com:prokarpaty/solar-energy-analytics.git
+git clone https://github.com/prokarpaty/solar-energy-analytics.git
 
 cd solar-energy-analytics
 
@@ -385,12 +385,12 @@ fi
 docker image rm solar-energy-analytics:local 2>/dev/null || true
 
 cd "$HOME/solar-clean-test"
-git clone git@github.com:prokarpaty/solar-energy-analytics.git
+git clone https://github.com/prokarpaty/solar-energy-analytics.git
 cd solar-energy-analytics
 bash install.sh
 ```
 
-If GitHub uses an SSH host alias (for example `github-solar`), use the corresponding clone URL rather than the default `github.com`. This deliberately does **not** remove unrelated containers, Docker volumes or the Home Assistant Docker container; inspect those separately before deleting anything. / Якщо GitHub використовує SSH-псевдонім, змініть адресу клонування. Інші контейнери, Docker-томи й Home Assistant цей скрипт не видаляє.
+For public installation, HTTPS cloning works without SSH keys. This deliberately does **not** remove unrelated containers, Docker volumes or the Home Assistant Docker container; inspect those separately before deleting anything. / Для публічного встановлення HTTPS-клонування працює без SSH-ключів. Інші контейнери, Docker-томи й Home Assistant цей скрипт не видаляє.
 
 ## Operations / Керування
 
