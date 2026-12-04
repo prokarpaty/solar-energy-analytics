@@ -143,7 +143,7 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 @media(max-width:550px){.reading-highlights{gap:8px}.reading-highlight{padding:13px}.reading-highlight strong{font-size:21px}.category-intro{padding:15px}.sensor-group{padding:13px}.sensor-group .group-desc{margin-left:0}}
 </style><link rel="stylesheet" href="/assets/templates.css?v=20261204-6">
 <script src="/assets/template-manager.js?v=20261204-5"></script>
-<link rel="stylesheet" href="/assets/weather.css?v=20261204-1"><script defer src="/assets/weather.js?v=20261204-1"></script></head><body>
+<link rel="stylesheet" href="/assets/weather.css?v=20261204-2"><script defer src="/assets/weather.js?v=20261204-2"></script></head><body>
 <header class="unified-header"><div class="wrap unified-header-inner"><a class="unified-brand" href="/"><span class="unified-mark" aria-hidden="true">☀️</span><span>HomeLab Energy</span></a><nav class="topnav unified-nav" aria-label="Main navigation"><a href="/live.html" id="navLive" class="active" aria-current="page">Live energy</a><a href="/" id="navReports">Report library</a><button type="button" class="theme-button" id="themeToggle" aria-label="Toggle light and dark theme">☀ Light</button></nav></div></header>
 <main class="wrap">
 <section class="headline"><div><div style="font-size:11px;color:#60d0cb;font-weight:780;letter-spacing:.17em" id="eyebrow">REAL-TIME OVERVIEW</div><h1 id="title">Your energy, right now.</h1><div class="intro" id="subtitle">Live readings from Home Assistant · auto-refresh every 10 seconds</div></div>
@@ -177,6 +177,29 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 <div class="weather-insight"><div class="weather-head"><div class="weather-insight-title" id="weatherInsightTitle">Solar conditions</div><strong id="weatherSelectedDay"></strong></div>
 <div class="weather-solar-bar" role="img"><div class="weather-solar-fill" id="weatherSolarBar" style="width:0"></div></div>
 <div class="weather-caption" id="weatherSolarNote"></div><div class="weather-detail" id="weatherDetail"></div></div>
+<section class="weather-sun-cycle" id="weatherSunCycle" aria-labelledby="weatherSunTitle">
+<div class="weather-head weather-sun-heading"><div><h3 id="weatherSunTitle">Sunrise &amp; sunset</h3><p class="weather-caption" id="weatherSunSubtitle">Solar day · Lviv local time</p></div><span class="weather-daylight-pill" id="weatherDaylightBadge">☀ —</span></div>
+<div class="weather-sun-art" role="img" id="weatherSunDiagram" aria-label="Sun path from sunrise to sunset">
+<svg class="weather-sun-svg" viewBox="0 0 500 175" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs><linearGradient id="weatherSunSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc8fb" stop-opacity=".23"/><stop offset="1" stop-color="#ffc478" stop-opacity=".04"/></linearGradient></defs>
+<path d="M30 140 Q250 -80 470 140 L470 148 L30 148 Z" fill="url(#weatherSunSky)"/>
+<path d="M30 140 Q250 -80 470 140" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="2" stroke-dasharray="5 6" pathLength="100"/>
+<path id="weatherSunProgress" d="M30 140 Q250 -80 470 140" fill="none" stroke="#edb44c" stroke-linecap="round" stroke-width="4" pathLength="100" stroke-dasharray="0 100"/>
+<path d="M10 141 H490" stroke="currentColor" stroke-opacity=".2" stroke-width="1.5"/>
+<g id="weatherSunMarker" class="weather-sun-marker" transform="translate(30 140)"><circle r="18" fill="#f3bb51" opacity=".2" class="weather-sun-halo"/><circle r="10" fill="#f4b947"/><circle r="5" fill="#ffebac"/></g>
+<text x="30" y="164" text-anchor="start" class="weather-sun-axis" id="weatherSunAxisStart">—</text>
+<text x="250" y="164" text-anchor="middle" class="weather-sun-axis" id="weatherSunAxisNoon">—</text>
+<text x="470" y="164" text-anchor="end" class="weather-sun-axis" id="weatherSunAxisEnd">—</text>
+</svg>
+</div>
+<div class="weather-sun-metrics">
+<div class="weather-sun-metric"><span class="weather-sun-metric-icon" aria-hidden="true">🌅</span><div><span id="weatherSunriseLabel">Sunrise</span><strong id="weatherSunrise">—</strong></div></div>
+<div class="weather-sun-metric"><span class="weather-sun-metric-icon" aria-hidden="true">☀️</span><div><span id="weatherNoonLabel">Midday (approx.)</span><strong id="weatherNoon">—</strong></div></div>
+<div class="weather-sun-metric"><span class="weather-sun-metric-icon" aria-hidden="true">🌇</span><div><span id="weatherSunsetLabel">Sunset</span><strong id="weatherSunset">—</strong></div></div>
+<div class="weather-sun-metric"><span class="weather-sun-metric-icon" aria-hidden="true">🕒</span><div><span id="weatherDaylengthLabel">Daylight</span><strong id="weatherDaylength">—</strong></div></div>
+</div>
+<p class="weather-caption weather-sun-caption" id="weatherSunNote">Astronomical times · Europe/Kyiv</p>
+</section>
 <p class="weather-credit" id="weatherCredit">Weather: Open-Meteo · radiation is not a kWh production prediction</p>
 </section>
 <section id="energyOverview" aria-labelledby="overviewTitle"><h2 id="overviewTitle">Energy Overview</h2><p class="description" id="overviewNote"></p><div id="overviewGroups"></div></section>
