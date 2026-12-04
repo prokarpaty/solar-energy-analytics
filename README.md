@@ -44,19 +44,21 @@ The application reads historical energy statistics and optional measurements fro
 
 ## Requirements / Вимоги
 
-- Linux (tested with Ubuntu 24.04.5 LTS)
+- Linux (tested with Ubuntu 24.04.5 LTS and clean Ubuntu 26.04.1 LTS on WSL2)
 - Docker Engine and Docker Compose v2
 - Python 3.10+ for the wizard; PyYAML and `websocket-client` (the bootstrap can offer to install missing Ubuntu/Debian packages using apt and sudo)
 - Home Assistant reachable from this machine, with a dedicated long-lived access token and historical recorder statistics
 - Optional SMTP account supporting STARTTLS, e.g. Gmail with a Google App Password
+- If enabling the local portal: `htpasswd` from `apache2-utils` (the installer offers to install it on apt-based systems)
 - At least 3 GiB free disk space for installation preflight; report storage requires additional space
 
 **UA — вимоги:**
-- Linux (перевірено на Ubuntu 24.04.5 LTS).
+- Linux (перевірено на Ubuntu 24.04.5 LTS і Ubuntu 26.04.1 LTS у WSL2).
 - Docker Engine і Docker Compose v2.
 - Python 3.10+ для майстра встановлення; PyYAML і `websocket-client` (засіб початкового налаштування може запропонувати встановлення пакетів через `apt` і `sudo`).
 - Доступ до Home Assistant, довготривалий токен доступу та історична статистика Recorder.
 - За потреби — SMTP із підтримкою STARTTLS, наприклад Gmail із паролем застосунку Google.
+- Якщо вмикаєте локальний вебпортал — `htpasswd` із пакета `apache2-utils` (майстер може запропонувати встановлення через apt).
 - Щонайменше 3 ГіБ вільного місця для перевірки перед встановленням; для зберігання звітів знадобиться додатковий простір.
 
 **EN:** Docker itself is not installed automatically. Run the installer as a regular user with Docker access (directly or through sudo), not as root.
@@ -80,8 +82,8 @@ sudo apt install -y \
   ca-certificates \
   python3 \
   python3-yaml \
-  python3-websocket
-
+  python3-websocket \
+  apache2-utils
 ```
 
 ### Install Docker Engine and Compose / Встановлення Docker
@@ -143,9 +145,9 @@ cd solar-energy-analytics
 bash install.sh
 ```
 
-**EN:** Follow the English/Ukrainian wizard. It collects the Home Assistant URL and access token; discovers and maps sensors; configures power station details, equipment, branding, timezone and report language; lets you select daily, weekly, monthly, quarterly and yearly schedules and optional SMTP email delivery. It can test SMTP authentication without sending a message. The wizard validates configuration, then asks separately whether to build the Docker image and whether to start the scheduler. Do not enable a second scheduler if another installation already emails the same reports.
+**EN:** Follow the English/Ukrainian wizard. It validates Home Assistant access, auto-discovers Deye sensors (with manual editing available), configures the site, optional equipment capacities, branding, report language and timezone, schedules, and optional SMTP. You can test SMTP authentication without sending an email. In Step 7, you can enable the local portal and choose a username and hidden password. The wizard writes a **bcrypt-hashed**, private `secrets/web_htpasswd` file—no separate authentication setup command is needed on a clean install. After validation, `install.sh` offers to build the image (default Yes), **automatically starts and checks the portal if enabled**, prints the access URLs, and separately asks whether to start the reporting scheduler (**default No**). Avoid starting a second scheduler when production already sends the same reports.
 
-**UA:** Дотримуйтеся підказок двомовного майстра. Він запитує адресу Home Assistant і токен доступу, знаходить та зіставляє датчики, налаштовує дані електростанції, обладнання, оформлення, часовий пояс і мову звітів. Можна вибрати щоденні, щотижневі, щомісячні, щоквартальні та щорічні звіти, а також автоматичне надсилання через SMTP. Перевірка SMTP-автентифікації можлива без надсилання листа. Майстер перевіряє конфігурацію та окремо запитує дозвіл на побудову Docker-образу й запуск планувальника. Не запускайте другий планувальник, якщо інша інсталяція вже надсилає ті самі звіти.
+**UA:** Двомовний майстер перевіряє Home Assistant, автоматично виявляє датчики Deye (можливе ручне редагування), налаштовує установку, необов’язкові характеристики обладнання, оформлення, мову, часовий пояс, розклади й SMTP. SMTP-автентифікацію можна перевірити без надсилання листа. На кроці 7 можна увімкнути локальний вебпортал, ввести логін і прихований пароль. Майстер створює приватний файл `secrets/web_htpasswd` із **bcrypt-хешем** — вручну налаштовувати авторизацію після чистого встановлення не потрібно. Далі `install.sh` пропонує зібрати образ (типово «Так»), **автоматично запускає й перевіряє портал, якщо його увімкнено**, показує адреси та окремо запитує про запуск планувальника (**типово «Ні»**). Не запускайте другий планувальник, якщо робочий сервер уже надсилає ті самі звіти.
 
 ### Gmail SMTP setup / Налаштування Gmail SMTP
 
@@ -180,9 +182,9 @@ bash install.sh
 
 ### Report delivery times / Час надсилання звітів
 
-**EN:** For each enabled report type, choose an optional local 24-hour send time, e.g. `08:00` (wizard default). The timezone comes from the wizard. Daily reports cover the previous day; weekly reports cover the previous Monday–Sunday; monthly, quarterly and yearly reports cover the previous completed calendar period. Sending starts no earlier than the later of the chosen time and the recorder-statistics delay (10 minutes by default). Collection, rendering, SMTP availability and retries can delay delivery. Changing send time does not change the period being reported.
+**EN:** For each enabled report type, choose an optional local 24-hour send time, e.g. `00:10` (current wizard default). The timezone comes from the wizard. Daily reports cover the previous day; weekly reports cover the previous Monday–Sunday; monthly, quarterly and yearly reports cover the previous completed calendar period. Sending starts no earlier than the later of the chosen time and the recorder-statistics delay (10 minutes by default). Collection, rendering, SMTP availability and retries can delay delivery. Changing send time does not change the period being reported.
 
-**UA:** Для кожного увімкненого типу звіту задайте час надсилання у 24-годинному форматі, наприклад `08:00` (стандартне значення майстра). Використовується обраний часовий пояс. Щоденний звіт охоплює попередній день, щотижневий — попередній тиждень із понеділка до неділі, а щомісячний, щоквартальний і щорічний — відповідний завершений календарний період. Надсилання розпочинається не раніше вибраного часу та затримки накопичення статистики (типово 10 хвилин). Збирання даних, створення звіту, доступність SMTP і повторні спроби можуть відкласти доставлення. Зміна часу надсилання не змінює звітний період.
+**UA:** Для кожного увімкненого типу звіту задайте час надсилання у 24-годинному форматі, наприклад `00:10` (поточне стандартне значення майстра). Використовується обраний часовий пояс. Щоденний звіт охоплює попередній день, щотижневий — попередній тиждень із понеділка до неділі, а щомісячний, щоквартальний і щорічний — відповідний завершений календарний період. Надсилання розпочинається не раніше вибраного часу та затримки накопичення статистики (типово 10 хвилин). Збирання даних, створення звіту, доступність SMTP і повторні спроби можуть відкласти доставлення. Зміна часу надсилання не змінює звітний період.
 
 **EN:** For an existing installation, do not rerun the installer: edit the private `config/schedule.yaml` and add `send_time` for each desired report type.
 
@@ -211,11 +213,137 @@ reports:
 
 **UA:** Звіти зберігаються локально в каталозі `reports/` сервера. Додатковий захищений паролем **вебпортал Nginx** пропонує двомовний архів із пошуком та фільтрами щоденних, щотижневих, щомісячних, квартальних і річних звітів. Інтерактивні HTML-звіти можна переглядати у браузері, а PDF — завантажувати. **Google Drive, OAuth, хмарний акаунт і Google API не потрібні.** Надсилання листів працює незалежно.
 
-**EN:** The portal is optional and listens on `127.0.0.1:8088` by default. Before using it, create credentials with `bash scripts/setup_portal_auth.sh`; then launch the optional Nginx and read-only API services. Access from another machine via SSH tunnel, VPN or HTTPS reverse proxy, rather than exposing unencrypted Basic Auth to the Internet.
+**EN:** The portal is optional and binds to `127.0.0.1:8088` by default. **On a fresh install, enabling it in Step 7 automatically creates credentials and starts the Nginx and API containers after the Docker build**. The installer checks for HTTP `401` (unauthenticated Basic Auth) or `200`, then prints both report-library and live-energy URLs. The separate `scripts/setup_portal_auth.sh` helper is only for manually adding credentials to an existing installation that does not yet have them. Access from another machine via SSH tunnel, VPN or HTTPS reverse proxy; never publish unencrypted Basic Auth directly on the Internet.
 
-**UA:** Портал необов'язковий і типово слухає `127.0.0.1:8088`. Створіть логін і пароль командою `bash scripts/setup_portal_auth.sh`, а потім запустіть окремі сервіси Nginx та API лише для читання. Для доступу з іншого пристрою використовуйте SSH-тунель, VPN або HTTPS-проксі. Не відкривайте незашифрований Basic Auth безпосередньо в Інтернет.
+**UA:** Портал необов’язковий і типово доступний на `127.0.0.1:8088`. **Під час чистого встановлення крок 7 автоматично створює облікові дані, а після збирання образу інсталятор запускає Nginx та API**. Перевіряється відповідь HTTP `401` (авторизація потрібна) або `200`, після чого відображаються URL архіву звітів і живої енергії. `scripts/setup_portal_auth.sh` потрібний лише для ручного додавання авторизації до старої інсталяції без файлу паролів. Для доступу з іншого пристрою використовуйте SSH-тунель, VPN або HTTPS-проксі; не відкривайте незашифрований Basic Auth в Інтернет.
 
 **[Setup guide / Інструкція з налаштування](docs/LOCAL_REPORT_PORTAL.md)**
+
+### Clean installation walkthrough / Покрокове чисте встановлення
+
+This walkthrough matches the current **`install.sh` → 8-step wizard → Docker build → automatic portal startup → optional scheduler** workflow. / Ця інструкція відповідає актуальній послідовності **`install.sh` → 8 кроків майстра → збирання образу → автоматичний запуск порталу → необов’язковий запуск планувальника**.
+
+| Wizard step | English | Українська |
+|---|---|---|
+| 1 | Home Assistant URL and long-lived token; authentication checked immediately | Адреса Home Assistant і довготривалий токен; одразу перевіряється доступ |
+| 2 | Discover Deye sensor mappings, confirm or edit | Автоматично знайти датчики Deye, підтвердити або відредагувати |
+| 3 | Timezone (default `Europe/Kyiv`) and report language | Часовий пояс (`Europe/Kyiv`) та мова звітів |
+| 4 | Installation name, optional power/capacity, branding; **panel count not required** | Назва станції, необов’язкові потужності й ємності, оформлення; **кількість панелей не потрібна** |
+| 5 | Daily, weekly, monthly, quarterly and yearly schedules, each with a local time (default `00:10`) | Щоденні, щотижневі, щомісячні, квартальні й річні розклади (типово `00:10`) |
+| 6 | Optional SMTP, recipient and authentication test **without sending** | Необов’язкові SMTP, одержувач і перевірка входу **без надсилання листа** |
+| 7 | Enable portal, choose username (default `solaradmin`), enter and confirm hidden password | Увімкнути вебпортал, обрати логін (типово `solaradmin`), ввести й підтвердити прихований пароль |
+| 8 | Review and confirm; private files written | Перевірити й підтвердити; приватні файли збережено |
+
+**Home Assistant URL / Адреса Home Assistant:** On a LAN, use the server's real address and port, for example `http://192.168.1.100:8123`. For a bare **private HTTP** address such as `http://192.168.1.100`, the wizard adds `:8123` automatically. An explicit port or public reverse-proxy URL is not modified. Token input is hidden; do not share it in terminal logs or screenshots. / У локальній мережі використовуйте справжню адресу сервера; `:8123` автоматично додається лише до локальної HTTP-адреси без порту.
+
+**Equipment / Обладнання:** The inverter and battery model, panel count and capacity measurements are not required to complete installation. Omitted values can be added later in the private `config/installation.yaml`. / Моделі обладнання, кількість панелей і числові характеристики не обов’язкові; їх можна внести пізніше.
+
+**Portal password / Пароль порталу:** The wizard accepts a nonempty password and asks for confirmation; the password is not echoed or stored in plaintext. Prefer a long, unique password even though the installer does not impose a 12-character minimum. The bcrypt file is `secrets/web_htpasswd` (regular file, mode `600`), and the secrets directory is private. / Майстер приймає непорожній пароль, приховує введення та зберігає лише bcrypt-хеш. Рекомендовано унікальний надійний пароль; мінімуму в 12 символів немає.
+
+After confirming the wizard, accept **Build Docker image? [Y/n]** to build `solar-energy-analytics:local`. If the portal was enabled, `install.sh` starts `report-api` and `report-web` **without a second portal-start question**, checks the local HTTP endpoint, and prints:
+
+```text
+[PASS] Installation completed
+Portal is running / Вебпортал працює
+Reports / Звіти: http://127.0.0.1:8088/
+Live energy / Жива енергія: http://127.0.0.1:8088/live.html
+```
+
+The installer asks **Start scheduler? [y/N]** separately. The default **No** is especially important when validating WSL2 or another test machine against a Home Assistant system that already feeds production reports: starting another scheduler may duplicate emails. / Запуск планувальника — окремий крок, типово **Ні**. На тестовій машині не запускайте його, якщо вже є робочий планувальник.
+
+### Verify a successful installation / Перевірка роботи
+
+From the project directory / У каталозі проєкту:
+
+```bash
+# Portal (independent Docker Compose project)
+docker compose -p solar-portal -f compose.portal.yaml ps
+
+# HTTP 401 is the EXPECTED result before entering portal credentials.
+curl -sS -o /dev/null -w 'HTTP %{http_code}\n' http://127.0.0.1:8088/
+
+# Password file should report "600 regular file".
+stat -c '%a %F %n' secrets/web_htpasswd
+
+# Report scheduler (may intentionally be stopped)
+bash deploy.sh --status
+
+# Installer syntax and automatic portal startup regression tests
+bash -n install.sh
+python3 -m unittest discover -s tests -p 'test_installer_portal_launch.py' -v
+```
+
+**Expected / Очікується:** two running portal services; HTTP `401` before browser login; a regular password file with `600` permissions. The browser should then prompt for credentials and display the report library. A fresh installation has **zero archived reports** until reports are generated; an empty archive is not an error. / Два контейнери порталу працюють, HTTP `401` до входу, файл паролів із правами `600`. Новий архів порожній, доки не створено звіти.
+
+The URL `http://127.0.0.1:8088/` is **local to the machine running Docker** (on WSL2, Windows localhost forwarding may make it accessible in the Windows browser). From another workstation, use SSH forwarding or a properly secured HTTPS endpoint; `127.0.0.1` does not mean a public server address. / Адреса `127.0.0.1` є локальною; з іншого пристрою потрібний тунель або захищений HTTPS-доступ.
+
+### Existing installations and portal controls / Наявні інсталяції та керування порталом
+
+**Do not rerun `bash install.sh` on an installed project:** it intentionally refuses to overwrite `.env`. To manage an existing portal independently of the scheduler / **Не запускайте майстер повторно поверх наявної інсталяції** — він не перезаписує `.env`. Керування вебпорталом:
+
+```bash
+# Start / Запустити
+docker compose -p solar-portal -f compose.portal.yaml up -d report-api report-web
+
+# Status / Стан
+docker compose -p solar-portal -f compose.portal.yaml ps
+
+# Logs / Журнали
+docker compose -p solar-portal -f compose.portal.yaml logs --tail=100
+
+# Stop portal only / Зупинити лише портал
+docker compose -p solar-portal -f compose.portal.yaml down
+
+# Scheduler is separate / Планувальник окремо
+bash deploy.sh --status
+bash deploy.sh --stop
+```
+
+For an **older existing installation without credentials**, first install `apache2-utils` and use `bash scripts/setup_portal_auth.sh` **once**. Do not run that helper after a successful fresh wizard: it refuses to overwrite existing credentials. / Для **старої інсталяції без паролів** виконайте `sudo apt install apache2-utils` та один раз `bash scripts/setup_portal_auth.sh`. Після чистого встановлення цей крок не потрібний.
+
+### Troubleshooting / Усунення несправностей
+
+| Symptom / Ознака | Cause and action / Причина та дія |
+|---|---|
+| `HTTP 000` and empty `docker compose … ps` | Portal was never started, or no local listener. Run the portal `up -d report-api report-web` command and check logs. / Портал не запущено; запустіть контейнери та перегляньте журнали. |
+| `HTTP 401` before login | **Normal** Basic Authentication challenge. Sign in with Step 7 credentials. / **Норма** до введення логіна й пароля. |
+| nginx `HTTP 500`, error `pread() ... users ... Is a directory` | Invalid old auth mount: `secrets/web_htpasswd` is a directory. Stop the portal and inspect it; remove it with `rmdir secrets/web_htpasswd` **only if empty**, then run the existing-install auth helper. Current Compose prevents automatic directory creation. / Некоректно змонтований файл авторизації; видаліть лише порожній каталог і створіть файл паролів. |
+| Home Assistant `URLError` | Check LAN connectivity and port `8123`, e.g. `curl -I http://192.168.1.100:8123/`. It is generally a network/URL problem, not proof of a bad token. / Перевірте IP, порт і доступність. |
+| `APP_UID required` or `APP_GID required` | Missing `.env`: the wizard has not completed. Finish the installation before invoking Compose. / Відсутній `.env` — завершіть майстер. |
+| `secrets/web_htpasswd` missing | If this is a fresh install, check whether Step 7 was enabled and completed. For existing installations only, use `setup_portal_auth.sh`. / Перевірте крок 7 або скористайтеся допоміжним скриптом на старій інсталяції. |
+| Zero reports in the archive | Expected before any report has been generated. The portal itself does not create report history. / Порожній архів нормальний до генерації звітів. |
+| `apt` locked by `unattended-upgrades` | Let the package-manager job finish and retry. Do not delete dpkg lock files or kill the updater. / Дочекайтеся завершення оновлення, не видаляйте lock-файли. |
+| Duplicate emails on a test machine | Stop its reporting scheduler with `bash deploy.sh --stop`; keep the web portal running separately. / Зупиніть тестовий планувальник, не вимикаючи портал. |
+
+### Safe WSL2 clean-test reset / Безпечне очищення тестової WSL2 інсталяції
+
+Only for a **disposable test checkout** at `~/solar-clean-test/solar-energy-analytics`. This permanently deletes that checkout's private configuration, secrets, locally generated reports and state; it does not remove Docker itself, SSH keys or a remote Home Assistant server. Do **not** use it against production. / **Лише для тестової копії:** команди незворотно видаляють її конфігурацію, секрети, звіти та стан, але не Docker, SSH-ключі або віддалений Home Assistant. **Не застосовуйте на робочому сервері.**
+
+```bash
+set -euo pipefail
+APP="$HOME/solar-clean-test/solar-energy-analytics"
+
+for project in solar-portal solar-energy-analytics; do
+  mapfile -t ids < <(docker ps -aq --filter "label=com.docker.compose.project=$project")
+  if ((${#ids[@]})); then docker rm -f "${ids[@]}"; fi
+done
+
+cd "$HOME"
+if [[ -d "$APP/.git" && -f "$APP/install.sh" ]]; then
+  rm -rf -- "$APP"
+else
+  echo "Unexpected path, refusing to delete: $APP" >&2
+  exit 1
+fi
+docker image rm solar-energy-analytics:local 2>/dev/null || true
+
+cd "$HOME/solar-clean-test"
+git clone git@github.com:prokarpaty/solar-energy-analytics.git
+cd solar-energy-analytics
+bash install.sh
+```
+
+If GitHub uses an SSH host alias (for example `github-solar`), use the corresponding clone URL rather than the default `github.com`. This deliberately does **not** remove unrelated containers, Docker volumes or the Home Assistant Docker container; inspect those separately before deleting anything. / Якщо GitHub використовує SSH-псевдонім, змініть адресу клонування. Інші контейнери, Docker-томи й Home Assistant цей скрипт не видаляє.
 
 ## Operations / Керування
 
