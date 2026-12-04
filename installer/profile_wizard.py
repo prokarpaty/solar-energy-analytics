@@ -18,16 +18,17 @@ def configure_profile(template, lang="en", ask=input, show=print):
         suffix = f" [{default}]" if default is not None else ""
         return ask(f"{label}{suffix}: ").strip() or default
 
-    def number(en, ua, integer=False):
+    def number(en, ua, integer=False, default=None):
         while True:
-            value = field(en, ua)
+            value = field(en, ua, default)
 
             if value is None:
                 return None
 
             try:
-                result = int(value) if integer else float(
-                    value.replace(",", ".")
+                text = str(value)
+                result = int(text) if integer else float(
+                    text.replace(",", ".")
                 )
 
                 if not math.isfinite(result) or result <= 0:
@@ -100,41 +101,31 @@ def configure_profile(template, lang="en", ask=input, show=print):
     equipment = profile["equipment"]
 
     equipment["inverter"]["manufacturer"] = field(
-        "Inverter manufacturer", "Виробник інвертора", "Deye"
+        "Inverter manufacturer", "Виробник інвертора",
+        equipment["inverter"].get("manufacturer") or "Deye"
     )
-
-    equipment["inverter"]["model"] = field(
-        "Inverter model", "Модель інвертора"
-    )
-
     equipment["inverter"]["rated_power_kw"] = number(
-        "Rated inverter power (kW)",
-        "Номінальна потужність інвертора (кВт)"
+        "Inverter rated power in kW (optional)",
+        "Потужність інвертора в кВт (необов'язково)"
     )
-
     equipment["solar"]["installed_capacity_kwp"] = number(
-        "Installed solar capacity (kWp)",
-        "Встановлена потужність панелей (кВт·пік)"
+        "Solar panel system capacity in kWp (optional)",
+        "Потужність сонячних панелей у кВт·пік (необов'язково)"
     )
-
-    equipment["solar"]["panel_count"] = number(
-        "Number of solar panels",
-        "Кількість сонячних панелей",
-        integer=True
-    )
-
-    equipment["battery"]["manufacturer"] = field(
-        "Battery manufacturer", "Виробник АКБ"
-    )
-
-    equipment["battery"]["model"] = field(
-        "Battery model", "Модель АКБ"
-    )
-
     equipment["battery"]["nominal_capacity_kwh"] = number(
-        "Nominal battery capacity (kWh)",
-        "Номінальна ємність АКБ (кВт·год)"
+        "Battery capacity in kWh (optional)",
+        "Ємність акумуляторів у кВт·год (необов'язково)"
     )
+    equipment["battery"]["manufacturer"] = field(
+        "Battery manufacturer", "Виробник акумуляторів",
+        equipment["battery"].get("manufacturer") or "Deye"
+    )
+
+    # Technical metadata is optional and can be supplied later by editing
+    # config/installation.yaml. A panel count is not needed for reporting.
+    equipment["solar"]["panel_count"] = None
+    equipment["inverter"]["model"] = None
+    equipment["battery"]["model"] = None
 
     show("\n" + tr(
         "=== Report branding ===",
