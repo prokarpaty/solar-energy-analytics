@@ -284,3 +284,11 @@
 :root[data-template=compact] .appearance-bar{max-width:1800px}
 :root[data-template=nordic] .appearance-bar{max-width:1150px}
 @media(max-width:550px){.appearance-bar{padding-inline:15px}}
+
+/* Shared header alignment: keep controls within the centered content shell. */
+header:has(.header-inner){height:auto;min-height:84px}
+.header-inner{min-height:84px;height:auto;flex-wrap:wrap;padding-block:12px;gap:12px}
+.header-inner .solar-account,.topnav .solar-account{flex:0 0 auto;white-space:nowrap}
+header .topnav{flex-wrap:wrap;align-items:center}
+:root:has(.header-inner) :is(.shell,.appearance-bar){box-sizing:border-box;width:100%;margin-inline:auto}
+@media(max-width:700px){.header-inner{gap:8px;min-height:75px}.header-inner .live-link{margin-left:0}.header-inner .brand{flex:1 1 100%}:root:has(.header-inner) .appearance-bar{padding-inline:17px}.solar-account-panel{max-width:min(260px,85vw)}}
