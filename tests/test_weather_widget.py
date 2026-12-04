@@ -59,7 +59,8 @@ class WeatherWidgetTests(unittest.TestCase):
     def test_widget_placement_and_assets(self):
         page = (SITE / "live.html").read_text(encoding="utf-8")
         self.assertLess(page.index('id="flowTitle"'),page.index('id="weatherPanel"'))
-        self.assertLess(page.index('id="weatherPanel"'),page.index('id="batteryTitle"'))
+        self.assertLess(page.index('id="batteryTitle"'),page.index('id="weatherPanel"'))
+        self.assertLess(page.index('id="weatherPanel"'),page.index('id="energyOverview"'))
         self.assertIn("/assets/weather.js", page)
         self.assertIn("/assets/weather.css", page)
         self.assertIn('id="deyeSolarLink"', page)
