@@ -234,11 +234,11 @@ def portal_access_instructions(lang: str) -> str:
 
 def create_portal_credentials(path: Path, username: str, password: str) -> None:
     """Store a bcrypt hash via htpasswd; password passes through stdin, not argv."""
+    if path.exists() or path.is_symlink():
+        raise FileExistsError("Portal credentials file already exists")
     tool = shutil.which("htpasswd")
     if not tool:
         raise RuntimeError("Install apache2-utils before enabling portal authentication")
-    if path.exists() or path.is_symlink():
-        raise FileExistsError("Portal credentials file already exists")
     try:
         result = subprocess.run(
             [tool, "-B", "-i", "-c", str(path), username],
