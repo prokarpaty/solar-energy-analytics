@@ -61,6 +61,23 @@ class RegionOutageTests(unittest.TestCase):
             {"start": "12:00", "end": "14:00", "state": "on"}]}}
         self.assertEqual(o._intervals(slots, date(2026, 12, 4)), [(540, 630)])
 
+    def test_ics_outages_respect_kyiv_local_day(self):
+        calendar = (
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"
+            "BEGIN:VEVENT\r\nDTSTART:20261204T090000\r\n"
+            "DTEND:20261204T103000\r\nEND:VEVENT\r\n"
+            "BEGIN:VEVENT\r\nDTSTART:20261204T120000\r\n"
+            "DTEND:20261204T140000\r\nSTATUS:CANCELLED\r\n"
+            "END:VEVENT\r\nEND:VCALENDAR\r\n"
+        )
+        self.assertEqual(o._ics_intervals(calendar, date(2026, 12, 4)),
+                         [(540, 630)])
+
+    def test_ics_missing_events_means_no_confirmed_schedule(self):
+        self.assertEqual(o._ics_intervals(
+            "BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR",
+            date(2026, 12, 4)), [])
+
     def test_no_unconfirmed_green_timeline(self):
         with patch.object(o, "operators", return_value={"operators": [
             {"id": "testprovider", "name": "Test", "queues": ["1.1"]}]}):
