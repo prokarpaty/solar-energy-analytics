@@ -192,9 +192,17 @@ def create_exclusive(path: Path, content: str | bytes, mode: int = 0o600) -> Non
 def friendly_ha_url(value: str) -> str:
     """Supply Home Assistant's default port for bare local HTTP hostnames."""
     parsed = urlparse(value)
-    if parsed.scheme == "http" and parsed.hostname and parsed.port is None and not parsed.path.strip("/") and not parsed.query and not parsed.fragment:
-        # Port 80 is rarely a working HA installation. Explicit ports are unchanged.
-        return value.rstrip("/") + ":8123"
+    if (parsed.scheme == "http" and parsed.hostname and parsed.port is None
+            and not parsed.path.strip("/") and not parsed.query and not parsed.fragment):
+        # Only add the HA port to local hosts; public reverse proxies may use port 80.
+        import ipaddress
+        hostname = parsed.hostname
+        try:
+            local = ipaddress.ip_address(hostname).is_private
+        except ValueError:
+            local = hostname in ("localhost", "homeassistant", "homeassistant.local")
+        if local:
+            return value.rstrip("/") + ":8123"
     return value
 
 def portal_access_instructions(lang: str) -> str:
