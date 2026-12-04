@@ -13,7 +13,7 @@ function localClock(){
  const f=Object.fromEntries(parts.map(x=>[x.type,x.value]));
  return {date:f.year+"-"+f.month+"-"+f.day,minutes:Number(f.hour)*60+Number(f.minute)};
 }
-function solarMinute(value){if(typeof value!=="string"||!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(value))return null;const hour=Number(value.slice(11,13)),minute=Number(value.slice(14,16));return hour<24&&minute<60?hour*60+minute:null}
+function solarMinute(value){if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return null;const hour=Number(value.slice(11,13)),minute=Number(value.slice(14,16));return hour<24&&minute<60?hour*60+minute:null}
 function clockString(minutes){if(!Number.isFinite(minutes))return "—";const m=Math.round(minutes);return String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0")}
 function durationString(seconds){if(typeof seconds!=="number"||!Number.isFinite(seconds))return "—";const mins=Math.round(seconds/60),h=Math.floor(mins/60),m=mins%60;return h+" "+t("h","год")+" "+String(m).padStart(2,"0")+" "+t(" min"," хв")}
 function renderSun(){
