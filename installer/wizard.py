@@ -12,6 +12,8 @@ import json
 import os
 import re
 import sys
+import shutil
+import subprocess
 import urllib.request
 from pathlib import Path
 from urllib.parse import urlparse
@@ -197,7 +199,7 @@ def portal_access_instructions(lang: str) -> str:
             f"Адреса порталу (після запуску): {url}\n"
             f"Жива енергія: {live}\n"
             "Портал ще НЕ запущено. Після побудови Docker-образу виконайте:\n"
-            "  bash scripts/setup_portal_auth.sh\n"
+            "  # Portal credentials are already saved by the wizard\n"
             "  docker compose -f compose.portal.yaml -p solar-portal up -d report-api report-web\n"
             "Потім відкрийте адресу у браузері цього комп'ютера.\n"
             "За замовчуванням доступ лише з localhost; не відкривайте HTTP Basic Auth у публічну мережу.\n"
@@ -207,11 +209,36 @@ def portal_access_instructions(lang: str) -> str:
         f"Portal URL (after starting): {url}\n"
         f"Live energy: {live}\n"
         "The portal is NOT running yet. After building the Docker image, run:\n"
-        "  bash scripts/setup_portal_auth.sh\n"
+        "  # Пароль порталу вже збережено майстром\n"
         "  docker compose -f compose.portal.yaml -p solar-portal up -d report-api report-web\n"
         "Then open the URL in a browser on this computer.\n"
         "The default binding is localhost only; do not expose Basic Auth over public HTTP.\n"
     )
+
+
+def create_portal_credentials(path: Path, username: str, password: str) -> None:
+    """Store a bcrypt hash via htpasswd; password passes through stdin, not argv."""
+    tool = shutil.which("htpasswd")
+    if not tool:
+        raise RuntimeError("Install apache2-utils before enabling portal authentication")
+    if path.exists() or path.is_symlink():
+        raise FileExistsError("Portal credentials file already exists")
+    try:
+        result = subprocess.run(
+            [tool, "-B", "-i", "-c", str(path), username],
+            input=password + "\n", text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            timeout=30, check=False
+        )
+        if result.returncode != 0:
+            raise RuntimeError("Failed to create portal credentials")
+        os.chmod(path, 0o600)
+        if not path.is_file():
+            raise RuntimeError("Portal credentials are not a regular file")
+    except BaseException:
+        if path.is_file() or path.is_symlink():
+            path.unlink(missing_ok=True)
+        raise
 
 def main() -> int:
     try:
@@ -360,7 +387,35 @@ def _main() -> int:
             if lang == 'uk' else
             'Enable local report web portal? y/N: '
         ))
+        portal_user = ""
+        portal_password = ""
         if portal_enabled:
+            if not shutil.which("htpasswd"):
+                ui.message(
+                    "Установіть утиліту: sudo apt install apache2-utils"
+                    if lang == "uk" else
+                    "Install the auth utility: sudo apt install apache2-utils"
+                )
+                return 2
+            portal_user = prompt(
+                "Ім'я користувача порталу [solaradmin]: "
+                if lang == "uk" else "Portal username [solaradmin]: ",
+                "solaradmin"
+            )
+            if not re.fullmatch(r"[A-Za-z0-9_-]{3,40}", portal_user):
+                raise ValueError("Invalid portal username")
+            portal_password = hidden_input(
+                "Пароль порталу (приховано, мін. 12 символів): "
+                if lang == "uk" else "Portal password (hidden, min. 12 characters): "
+            )
+            if not 12 <= len(portal_password) <= 1024:
+                raise ValueError("Portal password must be 12–1024 characters")
+            confirmation = hidden_input(
+                "Підтвердьте пароль порталу (приховано): "
+                if lang == "uk" else "Confirm portal password (hidden): "
+            )
+            if portal_password != confirmation:
+                raise ValueError("Portal passwords do not match")
             ui.message(portal_access_instructions(lang))
         # Local files are always generated for enabled report periods,
         # regardless of whether SMTP or the optional web portal is enabled.
@@ -435,6 +490,10 @@ def _main() -> int:
                                    (profile_path,profile_yaml,0o600)):
                 create_exclusive(p,value,mode)
                 written.append(p)
+            if portal_enabled:
+                auth_file = secret_dir / 'web_htpasswd'
+                create_portal_credentials(auth_file, portal_user, portal_password)
+                written.append(auth_file)
         except BaseException:
             for p in written:p.unlink(missing_ok=True)
             raise
