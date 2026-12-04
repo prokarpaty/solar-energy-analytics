@@ -416,7 +416,6 @@ def _main() -> int:
             )
             if portal_password != confirmation:
                 raise ValueError("Portal passwords do not match")
-            ui.message(portal_access_instructions(lang))
         # Local files are always generated for enabled report periods,
         # regardless of whether SMTP or the optional web portal is enabled.
 
