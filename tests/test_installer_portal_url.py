@@ -15,7 +15,7 @@ class InstallerPortalURLTests(unittest.TestCase):
         self.assertIn("http://127.0.0.1:8088/", message)
         self.assertIn("http://127.0.0.1:8088/live.html", message)
         self.assertIn("Портал ще НЕ запущено", message)
-        self.assertIn("bash scripts/setup_portal_auth.sh", message)
+        self.assertIn("Пароль порталу вже збережено майстром", message)
 
     def test_english_local_portal_instructions(self):
         message = wizard.portal_access_instructions("en")
