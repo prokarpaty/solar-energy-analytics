@@ -101,6 +101,17 @@ class WeatherWidgetTests(unittest.TestCase):
                       "sunrise and sunset", "encodeURIComponent(coordinates[0])", "timeZone:zone"):
             self.assertIn(token, js)
 
+    def test_detected_location_has_place_name_lookup(self):
+        js = (SITE / "assets/weather.js").read_text(encoding="utf-8")
+        html = (SITE / "live.html").read_text(encoding="utf-8")
+        for token in ("api.bigdatacloud.net/data/reverse-geocode-client", "localityLanguage",
+                      "data.city", "data.locality", "data.countryName",
+                      "resolvePlaceName(coordinates", "placeNames[language]"):
+            self.assertIn(token, js)
+        self.assertIn("weather.js?v=20261204-4", html)
+        self.assertIn("coordinates[0].toFixed(2)", js)
+        self.assertNotIn("localStorage.setItem", js)
+
     def test_weather_isolated_from_live_energy(self):
         app = (PORTAL / "app.py").read_text(encoding="utf-8")
         self.assertIn('path == "/api/weather"', app)
