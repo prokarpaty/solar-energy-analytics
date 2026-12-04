@@ -125,6 +125,9 @@ jobs:
             -e REPORT_TIMEZONE=Europe/Kyiv \
             -e REPORT_LANGUAGE=en \
             -e SMTP_ENABLED=false \
+            -v "$PWD/install.sh:/app/install.sh:ro" \
+            -v "$PWD/compose.release.yaml:/app/compose.release.yaml:ro" \
+            -v "$PWD/compose.portal.yaml:/app/compose.portal.yaml:ro" \
             -v "$PWD/scripts:/app/scripts:ro" \
             -v "$PWD/tests:/app/tests:ro" \
             -v "$PWD/installer:/app/installer:ro" \
