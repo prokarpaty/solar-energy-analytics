@@ -86,6 +86,34 @@ class RegionOutageTests(unittest.TestCase):
         self.assertEqual(data["groups"], {})
         self.assertTrue(data["stale"])
 
+    def test_real_regional_schema(self):
+        payloads = {
+            "/oblasts": {"oblasts": [{"iso": "UA-18", "slug": "zhytomyr-oblast"}]},
+            "/oblasts/zhytomyr-oblast": {
+                "operators": [{"id": "zhytomyroblenergo", "name_uk": "Житомиробленерго", "name_en": "Zhytomyroblenergo", "groups": 12}],
+                "groups": [{"operator_id": "zhytomyroblenergo", "group": "1.1"},
+                           {"operator_id": "zhytomyroblenergo", "group": "1.2"}]}}
+        with patch.object(o, "_get", side_effect=lambda path: payloads[path]):
+            op = o.operators("UA-18")["operators"][0]
+        self.assertEqual(op["queues"], ["1.1", "1.2"])
+        self.assertEqual(op["name_uk"], "Житомиробленерго")
+
+    def test_real_nested_schedule_schema(self):
+        from datetime import datetime
+        today = datetime.now(o.ZoneInfo("Europe/Kyiv")).date()
+        tomorrow = today + o.timedelta(days=1)
+        raw = {"group": {"plan_status": "applies",
+                         "today": [{"start": f"{today}T11:00:00+02:00", "end": f"{today}T13:00:00+02:00", "kind": "off"}],
+                         "tomorrow": [{"start": f"{tomorrow}T12:00:00+02:00", "end": f"{tomorrow}T16:00:00+02:00", "kind": "off"}]},
+               "operator": {"stale": False, "updated_at": "example"}}
+        with patch.object(o, "operators", return_value={"operators": [{"id": "zhytomyroblenergo", "queues": ["1.1"]}]}):
+            with patch.object(o, "_get", return_value=raw):
+                data = o.group_schedule("UA-18", "zhytomyroblenergo", "1.1")
+        self.assertTrue(data["groups"]["1.1"])
+        self.assertTrue(data["tomorrow"]["groups"]["1.1"])
+        self.assertFalse(data["stale"])
+        self.assertEqual(data["published"], "example")
+
     def test_adapter_is_mounted_in_portal_container(self):
         compose = (ROOT / "compose.portal.yaml").read_text(encoding="utf-8")
         self.assertIn("./portal/outage_regions.py:/app/portal/outage_regions.py:ro", compose)
