@@ -25,8 +25,8 @@
 :root[data-template=compact] .sensor .reading{font-size:22px}
 @media(min-width:1200px){:root[data-template=compact] .sensor-grid{grid-template-columns:repeat(5,minmax(0,1fr))}:root[data-template=compact] .cards{grid-template-columns:repeat(3,minmax(0,1fr))}:root[data-template=professional] .sensor-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* Report library originally light-only; scope dark overrides to its shell. */
-:root[data-theme=dark]:has(.header-inner){color-scheme:dark;--ink:#eaf3ff;--muted:#b0c4d7;--subtle:#a0b5c9;--line:#35485d;--canvas:#101c2b;--white:#17283b;--accent:#77c9ef;--blue-bg:#203c53}
-:root[data-theme=dark]:has(.header-inner) :is(header,footer,.stat,.sidebar,.searchbar,.report-card,.empty){background:#17283b;color:var(--ink)}
+:root[data-theme=dark]:has(main.shell){color-scheme:dark;--ink:#eaf3ff;--muted:#b0c4d7;--subtle:#a0b5c9;--line:#35485d;--canvas:#101c2b;--white:#17283b;--accent:#77c9ef;--blue-bg:#203c53}
+:root[data-theme=dark]:has(main.shell) :is(header,footer,.stat,.sidebar,.searchbar,.report-card,.empty){background:#17283b;color:var(--ink)}
 :root[data-theme=dark] :is(.nav-item,.nav-name small,.nav-count,.card-files,.section-kicker,.empty strong){color:#b7cce0}
 :root[data-theme=dark] :is(.nav-item.active,.nav-item:hover,.nav-symbol,.nav-item.active .nav-symbol,.nav-count,.nav-item.active .nav-count,.section-total,.stat-icon,.card-label,.action:not(.primary),.field input,.field select){background:#263d53;color:#eaf3ff;border-color:#40566b}
 :root[data-theme=dark] .hero h1 em{color:#77c9ef}
@@ -278,7 +278,7 @@
 
 /* Appearance controls share the page content's outer width and gutters. */
 .appearance-bar{box-sizing:border-box;width:100%;max-width:1320px;padding-inline:26px}
-:root:has(.header-inner) .appearance-bar{max-width:1390px;padding-inline:32px}
+:root:has(main.shell) .appearance-bar{max-width:1390px;padding-inline:32px}
 :root[data-template=professional] .appearance-bar{max-width:1600px}
 :root[data-template=minimal] .appearance-bar{max-width:1100px}
 :root[data-template=compact] .appearance-bar{max-width:1800px}
@@ -286,12 +286,12 @@
 @media(max-width:550px){.appearance-bar{padding-inline:15px}}
 
 /* Shared header alignment: keep controls within the centered content shell. */
-header:has(.header-inner){height:auto;min-height:84px}
+header:has(main.shell){height:auto;min-height:84px}
 .header-inner{min-height:84px;height:auto;flex-wrap:wrap;padding-block:12px;gap:12px}
 .header-inner .solar-account,.topnav .solar-account{flex:0 0 auto;white-space:nowrap}
 header .topnav{flex-wrap:wrap;align-items:center}
-:root:has(.header-inner) :is(.shell,.appearance-bar){box-sizing:border-box;width:100%;margin-inline:auto}
-@media(max-width:700px){.header-inner{gap:8px;min-height:75px}.header-inner .live-link{margin-left:0}.header-inner .brand{flex:1 1 100%}:root:has(.header-inner) .appearance-bar{padding-inline:17px}.solar-account-panel{max-width:min(260px,85vw)}}
+:root:has(main.shell) :is(.shell,.appearance-bar){box-sizing:border-box;width:100%;margin-inline:auto}
+@media(max-width:700px){.header-inner{gap:8px;min-height:75px}.header-inner .live-link{margin-left:0}.header-inner .brand{flex:1 1 100%}:root:has(main.shell) .appearance-bar{padding-inline:17px}.solar-account-panel{max-width:min(260px,85vw)}}
 
 /* Identical navigation geometry on archive and live pages. */
 :root .unified-header{height:auto;min-height:84px;background:#fff;color:#172b3b;border-bottom:1px solid #dbe5ee}
