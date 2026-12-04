@@ -52,7 +52,7 @@ class PortalCredentialsTests(unittest.TestCase):
                 self.assertIn("-i", argv)
                 path.write_text("solaradmin:$2b$12$placeholder")
                 return subprocess.CompletedProcess(argv, 0)
-            with patch.object(wizard.shutil, "which", return_value="/usr/bin/htpasswd"), \\
+            with patch.object(wizard.shutil, "which", return_value="/usr/bin/htpasswd"), \
                  patch.object(wizard.subprocess, "run", side_effect=fake_run):
                 wizard.create_portal_credentials(path, "solaradmin", PASSWORD)
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
@@ -63,7 +63,7 @@ class PortalCredentialsTests(unittest.TestCase):
             def failed_run(argv, **kwargs):
                 path.write_text("incomplete")
                 return subprocess.CompletedProcess(argv, 1)
-            with patch.object(wizard.shutil, "which", return_value="/usr/bin/htpasswd"), \\
+            with patch.object(wizard.shutil, "which", return_value="/usr/bin/htpasswd"), \
                  patch.object(wizard.subprocess, "run", side_effect=failed_run):
                 with self.assertRaisesRegex(RuntimeError, "Failed to create"):
                     wizard.create_portal_credentials(path, "solaradmin", PASSWORD)
