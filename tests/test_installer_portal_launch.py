@@ -35,6 +35,11 @@ class InstallerPortalLaunchTests(unittest.TestCase):
             (project / "deploy.sh").write_text(
                 '#!/bin/bash\necho "deploy:$*" >> "$TEST_CALL_LOG"\n'
             )
+            # The test harness may itself run as root inside Docker; emulate
+            # a regular installation owner without changing the host identity.
+            fakeid = tools / "id"
+            fakeid.write_text('#!/bin/bash\nif [[ "$1" == -u ]]; then echo 1000; else /usr/bin/id "$@"; fi\n')
+            fakeid.chmod(0o755)
             docker = tools / "docker"
             docker.write_text(
                 '#!/bin/bash\necho "docker:$*" >> "$TEST_CALL_LOG"\n'
