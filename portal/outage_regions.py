@@ -302,7 +302,7 @@ def group_schedule(region, operator, group):
         result["groups"] = {group: [list(pair) for pair in intervals]}
         result["published"] = operator_data.get("updated_at") or raw.get("updated_at") or raw.get("published_at")
         tomorrow = current + timedelta(days=1)
-        if isinstance(group_data.get("tomorrow"), list):
+        if group_data.get("plan_status") == "applies" and isinstance(group_data.get("tomorrow"), list) and (not group_data["tomorrow"] or _intervals({"today": group_data["tomorrow"]}, tomorrow)):
             result["tomorrow"] = {"date": tomorrow.isoformat(), "groups": {group: [list(pair) for pair in _intervals({"today": group_data["tomorrow"]}, tomorrow)]}}
         result["next_at"] = group_data.get("next_at")
         result["next_state"] = group_data.get("next_state")
