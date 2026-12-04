@@ -78,11 +78,35 @@ class WeatherWidgetTests(unittest.TestCase):
         self.assertIn("@media(prefers-reduced-motion:reduce)", css)
         self.assertNotIn("innerHTML", js)
 
+    def test_location_validation_and_precision(self):
+        self.assertEqual(weather.normalized_coordinates(), weather.COORDS)
+        self.assertEqual(weather.normalized_coordinates("49.8397", "24.0297"), (49.84, 24.03))
+        for lat, lon in (("nan", "24"), ("91", "24"), ("49", "181"), ("49", None), ("", "24")):
+            with self.subTest(lat=lat, lon=lon), self.assertRaises(ValueError):
+                weather.normalized_coordinates(lat, lon)
+
+    def test_forecast_uses_upstream_timezone(self):
+        data = payload()
+        data["timezone"] = "Europe/Paris"
+        result = weather._forecast(data, (48.86, 2.35))
+        self.assertEqual(result["timezone"], "Europe/Paris")
+        self.assertEqual(result["location"], "Detected location")
+
+    def test_location_control_and_backend_upgrade_notice(self):
+        html = (SITE / "live.html").read_text(encoding="utf-8")
+        js = (SITE / "assets/weather.js").read_text(encoding="utf-8")
+        for token in ('id="weatherDetectLocation"', 'id="weatherLocationStatus"'):
+            self.assertIn(token, html)
+        for token in ("navigator.geolocation.getCurrentPosition", "window.isSecureContext", "detectLocation();",
+                      "sunrise and sunset", "encodeURIComponent(coordinates[0])", "timeZone:zone"):
+            self.assertIn(token, js)
+
     def test_weather_isolated_from_live_energy(self):
         app = (PORTAL / "app.py").read_text(encoding="utf-8")
         self.assertIn('path == "/api/weather"', app)
         self.assertIn('path == "/api/live"', app)
         self.assertIn("from weather_api import forecast", app)
+        self.assertIn("parse_qs(urlsplit(self.path).query", app)
         compose = (ROOT / "compose.portal.yaml").read_text(encoding="utf-8")
         self.assertIn("./portal/weather_api.py:/app/portal/weather_api.py:ro", compose)
 
