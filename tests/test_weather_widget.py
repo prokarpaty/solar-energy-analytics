@@ -26,6 +26,9 @@ def payload():
             "sunshine_duration": [3600]*8,
             "shortwave_radiation_sum": [3.1]*8,
             "uv_index_max": [1.2]*8,
+            "sunrise": [f"2026-12-{i:02d}T08:10" for i in range(4,12)],
+            "sunset": [f"2026-12-{i:02d}T16:20" for i in range(4,12)],
+            "daylight_duration": [29400]*8,
         },
     }
 
@@ -36,6 +39,9 @@ class WeatherWidgetTests(unittest.TestCase):
         self.assertEqual(result["days"][0]["sunshine_hours"], 1.0)
         self.assertEqual(result["days"][0]["solar_radiation_mj"], 3.1)
         self.assertEqual(result["timezone"], "Europe/Kyiv")
+        self.assertEqual(result["days"][0]["sunrise"], "2026-12-04T08:10")
+        self.assertEqual(result["days"][0]["sunset"], "2026-12-04T16:20")
+        self.assertEqual(result["days"][0]["daylight_seconds"], 29400)
 
     def test_incomplete_forecast_rejected(self):
         obj = payload()
@@ -47,6 +53,30 @@ class WeatherWidgetTests(unittest.TestCase):
         obj = payload()
         obj["current"]["temperature_2m"] = float("nan")
         self.assertIsNone(weather._forecast(obj)["current"]["temperature"])
+
+    def test_sun_times_are_validated(self):
+        obj = payload()
+        obj["daily"]["sunrise"][0] = "invalid"
+        with self.assertRaises(ValueError):
+            weather._forecast(obj)
+        obj = payload()
+        obj["daily"]["daylight_duration"][0] = -1
+        with self.assertRaises(ValueError):
+            weather._forecast(obj)
+
+    def test_animated_sun_path_is_accessible_and_bilingual(self):
+        html = (SITE / "live.html").read_text(encoding="utf-8")
+        js = (SITE / "assets/weather.js").read_text(encoding="utf-8")
+        css = (SITE / "assets/weather.css").read_text(encoding="utf-8")
+        for label in ("weatherSunCycle", "weatherSunMarker", "weatherSunrise", "weatherSunset",
+                      "weatherDaylength", "weatherSunProgress"):
+            self.assertIn('id="' + label + '"', html)
+        for token in ("function renderSun()", "Europe/Kyiv", "Схід сонця", "Захід сонця",
+                      "solarMinute(day.sunrise)", "solarMinute(day.sunset)", "selected", "setInterval"):
+            self.assertIn(token, js)
+        self.assertIn("@keyframes weather-sun-glow", css)
+        self.assertIn("@media(prefers-reduced-motion:reduce)", css)
+        self.assertNotIn("innerHTML", js)
 
     def test_weather_isolated_from_live_energy(self):
         app = (PORTAL / "app.py").read_text(encoding="utf-8")

@@ -30,3 +30,25 @@
 @media(max-width:1240px){.weather-days{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:550px){.weather-current{grid-template-columns:1fr}.weather-facts{grid-template-columns:repeat(2,1fr)}.weather-days{grid-template-columns:repeat(4,minmax(0,1fr))}.weather-day{padding:12px 4px}.weather-detail{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){.weather-solar-fill{transition:none}}
+
+/* Animated sun cycle: inherits the current site's appearance and colors. */
+.weather-sun-cycle{margin-top:14px;padding:18px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:14px;overflow:hidden;background:color-mix(in srgb,var(--weather-accent) 5%,transparent)}
+.weather-sun-heading h3{font-size:16px;margin:0 0 4px}
+.weather-sun-heading .weather-caption{margin:0}
+.weather-daylight-pill{font-size:12px;font-weight:750;background:color-mix(in srgb,#f3ba56 18%,transparent);border:1px solid color-mix(in srgb,#eab04b 30%,transparent);padding:8px 12px;border-radius:999px;white-space:nowrap}
+.weather-sun-art{max-width:900px;margin:10px auto 3px;min-height:0}
+.weather-sun-svg{display:block;width:100%;height:auto;max-height:235px;overflow:visible}
+.weather-sun-axis{fill:currentColor;opacity:.72;font-size:12px;font-weight:650}
+.weather-sun-marker{transition:transform 1.25s cubic-bezier(.2,.6,.25,1);will-change:transform}
+.weather-sun-halo{animation:weather-sun-glow 3.5s ease-in-out infinite;transform-origin:center}
+#weatherSunProgress{transition:stroke-dasharray 1.25s ease-out}
+.weather-sun-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.weather-sun-metric{display:flex;gap:10px;align-items:center;min-width:0;border:1px solid color-mix(in srgb,currentColor 12%,transparent);background:color-mix(in srgb,var(--weather-accent) 5%,transparent);padding:11px;border-radius:11px}
+.weather-sun-metric-icon{font-size:24px;flex:none}
+.weather-sun-metric span:not(.weather-sun-metric-icon){display:block;font-size:11px;opacity:.7;margin-bottom:5px}
+.weather-sun-metric strong{font-size:18px;font-variant-numeric:tabular-nums}
+.weather-sun-caption{margin:12px 0 0}
+@keyframes weather-sun-glow{0%,100%{opacity:.35;transform:scale(.95)}50%{opacity:.72;transform:scale(1.35)}}
+@media(max-width:800px){.weather-sun-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){.weather-sun-cycle{padding:12px}.weather-sun-metric{padding:10px;gap:6px}.weather-sun-metric strong{font-size:16px}.weather-sun-heading h3{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.weather-sun-halo{animation:none}.weather-sun-marker,#weatherSunProgress{transition:none}}
