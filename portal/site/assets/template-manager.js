@@ -19,6 +19,13 @@ root.dataset.theme=read(themeKey)==="dark"?"dark":"light";
 const preferredLanguage=window.solarLanguagePreference();if(preferredLanguage)root.lang=preferredLanguage;
 for(const k of [key,themeKey,languageKey]){const v=read(k);if(v!==null)save(k,v)}
 document.addEventListener("DOMContentLoaded",()=>{
+ const schedulerNav=document.getElementById("navScheduler");
+ if(schedulerNav){
+  const syncScheduler=()=>{schedulerNav.textContent=root.lang==="uk"?"Планувальник":"Scheduler"};
+  syncScheduler();
+  new MutationObserver(syncScheduler).observe(root,{attributes:true,attributeFilter:["lang"]});
+ }
+
  const account=document.createElement("div");account.className="solar-account";
  const accountButton=document.createElement("button");accountButton.type="button";accountButton.setAttribute("aria-expanded","false");
  const accountPanel=document.createElement("div");accountPanel.className="solar-account-panel";accountPanel.hidden=true;

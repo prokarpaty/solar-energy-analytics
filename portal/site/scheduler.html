@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HomeLab Energy · Report Scheduler</title>
+<link rel="icon" type="image/svg+xml" href="/assets/energy-icon.svg">
+<link rel="stylesheet" href="/assets/scheduler.css?v=1">
+<link rel="stylesheet" href="/assets/templates.css?v=20261205">
+<script src="/assets/template-manager.js?v=20261205"></script>
+<script defer src="/assets/scheduler.js?v=1"></script>
+</head>
+<body>
+<header class="unified-header">
+<div class="shell unified-header-inner">
+<a class="unified-brand" href="/"><span class="unified-mark">☀️</span><span>HomeLab Energy</span></a>
+<nav class="topnav unified-nav" aria-label="Main navigation">
+<a id="navLive" href="/live.html" data-i18n="live">Live energy</a>
+<a id="navReports" href="/" data-i18n="library">Report library</a>
+<a id="navScheduler" href="/scheduler.html" class="active" aria-current="page" data-i18n="scheduler">Scheduler</a>
+</nav></div></header>
+<main class="shell">
+<section class="hero">
+<div class="eyebrow" data-i18n="automation">REPORT AUTOMATION</div>
+<h1 data-i18n="title">Report Scheduler</h1>
+<p data-i18n="description">Manage automatic report generation without restarting services.</p>
+<p id="status" role="status" aria-live="polite">Loading…</p>
+</section>
+<section class="overview">
+<article class="stat"><div data-i18n="enabledSchedules">Enabled reports</div><strong class="stat-value" id="enabledCount">—</strong></article>
+<article class="stat"><div data-i18n="interval">Check interval</div><strong class="stat-value" id="intervalValue">—</strong></article>
+<article class="stat"><div data-i18n="timezone">Timezone</div><strong class="stat-value" id="timezoneValue">—</strong></article>
+<article class="stat"><div data-i18n="storage">Storage</div><strong class="stat-value">SQLite</strong></article>
+</section>
+<form id="schedulerForm">
+<fieldset id="settings" disabled>
+<section class="panel">
+<h2 data-i18n="schedules">Report schedules</h2>
+<div class="table-scroll"><table>
+<thead><tr><th data-i18n="report">Report</th><th data-i18n="enabled">Enabled</th><th data-i18n="time">Time</th><th data-i18n="next">Next scheduled run</th></tr></thead>
+<tbody id="reportRows"></tbody>
+</table></div>
+</section>
+<section class="panel">
+<h2 data-i18n="advanced">Advanced settings</h2>
+<div class="settings-grid">
+<label><span data-i18n="language">Report language</span><select id="language"><option value="uk">Українська</option><option value="en">English</option></select></label>
+<label><span data-i18n="interval">Check interval (seconds)</span><input id="check_interval_seconds" type="number" min="10" max="300" required></label>
+<label><span data-i18n="delay">Statistics delay (minutes)</span><input id="statistics_delay_minutes" type="number" min="0" max="120" required></label>
+<label><span data-i18n="retry">Retry interval (minutes)</span><input id="retry_interval_minutes" type="number" min="1" max="120" required></label>
+<label><span data-i18n="attempts">Maximum attempts</span><input id="max_attempts" type="number" min="1" max="10" required></label>
+<label><span data-i18n="catchUpDays">Catch-up period (days)</span><input id="catch_up_days" type="number" min="0" max="90" required></label>
+<label class="check-label"><input id="catch_up" type="checkbox"><span data-i18n="catchUp">Recover missed reports</span></label>
+</div>
+</section>
+<div class="actions"><button id="reload" type="button" data-i18n="reload">Reload</button><button type="submit" class="primary" data-i18n="save">Save settings</button></div>
+</fieldset></form>
+<section class="panel"><h2 data-i18n="audit">Configuration history</h2><div id="auditRows"></div></section>
+</main>
+</body></html>

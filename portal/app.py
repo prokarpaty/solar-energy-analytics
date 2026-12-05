@@ -9,6 +9,8 @@ from urllib.parse import unquote, urlsplit, parse_qs
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_api import snapshot
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from scheduler_store import public_config, save_config, history as scheduler_history, ConflictError
 from weather_api import forecast
 from outage_regions import regions as outage_regions, operators as outage_operators, group_schedule as regional_group_schedule
 
@@ -128,8 +130,49 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options","SAMEORIGIN")
         self.end_headers()
 
+    def scheduler_json(self, status, result):
+        body = json.dumps(result, ensure_ascii=False).encode("utf-8")
+        self.send_headers(status, "application/json; charset=utf-8", len(body))
+        self.wfile.write(body)
+
+    def do_PUT(self):
+        if urlsplit(self.path).path != "/api/scheduler":
+            self.send_error(404)
+            return
+        origin = self.headers.get("Origin")
+        host = self.headers.get("Host", "")
+        scheme = self.headers.get("X-Forwarded-Proto", "http")
+        if (self.headers.get("X-Scheduler-Request") != "1"
+                or self.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none")
+                or (origin is not None and origin not in (f"http://{host}", f"https://{host}"))):
+            self.scheduler_json(403, {"error": "forbidden"})
+            return
+        if self.headers.get_content_type() != "application/json":
+            self.scheduler_json(415, {"error": "invalid_content_type"})
+            return
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 16384:
+                raise ValueError("Invalid request size")
+            payload = json.loads(self.rfile.read(size))
+            save_config(payload)
+            self.scheduler_json(200, public_config())
+        except ConflictError:
+            self.scheduler_json(409, {"error": "configuration_changed"})
+        except (ValueError, KeyError, TypeError):
+            self.scheduler_json(400, {"error": "invalid_configuration"})
+        except Exception:
+            self.scheduler_json(503, {"error": "scheduler_unavailable"})
+
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path in ("/api/scheduler", "/api/scheduler/audit"):
+            try:
+                result = public_config() if path == "/api/scheduler" else {"audit": scheduler_history()}
+                self.scheduler_json(200, result)
+            except Exception:
+                self.scheduler_json(503, {"error": "scheduler_unavailable"})
+            return
         if path == "/api/outage-regions":
             body = json.dumps(outage_regions(), ensure_ascii=False).encode("utf-8")
             self.send_headers(200, "application/json; charset=utf-8", len(body))
