@@ -23,7 +23,7 @@ LIMITS = {
 }
 DB_PATH = Path(os.environ.get("SCHEDULER_SETTINGS_DB", "/app/state/scheduler-settings.sqlite"))
 YAML_PATH = Path(os.environ.get("SCHEDULER_FALLBACK_YAML", "/app/config/schedule.yaml"))
-TIME = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]\\Z")
+TIME = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]\Z")
 
 
 class ConflictError(Exception):
@@ -31,9 +31,9 @@ class ConflictError(Exception):
 
 
 def validate(data):
-    if not isinstance(data, dict) or set(data) != {"language", "scheduler", "reports", "revision"}:
+    if not isinstance(data, dict) or set(data) != {"language", "timezone", "scheduler", "reports", "revision"}:
         raise ValueError("Invalid scheduler configuration")
-    if data["language"] not in ("en", "uk") or not isinstance(data["revision"], int) or isinstance(data["revision"], bool):
+    if not isinstance(data["timezone"], str) or not data["timezone"] or data["language"] not in ("en", "uk") or not isinstance(data["revision"], int) or isinstance(data["revision"], bool):
         raise ValueError("Invalid language or revision")
     settings = data["scheduler"]
     if not isinstance(settings, dict) or set(settings) != set(LIMITS) | {"catch_up"}:
@@ -60,6 +60,7 @@ def from_yaml():
     reports = source["reports"]
     return {
         "language": os.environ.get("REPORT_LANGUAGE", "en") if os.environ.get("REPORT_LANGUAGE", "en") in ("en", "uk") else "en",
+        "timezone": source["timezone"],
         "scheduler": {**{key: settings[key] for key in LIMITS}, "catch_up": settings["catch_up"]},
         "reports": {key: {
             "enabled": bool(reports[key]["enabled"]),
@@ -143,7 +144,7 @@ def history():
 
 
 def next_runs(config):
-    tz = ZoneInfo("Europe/Kyiv")
+    tz = ZoneInfo(config["timezone"])
     current = datetime.now(tz)
     midnight = current.replace(hour=0, minute=0, second=0, microsecond=0)
     result = {}
@@ -174,4 +175,4 @@ def next_runs(config):
 
 def public_config():
     config = load_config(initialize_database=True)
-    return dict(config, timezone="Europe/Kyiv", next_execution=next_runs(config))
+    return dict(config, next_execution=next_runs(config))
