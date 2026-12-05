@@ -16,6 +16,7 @@ from pathlib import Path
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from schedule_times import delivery_ready_at
+from scheduler_store import load_config as load_web_configuration
 from secure_files import PrivateRotatingFileHandler, private_append, private_database
 
 from ha_client import get_period, CONFIG as SENSORS, TZ as REPORT_TZ, numeric, valid_rows
@@ -39,7 +40,12 @@ CONFIG = yaml.safe_load(
 TZ = ZoneInfo(CONFIG["timezone"])
 if TZ.key != REPORT_TZ.key:
     raise ValueError("Schedule timezone must match REPORT_TIMEZONE")
+# The legacy YAML remains the safe initial default.
+_stored = load_web_configuration()
+CONFIG["reports"] = _stored["reports"]
+CONFIG["scheduler"] = _stored["scheduler"]
 SETTINGS = CONFIG["scheduler"]
+os.environ["REPORT_LANGUAGE"] = _stored["language"]
 
 CHECK_INTERVAL = SETTINGS["check_interval_seconds"]
 DELAY = SETTINGS["statistics_delay_minutes"]
@@ -66,6 +72,38 @@ logging.basicConfig(
 )
 
 log = logging.getLogger("solar-scheduler")
+
+
+def reload_configuration(conn):
+    global CONFIG, SETTINGS, CHECK_INTERVAL, DELAY, RETRY, MAX_ATTEMPTS, CATCH_UP_DAYS
+    new = load_web_configuration()
+    if new["timezone"] != TZ.key:
+        raise ValueError("Web scheduler timezone differs from installation timezone")
+    if new["reports"] == CONFIG["reports"] and new["scheduler"] == CONFIG["scheduler"] and new["language"] == os.environ.get("REPORT_LANGUAGE"):
+        return
+    with conn:
+        for job in conn.execute("""
+            SELECT report_id, report_type, scheduled_at FROM jobs
+            WHERE status='pending' AND attempts=0
+        """).fetchall():
+            entry = new["reports"][job["report_type"]]
+            ready_at = delivery_ready_at(
+                datetime.fromisoformat(job["scheduled_at"]),
+                entry, new["scheduler"]["statistics_delay_minutes"])
+            conn.execute("""
+                UPDATE jobs SET next_attempt=?, updated_at=?
+                WHERE report_id=? AND status='pending' AND attempts=0
+            """, (ready_at, now().isoformat(), job["report_id"]))
+    CONFIG["reports"] = new["reports"]
+    CONFIG["scheduler"] = new["scheduler"]
+    SETTINGS = CONFIG["scheduler"]
+    CHECK_INTERVAL = SETTINGS["check_interval_seconds"]
+    DELAY = SETTINGS["statistics_delay_minutes"]
+    RETRY = SETTINGS["retry_interval_minutes"]
+    MAX_ATTEMPTS = SETTINGS["max_attempts"]
+    CATCH_UP_DAYS = SETTINGS["catch_up_days"]
+    os.environ["REPORT_LANGUAGE"] = new["language"]
+    log.info("Web scheduler configuration reloaded")
 
 
 def now():
@@ -748,6 +786,7 @@ def main():
 
             try:
 
+                reload_configuration(conn)
                 enqueue_jobs(conn)
 
                 job = next((row for row in conn.execute("""
