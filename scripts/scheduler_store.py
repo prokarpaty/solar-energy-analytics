@@ -6,7 +6,6 @@ import json
 import os
 import re
 import sqlite3
-import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -44,6 +43,8 @@ def validate(data):
             raise ValueError("Invalid setting: " + key)
     if type(settings["catch_up"]) is not bool:
         raise ValueError("Invalid catch_up")
+    if data["timezone"] != from_yaml()["timezone"]:
+        raise ValueError("Timezone must match the installed HA configuration")
     reports = data["reports"]
     if not isinstance(reports, dict) or set(reports) != set(TYPES):
         raise ValueError("Invalid report list")
@@ -72,6 +73,14 @@ def from_yaml():
 
 def connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if DB_PATH.is_symlink():
+        raise ValueError("Scheduler database path must not be a symlink")
+    if not DB_PATH.exists():
+        try:
+            fd = os.open(DB_PATH, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            os.close(fd)
+        except FileExistsError:
+            pass
     conn = sqlite3.connect(DB_PATH, timeout=5)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA busy_timeout=5000")
