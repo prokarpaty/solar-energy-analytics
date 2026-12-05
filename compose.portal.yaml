@@ -13,6 +13,9 @@ services:
       REPORT_LANGUAGE: "${REPORT_LANGUAGE:-en}"
     volumes:
       - ./portal/app.py:/app/portal/app.py:ro
+      - ./scripts/scheduler_store.py:/app/scripts/scheduler_store.py:ro
+      - ./config/schedule.yaml:/app/config/schedule.yaml:ro
+      - ./state:/app/state:rw
       - ./portal/outage_regions.py:/app/portal/outage_regions.py:ro
       - ./portal/live_api.py:/app/portal/live_api.py:ro
       - ./portal/weather_api.py:/app/portal/weather_api.py:ro
