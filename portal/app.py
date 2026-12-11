@@ -12,6 +12,7 @@ from live_api import snapshot
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from scheduler_store import public_config, save_config, history as scheduler_history, ConflictError
 from weather_api import forecast
+import google_users
 from outage_regions import regions as outage_regions, operators as outage_operators, group_schedule as regional_group_schedule
 from ha_outage import schedule as home_assistant_outage_schedule
 
@@ -136,7 +137,47 @@ class Handler(BaseHTTPRequestHandler):
         self.send_headers(status, "application/json; charset=utf-8", len(body))
         self.wfile.write(body)
 
+    def do_DELETE(self):
+        if urlsplit(self.path).path != "/api/admin/users" or not google_users.enabled():
+            self.send_error(404)
+            return
+        actor = google_users.authorize(self.headers.get("Cookie", ""))
+        if not actor or actor["role"] != "admin":
+            self.scheduler_json(403, {"error": "admin_only"})
+            return
+        if not google_users.same_origin(self):
+            self.scheduler_json(403, {"error": "csrf"})
+            return
+        try:
+            email = parse_qs(urlsplit(self.path).query).get("email", [""])[0]
+            google_users.delete_user(actor, email)
+            self.scheduler_json(200, {"ok": True})
+        except ValueError:
+            self.scheduler_json(400, {"error": "invalid_user"})
+        except Exception:
+            self.scheduler_json(503, {"error": "users_unavailable"})
+
     def do_PUT(self):
+        if urlsplit(self.path).path == "/api/admin/users":
+            if not google_users.enabled():
+                self.send_error(404)
+                return
+            actor = google_users.authorize(self.headers.get("Cookie", ""))
+            if not actor or actor["role"] != "admin":
+                self.scheduler_json(403, {"error": "admin_only"})
+                return
+            if not google_users.same_origin(self):
+                self.scheduler_json(403, {"error": "csrf"})
+                return
+            try:
+                payload = google_users.read_json(self)
+                google_users.save_user(actor, payload.get("email"), payload.get("role"), payload.get("enabled"))
+                self.scheduler_json(200, {"ok": True})
+            except (ValueError, KeyError, TypeError):
+                self.scheduler_json(400, {"error": "invalid_user"})
+            except Exception:
+                self.scheduler_json(503, {"error": "users_unavailable"})
+            return
         if urlsplit(self.path).path != "/api/scheduler":
             self.send_error(404)
             return
@@ -167,6 +208,36 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/internal/google-authz":
+            if not google_users.enabled():
+                self.send_error(404)
+                return
+            email = google_users.verified_email(self.headers.get("Cookie", ""))
+            if not email:
+                self.send_headers(401, "text/plain", 0)
+            elif not google_users.account(email):
+                self.send_headers(403, "text/plain", 0)
+            else:
+                self.send_headers(204, "text/plain", 0)
+            return
+        if path in ("/api/admin/me", "/api/admin/users"):
+            if not google_users.enabled():
+                self.send_error(404)
+                return
+            actor = google_users.authorize(self.headers.get("Cookie", ""))
+            if not actor:
+                self.scheduler_json(401, {"error": "unauthorized"})
+                return
+            if path == "/api/admin/me":
+                self.scheduler_json(200, actor)
+                return
+            try:
+                self.scheduler_json(200, google_users.list_users(actor))
+            except PermissionError:
+                self.scheduler_json(403, {"error": "admin_only"})
+            except Exception:
+                self.scheduler_json(503, {"error": "users_unavailable"})
+            return
         if path in ("/api/scheduler", "/api/scheduler/audit"):
             try:
                 result = public_config() if path == "/api/scheduler" else {"audit": scheduler_history()}
@@ -284,6 +355,7 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
 if __name__ == "__main__":
+    google_users.initialize()
     host = os.getenv("REPORT_API_BIND","0.0.0.0")
     port = int(os.getenv("REPORT_API_PORT","8080"))
     ThreadingHTTPServer((host,port),Handler).serve_forever()
