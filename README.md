@@ -262,62 +262,62 @@ reports:
 
 Data-source caveats / Застереження щодо джерел: [SvitloPulse API](https://svitlopulse.andrewboyko.name/en/api/) · [Lvivoblenergo](https://poweron.loe.lviv.ua/).
 
-### Optional two-stage login: Cloudflare Access → Google / Двоетапний вхід: Cloudflare Access → Google
+### Optional Cloudflare Access → Google → managed users / Cloudflare → Google → керування користувачами
 
-**EN:** For the public HTTPS hostname `solar.homelabx.org`, you can keep **Cloudflare Access as the first authentication gate**, then require a **separate Google account login at the website**. This is **optional**: default installations continue to use Nginx Basic Auth and need no Google configuration. Google login uses OAuth2 Proxy in a private Docker service, with Nginx checking the Google session before serving the site, reports, or APIs. It replaces the *website's Basic Auth*, not the upstream Cloudflare Access policy.
+**EN:** The normal portal keeps Nginx Basic Auth. An **optional** second deployment mode lets the first visitor pass **Cloudflare Access**, sign in with a **Google account**, then checks that account against the website's **administrator-managed user database**. The administrator uses **Users** at `https://solar.homelabx.org/users.html` to add people, enable/disable access and assign **Viewer** or **Administrator** roles. Only administrators may manage accounts. Removing or disabling a user takes effect on their next web request; the database is checked each time. The first administrator is created *once* from `GOOGLE_ADMIN_EMAIL`. The application will not silently reset administrator roles during restarts.
 
-**UA:** Для публічного HTTPS-сайту `solar.homelabx.org` можна залишити **Cloudflare Access як перший етап**, а після нього вимагати **окремого входу через Google на сайті**. Режим необов'язковий: типове встановлення надалі використовує Nginx Basic Auth. Авторизацію Google забезпечує приватний контейнер OAuth2 Proxy. Він замінює **пароль сайту**, але не Cloudflare Access.
+**UA:** Звичайний портал і надалі працює з Nginx Basic Auth. Додатковий режим входу: **Cloudflare Access → Google → перевірка дозволу в базі користувачів сайту**. Адміністратор відкриває **Користувачі / Users** за адресою `https://solar.homelabx.org/users.html`, додає адреси Google, призначає ролі **Viewer / Administrator**, вимикає або видаляє доступ. Лише адміністратор може керувати користувачами. Перший адміністратор задається `GOOGLE_ADMIN_EMAIL` при першому запуску, а не при кожному рестарті.
 
-**First configure Google OAuth (requires your Google Cloud account):** In [Google Cloud Console → Google Auth Platform](https://console.cloud.google.com/auth/clients), configure an OAuth consent screen and an **OAuth Client ID → Web application** with this exact authorized redirect URI:
+**IMPORTANT / ВАЖЛИВО:** Cloudflare Access and website users are **two independent allowlists**. Existing Cloudflare Access policy currently restricts the site to its owner; newly added website users will **also need admission through Cloudflare Access**. The website admin screen does **not** modify Cloudflare policies. Cloudflare must always be first for public requests. The optional website login also protects direct LAN requests, but direct LAN access would bypass the Cloudflare-first requirement. Before enabling, restrict the origin so only the Cloudflare Tunnel can reach it (for a local tunnel on the same host, use loopback binding), and keep `/oauth2/*` behind the same Access app.
+
+**Google OAuth setup:** In [Google Cloud Auth Platform](https://console.cloud.google.com/auth/clients), create an OAuth client of type **Web application**. Add **exactly** this authorized redirect:
 
 ```text
 https://solar.homelabx.org/oauth2/callback
 ```
 
-Add permitted accounts as test users if Google's consent screen is in testing mode. Save your Google **Client ID** and **Client Secret**; never commit the secret or send it in chat.
-
-**Підготуйте OAuth Google:** Створіть OAuth-клієнт типу **Web application** і додайте вказаний URI. Якщо екран згоди Google у тестовому режимі, додайте потрібних тестових користувачів.
-
-On the host, from the project directory, prepare private secrets (replace the placeholder email with an **authorized** Google account, not every Gmail user):
+Configure the consent screen; while Google OAuth is in testing, list each permitted Google account as a test user. Keep the Client Secret private. From the server's repository directory, provision the files with secure permissions:
 
 ```bash
 cd /opt/solar-energy-analytics
 umask 077
-mkdir -p secrets
+mkdir -p secrets state
 head -c 32 /dev/urandom > secrets/google_oauth_cookie_secret
-printf '%s\n' 'your-authorized-account@gmail.com' > secrets/google_allowed_emails
 read -r -s -p 'Google OAuth Client Secret: ' GOOGLE_SECRET; echo
 printf '%s' "$GOOGLE_SECRET" > secrets/google_oauth_client_secret
 unset GOOGLE_SECRET
-chmod 600 secrets/google_oauth_cookie_secret secrets/google_oauth_client_secret secrets/google_allowed_emails
+chmod 600 secrets/google_oauth_cookie_secret secrets/google_oauth_client_secret
 ```
 
-The secret files must be readable by the configured `APP_UID:APP_GID` used for the Docker service. Store the **Client ID** (not the client secret) in the local, untracked `.env`:
+The secret files must be readable by the Docker user configured as `APP_UID:APP_GID`. Store the non-secret Google OAuth **Client ID** and initial admin **email** in your local untracked `.env` file:
 
 ```text
-GOOGLE_OAUTH_CLIENT_ID=1234567890-your-client.apps.googleusercontent.com
+GOOGLE_OAUTH_CLIENT_ID=example-id.apps.googleusercontent.com
+GOOGLE_ADMIN_EMAIL=the-owner-approved-google-account@example.com
 ```
 
-**Enable only after verifying Cloudflare Access continues to protect** `solar.homelabx.org` (including `/oauth2/*`). The optional Compose overlay has no published port for Google OAuth. **Do not activate this overlay if the site is reachable via a public direct-origin path bypassing Cloudflare Access**. For strict Cloudflare-first protection, route the tunnel to localhost and restrict other origin access; the existing LAN binding may bypass Cloudflare for local clients.
+**Important:** `GOOGLE_ADMIN_EMAIL` must be a valid Google account able to complete OAuth authentication. Protect and back up `state/google_users.sqlite3` after activation because it contains the authorized users, roles and audit records. Do not put OAuth secrets in Git or chat. The application database is the final allowlist: the Google OAuth component authenticates Google accounts, but **does not authorize them to view the website**.
+
+**Activation (optional, after securing Cloudflare and the origin):**
 
 ```bash
 cd /opt/solar-energy-analytics
 sudo docker compose -p solar-portal -f compose.portal.yaml -f compose.google-auth.yaml config --quiet
-sudo docker compose -p solar-portal -f compose.portal.yaml -f compose.google-auth.yaml up -d google-auth report-web
+sudo docker compose -p solar-portal -f compose.portal.yaml -f compose.google-auth.yaml up -d --no-deps google-auth report-api report-web
 sudo docker compose -p solar-portal -f compose.portal.yaml -f compose.google-auth.yaml ps
 ```
 
-Then visit `https://solar.homelabx.org/` in a private browser session. **Expected:** Cloudflare Access → Google sign-in → Reports/Live Energy. Unauthorized Google accounts must be rejected. API URLs without the Google session return **HTTP 401**. Cloudflare Access and Google sessions have separate lifetimes; Google logout does not necessarily end the Cloudflare session. **Do not remove your existing Cloudflare Access policy.** The allowlist enforces which Google emails can sign in, but it does not require the Google email to equal the Cloudflare Access email.
+In a **private browser window**, visit `https://solar.homelabx.org/users.html`. Expected flow: Cloudflare Access → Google sign-in → initial administrator's User Management page. Add a viewer's Google account, ensure that user is also permitted through Cloudflare Access, and verify that a Google user not on the website list is denied (HTTP 403). The admin API is `/api/admin/users`; it requires Google authentication, an administrator role and same-origin write protection. Do not share Google OAuth cookie values.
 
-**Rollback / Повернення до попереднього способу входу:** Existing Basic Auth secrets are preserved. To restore the original website login, recreate the web service using **only** the base Compose file, then stop the optional Google helper:
+**Rollback / Відновлення:** Existing Nginx Basic Auth credentials remain stored. Use only the base Compose file to restore them:
 
 ```bash
 cd /opt/solar-energy-analytics
-sudo docker compose -p solar-portal -f compose.portal.yaml up -d --no-deps --force-recreate report-web
+sudo docker compose -p solar-portal -f compose.portal.yaml up -d --no-deps --force-recreate report-api report-web
 sudo docker compose -p solar-portal -f compose.portal.yaml -f compose.google-auth.yaml stop google-auth
 ```
 
-The reporting scheduler is not restarted or changed by these commands. / Ці команди не змінюють і не перезапускають планувальник звітів.
+The report scheduler is not restarted. / Планувальник звітів не змінюється.
 
 ## Local report archive and Nginx web portal / Локальні звіти та вебпортал Nginx
 
