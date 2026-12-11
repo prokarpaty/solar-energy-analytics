@@ -5,6 +5,7 @@ the Docker-only auth endpoint before applying a local administrator-controlled
 allowlist. No browser-provided identity header is trusted.
 """
 import json
+from contextlib import contextmanager
 import os
 import re
 import sqlite3
@@ -29,11 +30,16 @@ def normalized_email(value):
     return value
 
 
+@contextmanager
 def _connect():
     db = sqlite3.connect(str(_DB), timeout=3)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA busy_timeout=3000")
-    return db
+    try:
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA busy_timeout=3000")
+        with db:
+            yield db
+    finally:
+        db.close()
 
 
 def initialize():
