@@ -1,0 +1,55 @@
+"""Security invariants for opt-in Cloudflare Access → Google OAuth portal."""
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class GooglePortalLoginTests(unittest.TestCase):
+    def test_default_portal_keeps_basic_auth(self):
+        base = (ROOT / "compose.portal.yaml").read_text()
+        nginx = (ROOT / "portal/nginx.conf").read_text()
+        self.assertNotIn("google-auth:", base)
+        self.assertIn("auth_basic_user_file", nginx)
+        self.assertIn("auth_basic ", nginx)
+
+    def test_google_overlay_has_no_public_oauth_port(self):
+        compose = (ROOT / "compose.google-auth.yaml").read_text()
+        self.assertIn("  google-auth:", compose)
+        section = compose.split("  google-auth:", 1)[1].split("  report-web:", 1)[0]
+        self.assertNotIn("    ports:", section)
+        self.assertIn("read_only: true", section)
+        self.assertIn("cap_drop: [ALL]", section)
+        self.assertIn("no-new-privileges:true", section)
+        self.assertIn("authenticated-emails-file", section)
+        self.assertIn("client-secret-file", section)
+        self.assertIn("cookie-secret-file", section)
+        self.assertIn("cookie-secure=true", section)
+        self.assertIn("https://solar.homelabx.org/oauth2/callback", section)
+        self.assertIn("google_oauth_client_secret", section)
+        self.assertIn("google_oauth_cookie_secret", section)
+        self.assertIn("google_allowed_emails", section)
+        self.assertNotIn("--email-domain=*", section)
+        self.assertNotIn("--skip-auth-route", section)
+
+    def test_all_website_paths_are_google_protected(self):
+        nginx = (ROOT / "portal/nginx.google.conf").read_text()
+        self.assertIn("location /oauth2/ {", nginx)
+        self.assertIn("location = /oauth2/auth {", nginx)
+        self.assertIn("internal;", nginx)
+        for path in ("location / {", "location /api/ {", "location /report/ {"):
+            section = nginx.split(path, 1)[1].split("\n    }", 1)[0]
+            self.assertIn("auth_request /oauth2/auth;", section)
+        self.assertIn("error_page 401 = @google_signin;", nginx)
+        self.assertIn("error_page 401 =401;", nginx)
+        self.assertNotIn("auth_basic ", nginx)
+        self.assertIn("proxy_pass http://google-auth:4180;", nginx)
+
+    def test_no_google_secrets_in_application_env_example(self):
+        example = (ROOT / ".env.example").read_text()
+        self.assertNotIn("GOOGLE_OAUTH_CLIENT_SECRET=", example)
+        self.assertNotIn("GOOGLE_OAUTH_COOKIE_SECRET=", example)
+
+
+if __name__ == "__main__":
+    unittest.main()
