@@ -1,0 +1,53 @@
+# OPTIONAL: Layer 2 Google OAuth after the existing Cloudflare Access gate.
+# Enable ONLY after configuring Google's OAuth client and allowlisted users.
+# Usage: docker compose -p solar-portal -f compose.portal.yaml -f compose.google-auth.yaml up -d --no-deps google-auth report-web
+# Do not expose google-auth on a host port. Normal compose.portal.yaml remains unchanged.
+services:
+  google-auth:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+    user: "${APP_UID:?APP_UID required}:${APP_GID:?APP_GID required}"
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 128m
+    networks: [reports-internal]
+    environment:
+      OAUTH2_PROXY_CLIENT_ID: "${GOOGLE_OAUTH_CLIENT_ID:?Set GOOGLE_OAUTH_CLIENT_ID before enabling Google login}"
+    command:
+      - --provider=google
+      - --http-address=0.0.0.0:4180
+      - --upstream=static://202
+      - --redirect-url=https://solar.homelabx.org/oauth2/callback
+      - --reverse-proxy=true
+      - --client-secret-file=/run/google-auth/client_secret
+      - --cookie-secret-file=/run/google-auth/cookie_secret
+      - --email-domain=*
+      - --cookie-name=__Host-solar_oauth
+      - --cookie-secure=true
+      - --cookie-httponly=true
+      - --cookie-samesite=lax
+      - --cookie-expire=8h
+      - --cookie-refresh=1h
+      - --skip-provider-button=true
+      - --set-xauthrequest=true
+      - --skip-auth-preflight=false
+    volumes:
+      - ./secrets/google_oauth_client_secret:/run/google-auth/client_secret:ro
+      - ./secrets/google_oauth_cookie_secret:/run/google-auth/cookie_secret:ro
+
+  report-api:
+    environment:
+      GOOGLE_USERS_ENABLED: "true"
+      GOOGLE_ADMIN_EMAIL: "${GOOGLE_ADMIN_EMAIL:?Set initial admin Google email}"
+    volumes:
+      - ./portal/google_users.py:/app/portal/google_users.py:ro
+
+  report-web:
+    volumes:
+      - ./portal/nginx.google.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      google-auth:
+        condition: service_started

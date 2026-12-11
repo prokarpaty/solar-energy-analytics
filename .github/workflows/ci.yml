@@ -101,6 +101,7 @@ jobs:
         run: |
           docker compose -f compose.release.yaml config --quiet
           docker compose -f compose.portal.yaml config --quiet
+          GOOGLE_ADMIN_EMAIL=test-admin@example.com GOOGLE_OAUTH_CLIENT_ID=synthetic-id.apps.googleusercontent.com docker compose -f compose.portal.yaml -f compose.google-auth.yaml config --quiet
 
       - name: Build Docker image
         run: |
@@ -129,6 +130,8 @@ jobs:
             -v "$PWD/install.sh:/app/install.sh:ro" \
             -v "$PWD/compose.release.yaml:/app/compose.release.yaml:ro" \
             -v "$PWD/compose.portal.yaml:/app/compose.portal.yaml:ro" \
+            -v "$PWD/compose.google-auth.yaml:/app/compose.google-auth.yaml:ro" \
+            -v "$PWD/.env.example:/app/.env.example:ro" \
             -v "$PWD/scripts:/app/scripts:ro" \
             -v "$PWD/tests:/app/tests:ro" \
             -v "$PWD/installer:/app/installer:ro" \

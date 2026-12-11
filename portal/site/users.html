@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Solar Energy · User management</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#22334b;background:#f5f8fc}*{box-sizing:border-box}
+main{max-width:900px;margin:38px auto;padding:0 20px}h1{font-size:28px;margin:16px 0 4px}
+p{color:#60748a;line-height:1.5}.panel{background:#fff;border:1px solid #dae3ec;border-radius:15px;padding:20px;margin-top:20px}
+label{display:block;margin-bottom:6px;font-size:13px;font-weight:650}
+form{display:grid;grid-template-columns:1fr 140px 130px;gap:12px;align-items:end}
+input,select,button{font:inherit;border:1px solid #c6d4e1;border-radius:9px;padding:10px;min-height:42px}
+button{background:#1674a0;color:white;border-color:#1674a0;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}.muted{font-size:13px;color:#60748a}
+a{color:#126d9d}.status{min-height:24px;font-weight:650}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #e4ebf0;padding:11px 5px}
+td:last-child{text-align:right}td button{min-height:32px;padding:6px 9px;margin:2px;background:#eef4fa;border-color:#d1dfeb;color:#255474;font-size:12px}
+td button.danger{color:#b02c32}th{font-size:12px;color:#66798b}
+@media(max-width:620px){form{grid-template-columns:1fr}table{font-size:12px}td button{display:block}}
+</style></head><body><main>
+<a href="/">← Reports</a> · <a href="/live.html">Live energy</a>
+<h1>Manage users</h1><p>Cloudflare Access remains the first gate. Only approved Google accounts can access this website.</p>
+<p id="me" class="muted"></p>
+<div class="panel"><h2>Add or update user</h2>
+<form id="form"><div><label for="email">Google email</label><input required id="email" type="email" maxlength="254" autocomplete="off" placeholder="person@gmail.com"></div>
+<div><label for="role">Role</label><select id="role"><option value="viewer">Viewer</option><option value="admin">Administrator</option></select></div>
+<button type="submit">Save user</button></form>
+<p class="muted">Users must also be allowed through Cloudflare Access. This page does not change Cloudflare policies.</p>
+<div role="status" aria-live="polite" id="status" class="status"></div></div>
+<div class="panel"><h2>Users</h2><table><thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="users"></tbody></table></div>
+<div class="panel"><h2>Recent changes</h2><div id="audit" class="muted"></div></div>
+</main><script>
+"use strict";
+const $=x=>document.getElementById(x);
+let myself=null,users=[];
+function status(text){$("status").textContent=text}
+async function call(url,options={}){
+ const res=await fetch(url,{credentials:"same-origin",cache:"no-store",...options});
+ const result=await res.json().catch(()=>({}));
+ if(!res.ok)throw Error(result.error||"HTTP "+res.status);
+ return result;
+}
+async function change(email,role,enabled){
+ try{
+  await call("/api/admin/users",{method:"PUT",headers:{"Content-Type":"application/json","X-Solar-Admin-Action":"1"},body:JSON.stringify({email,role,enabled})});
+  status("User updated.");await load();
+ }catch(e){status("Unable to change user: "+e.message)}
+}
+async function remove(email){
+ if(!confirm("Delete access for "+email+"?"))return;
+ try{
+  await call("/api/admin/users?email="+encodeURIComponent(email),{method:"DELETE",headers:{"X-Solar-Admin-Action":"1"}});
+  status("User removed.");await load();
+ }catch(e){status("Unable to remove user: "+e.message)}
+}
+function button(label,action,danger=false){
+ const b=document.createElement("button");b.type="button";b.textContent=label;if(danger)b.className="danger";b.addEventListener("click",action);return b;
+}
+async function load(){
+ const data=await call("/api/admin/users");users=data.users||[];
+ const body=$("users");body.replaceChildren();
+ for(const u of users){
+  const row=document.createElement("tr");
+  for(const value of [u.email,u.role,u.enabled?"Enabled":"Disabled"]){const td=document.createElement("td");td.textContent=value;row.append(td)}
+  const tools=document.createElement("td");
+  const self=u.email===myself?.email;
+  if(!self){
+   tools.append(button(u.enabled?"Disable":"Enable",()=>change(u.email,u.role,!u.enabled)));
+   tools.append(button(u.role==="admin"?"Make viewer":"Make admin",()=>change(u.email,u.role==="admin"?"viewer":"admin",Boolean(u.enabled))));
+   tools.append(button("Delete",()=>remove(u.email),true));
+  }else{tools.textContent="Current admin"}
+  row.append(tools);body.append(row);
+ }
+ const audit=$("audit");audit.replaceChildren();
+ for(const record of (data.audit||[])){
+  const p=document.createElement("p");p.textContent=record.timestamp+" · "+record.actor+" · "+record.action+" · "+record.target;audit.append(p);
+ }
+}
+$("form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ await change($("email").value.trim(),$("role").value,true);
+});
+(async()=>{
+ try{
+  myself=await call("/api/admin/me");$("me").textContent="Signed in: "+myself.email+" · "+myself.role;
+  if(myself.role!=="admin"){status("Administrator access required.");$("form").hidden=true;return}
+  await load();
+ }catch(e){status("Unable to load users: "+e.message);$("form").hidden=true}
+})();
+</script></body></html>
