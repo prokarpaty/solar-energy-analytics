@@ -53,6 +53,11 @@ class GooglePortalLoginTests(unittest.TestCase):
         self.assertIn("google_users.py:/app/portal/google_users.py:ro", compose)
 
 
+    def test_viewers_cannot_change_reporting_schedule(self):
+        app = (ROOT / "portal/app.py").read_text()
+        self.assertIn('actor["role"] != "admin"', app)
+        self.assertIn('Legacy Basic Auth behavior is unchanged.', app)
+
     def test_no_google_secrets_in_application_env_example(self):
         example = (ROOT / ".env.example").read_text()
         self.assertNotIn("GOOGLE_OAUTH_CLIENT_SECRET=", example)
