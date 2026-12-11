@@ -47,6 +47,7 @@ class GooglePortalLoginTests(unittest.TestCase):
         self.assertIn("proxy_pass http://report-api:8080/internal/google-authz;", nginx)
         self.assertIn("proxy_set_header Cookie $http_cookie;", nginx)
         self.assertIn("proxy_set_header X-Auth-Request-Email \"\";", nginx)
+        compose = (ROOT / "compose.google-auth.yaml").read_text()
         self.assertIn("GOOGLE_USERS_ENABLED:", compose)
         self.assertIn("GOOGLE_ADMIN_EMAIL:", compose)
         self.assertIn("google_users.py:/app/portal/google_users.py:ro", compose)
