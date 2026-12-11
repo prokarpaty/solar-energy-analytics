@@ -206,7 +206,7 @@ class Handler(BaseHTTPRequestHandler):
                     data = home_assistant_outage_schedule(region, operator, group)
                     if data is None:
                         data = regional_group_schedule(region, operator, group)
-                    if region == "UA-46" and not data.get("groups", {}).get(group):
+                    if region == "UA-46" and group not in data.get("groups", {}):
                         # Official schedule is a last resort; never replace a
                         # confirmed zero-outage interval list with stale data.
                         official = outage_schedule()
