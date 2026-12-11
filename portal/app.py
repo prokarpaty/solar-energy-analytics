@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from scheduler_store import public_config, save_config, history as scheduler_history, ConflictError
 from weather_api import forecast
 from outage_regions import regions as outage_regions, operators as outage_operators, group_schedule as regional_group_schedule
+from ha_outage import schedule as home_assistant_outage_schedule
 
 
 from html.parser import HTMLParser
@@ -196,10 +197,23 @@ class Handler(BaseHTTPRequestHandler):
             operator = query.get("operator", [""])[0]
             group = query.get("group", [""])[0]
             try:
-                if region == "UA-46" and not operator:
+                # Preserve legacy endpoint behavior for older portal clients.
+                if region == "UA-46" and not operator and not group:
                     data = outage_schedule()
                 else:
-                    data = regional_group_schedule(region, operator, group)
+                    if region == "UA-46" and not operator:
+                        operator = "lvivoblenergo"
+                    data = home_assistant_outage_schedule(region, operator, group)
+                    if data is None:
+                        data = regional_group_schedule(region, operator, group)
+                    if region == "UA-46" and group not in data.get("groups", {}):
+                        # Official schedule is a last resort; never replace a
+                        # confirmed zero-outage interval list with stale data.
+                        official = outage_schedule()
+                        if (not official.get("stale") and official.get("date") == data.get("date")
+                                and group in official.get("groups", {})):
+                            data = dict(official, source="https://poweron.loe.lviv.ua/",
+                                        group=group, operator=operator, region=region)
                 status = 200
             except ValueError:
                 data, status = {"error": "invalid_region_or_queue"}, 400

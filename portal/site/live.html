@@ -665,8 +665,8 @@ function renderSchedule(){
  $("scheduleManualApply").disabled=$("scheduleManualGroup").disabled;
  const official=scheduleRegion==="UA-46";
  const link=$("scheduleSource");
- link.href=official?"https://poweron.loe.lviv.ua/":"https://svitlopulse.andrewboyko.name/en/map";
- link.textContent=official?"Львівобленерго ↗":tr("Regional schedules (unofficial) ↗","Графіки областей (неофіційно) ↗");
+ link.href=(typeof scheduleData?.source_url==="string"&&scheduleData.source_url.startsWith("https://"))?scheduleData.source_url:(official?"https://poweron.loe.lviv.ua/":"https://svitlopulse.andrewboyko.name/en/map");
+ link.textContent=scheduleData?.source==="Home Assistant · Ukraine Grid"?tr("Home Assistant · Ukraine Grid ↗","Home Assistant · Ukraine Grid ↗"):(official?"Львівобленерго ↗":tr("Regional schedules (unofficial) ↗","Графіки областей (неофіційно) ↗"));
  const tomorrow=scheduleData?.date===iso?scheduleData.tomorrow:null;
  const nextIntervals=tomorrow?.groups?.[shutdownGroup];
  const nextBox=$("scheduleTomorrow"),nextTimeline=$("scheduleTomorrowTimeline");
@@ -708,7 +708,7 @@ async function refreshSchedule(){
  const controller=new AbortController();scheduleRequest=controller;scheduleLoading=true;
  const timeout=setTimeout(()=>controller.abort(),15000);
  try{
-  const q=region==="UA-46"?"":("?region="+encodeURIComponent(region)+"&operator="+encodeURIComponent(operator)+"&group="+encodeURIComponent(group));
+  const q="?region="+encodeURIComponent(region)+"&operator="+encodeURIComponent(region==="UA-46"?"lvivoblenergo":operator)+"&group="+encodeURIComponent(group);
   const r=await fetch("/api/outage-schedule"+q,{cache:"no-store",signal:controller.signal});
   if(!r.ok)throw Error("unavailable");
   const data=await r.json();
