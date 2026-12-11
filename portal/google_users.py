@@ -81,15 +81,16 @@ def verified_email(cookie):
         return None
 
 
-def authorize(cookie):
-    if not enabled():
-        return None
-    email = verified_email(cookie)
+def account(email):
     if not email:
         return None
     with _connect() as db:
         row = db.execute("SELECT email,role,enabled FROM users WHERE email=?", (email,)).fetchone()
         return {"email": row["email"], "role": row["role"]} if row and row["enabled"] else None
+
+
+def authorize(cookie):
+    return account(verified_email(cookie)) if enabled() else None
 
 
 def list_users(actor):
