@@ -41,7 +41,7 @@ class GooglePortalLoginTests(unittest.TestCase):
             section = nginx.split(path, 1)[1].split("\n    }", 1)[0]
             self.assertIn("auth_request /internal/google-authz;", section)
         self.assertIn("error_page 401 = @google_signin;", nginx)
-        self.assertIn("error_page 401 =401;", nginx)
+        self.assertIn("error_page 401 = @api_unauthorized;", nginx)
         self.assertNotIn("auth_basic ", nginx)
         self.assertIn("proxy_pass http://google-auth:4180;", nginx)
         self.assertIn("proxy_pass http://report-api:8080/internal/google-authz;", nginx)
