@@ -101,6 +101,7 @@ jobs:
         run: |
           docker compose -f compose.release.yaml config --quiet
           docker compose -f compose.portal.yaml config --quiet
+          GOOGLE_OAUTH_CLIENT_ID=synthetic-id.apps.googleusercontent.com docker compose -f compose.portal.yaml -f compose.google-auth.yaml config --quiet
 
       - name: Build Docker image
         run: |
