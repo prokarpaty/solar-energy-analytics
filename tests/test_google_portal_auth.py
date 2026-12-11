@@ -21,29 +21,36 @@ class GooglePortalLoginTests(unittest.TestCase):
         self.assertIn("read_only: true", section)
         self.assertIn("cap_drop: [ALL]", section)
         self.assertIn("no-new-privileges:true", section)
-        self.assertIn("authenticated-emails-file", section)
+        self.assertIn("--email-domain=*", section)
         self.assertIn("client-secret-file", section)
         self.assertIn("cookie-secret-file", section)
         self.assertIn("cookie-secure=true", section)
         self.assertIn("https://solar.homelabx.org/oauth2/callback", section)
         self.assertIn("google_oauth_client_secret", section)
         self.assertIn("google_oauth_cookie_secret", section)
-        self.assertIn("google_allowed_emails", section)
-        self.assertNotIn("--email-domain=*", section)
+        self.assertNotIn("google_allowed_emails", section)
+        self.assertNotIn("--authenticated-emails-file", section)
         self.assertNotIn("--skip-auth-route", section)
 
     def test_all_website_paths_are_google_protected(self):
         nginx = (ROOT / "portal/nginx.google.conf").read_text()
         self.assertIn("location /oauth2/ {", nginx)
-        self.assertIn("location = /oauth2/auth {", nginx)
+        self.assertIn("location = /internal/google-authz {", nginx)
         self.assertIn("internal;", nginx)
         for path in ("location / {", "location /api/ {", "location /report/ {"):
             section = nginx.split(path, 1)[1].split("\n    }", 1)[0]
-            self.assertIn("auth_request /oauth2/auth;", section)
+            self.assertIn("auth_request /internal/google-authz;", section)
         self.assertIn("error_page 401 = @google_signin;", nginx)
         self.assertIn("error_page 401 =401;", nginx)
         self.assertNotIn("auth_basic ", nginx)
         self.assertIn("proxy_pass http://google-auth:4180;", nginx)
+        self.assertIn("proxy_pass http://report-api:8080/internal/google-authz;", nginx)
+        self.assertIn("proxy_set_header Cookie $http_cookie;", nginx)
+        self.assertIn("proxy_set_header X-Auth-Request-Email \"\";", nginx)
+        self.assertIn("GOOGLE_USERS_ENABLED:", compose)
+        self.assertIn("GOOGLE_ADMIN_EMAIL:", compose)
+        self.assertIn("google_users.py:/app/portal/google_users.py:ro", compose)
+
 
     def test_no_google_secrets_in_application_env_example(self):
         example = (ROOT / ".env.example").read_text()
