@@ -12,7 +12,10 @@ from live_api import snapshot
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from scheduler_store import public_config, save_config, history as scheduler_history, ConflictError
 from weather_api import forecast
-import google_users
+if os.getenv("GOOGLE_USERS_ENABLED") == "true":
+    import google_users
+else:
+    google_users = None
 from outage_regions import regions as outage_regions, operators as outage_operators, group_schedule as regional_group_schedule
 from ha_outage import schedule as home_assistant_outage_schedule
 
@@ -138,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_DELETE(self):
-        if urlsplit(self.path).path != "/api/admin/users" or not google_users.enabled():
+        if urlsplit(self.path).path != "/api/admin/users" or google_users is None:
             self.send_error(404)
             return
         actor = google_users.authorize(self.headers.get("Cookie", ""))
@@ -159,7 +162,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_PUT(self):
         if urlsplit(self.path).path == "/api/admin/users":
-            if not google_users.enabled():
+            if google_users is None:
                 self.send_error(404)
                 return
             actor = google_users.authorize(self.headers.get("Cookie", ""))
@@ -209,7 +212,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == "/internal/google-authz":
-            if not google_users.enabled():
+            if google_users is None:
                 self.send_error(404)
                 return
             email = google_users.verified_email(self.headers.get("Cookie", ""))
@@ -221,7 +224,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_headers(204, "text/plain", 0)
             return
         if path in ("/api/admin/me", "/api/admin/users"):
-            if not google_users.enabled():
+            if google_users is None:
                 self.send_error(404)
                 return
             actor = google_users.authorize(self.headers.get("Cookie", ""))
@@ -355,7 +358,8 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
 if __name__ == "__main__":
-    google_users.initialize()
+    if google_users is not None:
+        google_users.initialize()
     host = os.getenv("REPORT_API_BIND","0.0.0.0")
     port = int(os.getenv("REPORT_API_PORT","8080"))
     ThreadingHTTPServer((host,port),Handler).serve_forever()
