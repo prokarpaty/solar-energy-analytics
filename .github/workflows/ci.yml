@@ -130,6 +130,8 @@ jobs:
             -v "$PWD/install.sh:/app/install.sh:ro" \
             -v "$PWD/compose.release.yaml:/app/compose.release.yaml:ro" \
             -v "$PWD/compose.portal.yaml:/app/compose.portal.yaml:ro" \
+            -v "$PWD/compose.google-auth.yaml:/app/compose.google-auth.yaml:ro" \
+            -v "$PWD/.env.example:/app/.env.example:ro" \
             -v "$PWD/scripts:/app/scripts:ro" \
             -v "$PWD/tests:/app/tests:ro" \
             -v "$PWD/installer:/app/installer:ro" \
