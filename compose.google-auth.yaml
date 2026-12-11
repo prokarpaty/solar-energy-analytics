@@ -24,7 +24,7 @@ services:
       - --reverse-proxy=true
       - --client-secret-file=/run/google-auth/client_secret
       - --cookie-secret-file=/run/google-auth/cookie_secret
-      - --authenticated-emails-file=/run/google-auth/allowed_emails
+      - --email-domain=*
       - --cookie-name=__Host-solar_oauth
       - --cookie-secure=true
       - --cookie-httponly=true
@@ -37,7 +37,13 @@ services:
     volumes:
       - ./secrets/google_oauth_client_secret:/run/google-auth/client_secret:ro
       - ./secrets/google_oauth_cookie_secret:/run/google-auth/cookie_secret:ro
-      - ./secrets/google_allowed_emails:/run/google-auth/allowed_emails:ro
+
+  report-api:
+    environment:
+      GOOGLE_USERS_ENABLED: "true"
+      GOOGLE_ADMIN_EMAIL: "${GOOGLE_ADMIN_EMAIL:?Set initial admin Google email}"
+    volumes:
+      - ./portal/google_users.py:/app/portal/google_users.py:ro
 
   report-web:
     volumes:
