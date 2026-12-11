@@ -184,6 +184,13 @@ class Handler(BaseHTTPRequestHandler):
         if urlsplit(self.path).path != "/api/scheduler":
             self.send_error(404)
             return
+        # In Google user-management mode, viewers must not change the
+        # reporting schedule. Legacy Basic Auth behavior is unchanged.
+        if google_users is not None:
+            actor = google_users.authorize(self.headers.get("Cookie", ""))
+            if not actor or actor["role"] != "admin":
+                self.scheduler_json(403, {"error": "admin_only"})
+                return
         origin = self.headers.get("Origin")
         host = self.headers.get("Host", "")
         scheme = self.headers.get("X-Forwarded-Proto", "http")
