@@ -1,0 +1,160 @@
+"""Read-only solar statistics from archived daily report bundles.
+
+The HA installation uses HA-generated reports; standalone uses PostgreSQL-
+generated reports. No cross-instance dependencies or generated energy values.
+"""
+import json
+import re
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__import__("os").environ.get("REPORT_DIRECTORY", "/app/reports")).resolve()
+KYIV = ZoneInfo("Europe/Kyiv")
+ROLES = ("production", "consumption", "grid_import", "grid_export",
+         "battery_charge", "battery_discharge")
+SUFFIX = {
+    "production": ("total_production", "total_solar_production"),
+    "consumption": ("total_load_consumption",),
+    "grid_import": ("total_energy_import", "total_grid_import"),
+    "grid_export": ("total_energy_export", "total_grid_export"),
+    "battery_charge": ("total_battery_charge",),
+    "battery_discharge": ("total_battery_discharge",),
+}
+
+
+def _daily(day):
+    filename = ROOT / "daily" / f"solar-daily-{day}_{day}.json"
+    if filename.is_symlink() or not filename.is_file() or filename.stat().st_size > 8_000_000:
+        return None
+    try:
+        result = json.loads(filename.read_text(encoding="utf-8"))
+        if result.get("report_type") != "daily" or not result.get("start", "").startswith(day):
+            return None
+        return result
+    except (ValueError, OSError, TypeError, AttributeError):
+        return None
+
+
+def _num(value):
+    try:
+        v = float(value)
+        return round(v, 3) if __import__("math").isfinite(v) else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _totals(report):
+    output = {}
+    energy = report.get("energy", {})
+    for name in ROLES:
+        metric = energy.get(name) or {}
+        value = _num(metric.get("total"))
+        output[name] = value if metric.get("status") == "complete" else None
+    return output
+
+
+def _series(report):
+    raw = (report.get("raw") or {}).get("energy") or {}
+    result = {}
+    for role in ROLES:
+        keys = [key for key in raw if any(str(key).endswith(suffix) for suffix in SUFFIX[role])]
+        if not keys:
+            continue
+        buckets = {}
+        for item in raw[keys[0]]:
+            if not isinstance(item, dict):
+                continue
+            start = item.get("start")
+            if type(start) not in (int, float):
+                continue
+            try:
+                hour = datetime.fromtimestamp(start / 1000, KYIV).strftime("%H:00")
+            except (ValueError, OSError, OverflowError):
+                continue
+            value = _num(item.get("change"))
+            if value is not None and value >= 0:
+                buckets[hour] = value
+        result[role] = buckets
+    soc = {}
+    measurements = (report.get("raw") or {}).get("measurements") or {}
+    for ident in ("sensor.inverter_battery", "sensor.inverter_battery_1"):
+        if ident not in measurements:
+            continue
+        for item in measurements[ident]:
+            if not isinstance(item, dict) or type(item.get("start")) not in (int, float):
+                continue
+            try:
+                hour = datetime.fromtimestamp(item["start"] / 1000, KYIV).strftime("%H:00")
+            except (ValueError, OSError, OverflowError):
+                continue
+            value = _num(item.get("mean"))
+            if value is not None and 0 <= value <= 100:
+                soc[hour] = value
+        break
+    # The report statistics are hourly kWh; over one hour they are
+    # numerically equal to average kW. Never pretend these are live readings.
+    return [{"time": f"{hour:02d}:00", **{role: result.get(role, {}).get(f"{hour:02d}:00") for role in ROLES},
+             "soc": soc.get(f"{hour:02d}:00")} for hour in range(24)]
+
+
+def statistics(query):
+    period = query.get("period", ["month"])[0]
+    if period not in ("month", "year"):
+        raise ValueError("Invalid statistics period")
+    today = datetime.now(KYIV).date()
+    value = query.get("date", [today.strftime("%Y-%m") if period == "month" else today.strftime("%Y")])[0]
+    if period == "month":
+        if not re.fullmatch(r"20\d{2}-(0[1-9]|1[0-2])", value):
+            raise ValueError("Invalid month")
+        year, month = map(int, value.split("-"))
+        start = date(year, month, 1)
+        end = date(year + (month == 12), (month % 12) + 1, 1)
+    else:
+        if not re.fullmatch(r"20\d{2}", value):
+            raise ValueError("Invalid year")
+        year = int(value)
+        start, end = date(year, 1, 1), date(year + 1, 1, 1)
+    if start > today or start < today - timedelta(days=366 * 4):
+        raise ValueError("Date outside supported archive")
+    end = min(end, today + timedelta(days=1))
+    rows = []
+    cursor = start
+    while cursor < end:
+        filename_date = cursor.isoformat()
+        report = _daily(filename_date)
+        if report:
+            rows.append({"date": filename_date, **_totals(report)})
+        cursor += timedelta(days=1)
+    requested_day = query.get("day", [""])[0]
+    if requested_day and (not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", requested_day)
+                          or requested_day < start.isoformat() or requested_day >= end.isoformat()):
+        raise ValueError("Invalid profile day")
+    selected_day = requested_day or (rows[-1]["date"] if rows else "")
+    profile_report = _daily(selected_day) if selected_day else None
+    if period == "year":
+        grouped = {}
+        for row in rows:
+            key = row["date"][:7]
+            item = grouped.setdefault(key, {"date": key, "days": 0, **{role: 0.0 for role in ROLES},
+                                             "_counts": {role: 0 for role in ROLES}})
+            item["days"] += 1
+            for role in ROLES:
+                if row[role] is not None:
+                    item[role] += row[role]
+                    item["_counts"][role] += 1
+        history = []
+        for item in grouped.values():
+            counts = item.pop("_counts")
+            for role in ROLES:
+                item[role] = round(item[role], 3) if counts[role] == item["days"] else None
+            history.append(item)
+    else:
+        history = rows
+    return {"period": period, "date": value,
+            "available_days": [row["date"] for row in rows],
+            "profile_day": selected_day,
+            "profile_resolution": "hourly report statistics",
+            "profile": _series(profile_report) if profile_report else [],
+            "history": history, "days_with_reports": len(rows),
+            "source": "archived daily reports", "timezone": "Europe/Kyiv"}

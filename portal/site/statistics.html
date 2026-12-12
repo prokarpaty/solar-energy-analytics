@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f8fc"><title>HomeLab Energy · Statistics</title>
+<link rel="icon" type="image/svg+xml" href="/assets/energy-icon.svg?v=1">
+<link rel="stylesheet" href="/assets/templates.css?v=20261212-stats">
+<link rel="stylesheet" href="/assets/statistics.css?v=1">
+<script defer src="/assets/template-manager.js?v=20261212-stats"></script>
+<script defer src="/assets/statistics.js?v=1"></script>
+</head><body>
+<header class="unified-header"><div class="shell unified-header-inner">
+<a class="unified-brand" href="/"><span class="unified-mark" aria-hidden="true">☀️</span><span>HomeLab Energy</span></a>
+<nav class="topnav unified-nav" aria-label="Main navigation">
+<a id="navLive" href="/live.html" data-en="Live energy" data-uk="Жива енергія">Live energy</a><a id="navReports" href="/" data-en="Report library" data-uk="Бібліотека звітів">Report library</a>
+<a id="navStatistics" href="/statistics.html" class="active" aria-current="page" data-en="Statistic" data-uk="Статистика">Statistic</a>
+<a id="navScheduler" href="/scheduler.html" data-en="Scheduler" data-uk="Планувальник">Scheduler</a>
+</nav></div></header>
+<main class="shell statistics-shell">
+<section class="stats-heading"><div><p class="kicker" data-en="INSIGHTS & ANALYTICS" data-uk="АНАЛІТИКА ЕНЕРГОСИСТЕМИ">INSIGHTS & ANALYTICS</p><h1 data-en="Your energy, in perspective." data-uk="Ваша енергія у цифрах.">Your energy, in perspective.</h1><p class="lead" data-en="Explore generation, consumption, battery and grid energy from recorded daily reports." data-uk="Аналізуйте генерацію, споживання, акумулятори та мережу за збереженими щоденними звітами.">Explore generation, consumption, battery and grid energy from recorded daily reports.</p></div>
+<div class="language-switch" role="group" aria-label="Language"><button type="button" data-lang="uk">УКР</button><button type="button" data-lang="en">EN</button></div>
+</section>
+<section class="analytics-panel">
+<div class="panel-header"><div><p class="panel-eyebrow" data-en="INTRADAY" data-uk="ПРОФІЛЬ ДОБИ">INTRADAY</p><h2 data-en="Power profile" data-uk="Графік потужності">Power profile</h2><p class="subtext" data-en="Hourly energy changes shown as equivalent average kW, not live readings." data-uk="Погодинні зміни енергії у перерахунку на середні кВт, не миттєві показники.">Hourly energy changes shown as equivalent average kW, not live readings.</p></div>
+<div class="period-controls"><label for="profileDay" data-en="Report date" data-uk="Дата звіту">Report date</label><select id="profileDay"></select></div></div>
+<div id="profileLegend" class="chart-legend" role="group" aria-label="Power series"></div>
+<div class="chart-area"><svg id="profileChart" viewBox="0 0 1100 345" role="img" aria-label="Hourly power profile"></svg><div id="profileTooltip" class="chart-tooltip" hidden></div></div>
+<div class="chart-footer"><span data-en="Energy change per hour (kWh) = average power for that hour (kW)" data-uk="Зміна енергії за годину (кВт·год) = середня потужність за годину (кВт)">Energy change per hour (kWh) = average power for that hour (kW)</span><span id="profileCoverage"></span></div>
+</section>
+<section class="analytics-panel">
+<div class="panel-header"><div><p class="panel-eyebrow" data-en="HISTORICAL" data-uk="ІСТОРИЧНІ ДАНІ">HISTORICAL</p><h2 data-en="Generation & energy history" data-uk="Генерація та споживання">Generation & energy history</h2><p class="subtext" data-en="Daily or monthly totals with no estimated data." data-uk="Добові або місячні підсумки без вигаданих значень.">Daily or monthly totals with no estimated data.</p></div>
+<div class="period-controls"><div class="control-pair"><button id="periodMonth" type="button" class="selected" data-en="Month" data-uk="Місяць">Month</button><button id="periodYear" type="button" data-en="Year" data-uk="Рік">Year</button></div><button id="prevPeriod" class="arrow" type="button" aria-label="Previous period">‹</button><input id="periodValue" type="month" aria-label="Period"><button id="nextPeriod" class="arrow" type="button" aria-label="Next period">›</button></div></div>
+<div id="historyLegend" class="chart-legend" role="group" aria-label="Energy series"></div>
+<div class="chart-area"><svg id="historyChart" viewBox="0 0 1100 365" role="img" aria-label="Energy history chart"></svg><div id="historyTooltip" class="chart-tooltip" hidden></div></div>
+<div class="chart-footer"><span id="historyCoverage"></span><span data-en="Missing and incomplete values are excluded" data-uk="Відсутні та неповні дані не включено">Missing and incomplete values are excluded</span></div>
+</section>
+<section class="analytics-panel table-panel"><div class="panel-header"><div><p class="panel-eyebrow" data-en="DATA EXPLORER" data-uk="ТАБЛИЦЯ ПОКАЗНИКІВ">DATA EXPLORER</p><h2 data-en="Energy breakdown" data-uk="Деталізація енергії">Energy breakdown</h2><p class="subtext" data-en="The same validated energy values used by the charts." data-uk="Ті самі перевірені значення енергії, що й на графіках.">The same validated energy values used by the charts.</p></div><button id="downloadCsv" type="button" class="export" data-en="↓ Export CSV" data-uk="↓ Експорт CSV">↓ Export CSV</button></div>
+<div class="table-scroll"><table id="energyTable"><thead><tr><th data-en="Period" data-uk="Період">Period</th><th data-en="PV generation" data-uk="Генерація СЕС">PV generation</th><th data-en="Consumption" data-uk="Споживання">Consumption</th><th data-en="Grid import" data-uk="Імпорт мережі">Grid import</th><th data-en="Grid export" data-uk="Експорт мережі">Grid export</th><th data-en="Battery charge" data-uk="Заряд АКБ">Battery charge</th><th data-en="Battery discharge" data-uk="Розряд АКБ">Battery discharge</th></tr></thead><tbody id="energyRows"></tbody></table></div>
+<div id="statsError" class="stats-error" hidden></div>
+</section>
+<footer class="stats-footer"><span data-en="Source: archived daily reports · Europe/Kyiv · kWh" data-uk="Джерело: архів щоденних звітів · Europe/Kyiv · кВт·год">Source: archived daily reports · Europe/Kyiv · kWh</span><span>HomeLab Energy Analytics</span></footer>
+</main></body></html>

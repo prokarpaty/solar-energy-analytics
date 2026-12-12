@@ -51,6 +51,12 @@ jobs:
               print(f"JavaScript syntax OK: {path}")
           PY
 
+      - name: Statistics frontend JavaScript syntax
+        run: |
+          node --check portal/site/assets/statistics.js
+          node --check portal/site/assets/template-manager.js
+          python3 -m unittest discover -s tests -p 'test_statistics_dashboard.py' -v
+
       - name: Fast portal API regression tests (offline)
         run: |
           python3 -m unittest discover -s tests -p 'test_live_portal.py' -v

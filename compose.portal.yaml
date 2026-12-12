@@ -19,6 +19,7 @@ services:
       - ./portal/outage_regions.py:/app/portal/outage_regions.py:ro
       - ./portal/ha_outage.py:/app/portal/ha_outage.py:ro
       - ./portal/live_api.py:/app/portal/live_api.py:ro
+      - ./portal/statistics_api.py:/app/portal/statistics_api.py:ro
       - ./portal/weather_api.py:/app/portal/weather_api.py:ro
       - ./secrets:/run/secrets:ro
       - ./reports:/app/reports:ro
