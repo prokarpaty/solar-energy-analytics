@@ -13,6 +13,13 @@ services:
       REPORT_LANGUAGE: "${REPORT_LANGUAGE:-en}"
     volumes:
       - ./portal/app.py:/app/portal/app.py:ro
+      - ./config/sensors.yaml:/app/config/sensors.yaml:ro
+      - ./scripts/ha_client.py:/app/scripts/ha_client.py:ro
+      - ./scripts/ha_connection.py:/app/scripts/ha_connection.py:ro
+      - ./scripts/sensor_validation.py:/app/scripts/sensor_validation.py:ro
+      - ./scripts/unit_normalization.py:/app/scripts/unit_normalization.py:ro
+      - ./scripts/energy_activation.py:/app/scripts/energy_activation.py:ro
+      - ./scripts/secret_reader.py:/app/scripts/secret_reader.py:ro
       - ./scripts/scheduler_store.py:/app/scripts/scheduler_store.py:ro
       - ./config/schedule.yaml:/app/config/schedule.yaml:ro
       - ./state:/app/state:rw
