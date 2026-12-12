@@ -370,6 +370,8 @@ def build_message(source, language=None, preview=False):
     message["Subject"] = validate_subject(subject)
     message["From"] = sender
     message["To"] = recipients
+    if not preview and os.environ.get("SMTP_CC", "").strip():
+        message["Cc"] = validate_recipients(os.environ["SMTP_CC"])
     message["Date"] = formatdate(localtime=True)
     message["Message-ID"] = make_msgid(
         domain="solar-reports.local"
