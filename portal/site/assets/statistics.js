@@ -86,7 +86,7 @@ function render(data){
  drawProfile(data);drawHistory(data);renderTable(data);
  $("historyCoverage").textContent=t("Archived days: ","Днів в архіві: ")+data.days_with_reports;
  const select=$("profileDay"),preserve=select.value;select.replaceChildren();
- for(const row of data.period==="month"?data.history:[]){let opt=document.createElement("option");opt.value=row.date;opt.textContent=row.date;select.append(opt)}
+ for(const day of data.available_days||[]){let opt=document.createElement("option");opt.value=day;opt.textContent=day;select.append(opt)}
  if(select.options.length){select.value=select.querySelector('option[value="'+preserve+'"]')?preserve:data.profile_day;select.disabled=false}else{let opt=document.createElement("option");opt.value="";opt.textContent=t("No available days","Немає доступних днів");select.append(opt);select.disabled=true}
 }
 async function loadProfileForDay(day){
