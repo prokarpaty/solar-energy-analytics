@@ -19,6 +19,21 @@ root.dataset.theme=read(themeKey)==="dark"?"dark":"light";
 const preferredLanguage=window.solarLanguagePreference();if(preferredLanguage)root.lang=preferredLanguage;
 for(const k of [key,themeKey,languageKey]){const v=read(k);if(v!==null)save(k,v)}
 document.addEventListener("DOMContentLoaded",()=>{
+ const nav=document.querySelector("header nav");
+ if(nav&&!document.getElementById("navStatistics")){
+  const stats=document.createElement("a");
+  stats.id="navStatistics";
+  stats.href="/statistics.html";
+  const scheduler=document.getElementById("navScheduler");
+  if(scheduler)nav.insertBefore(stats,scheduler);else nav.append(stats);
+  if(location.pathname==="/statistics.html"){
+   stats.classList.add("active");stats.setAttribute("aria-current","page");
+  }
+  const syncStatistics=()=>{stats.textContent=root.lang==="uk"?"Статистика":"Statistics"};
+  syncStatistics();
+  new MutationObserver(syncStatistics).observe(root,{attributes:true,attributeFilter:["lang"]});
+ }
+
  const schedulerNav=document.getElementById("navScheduler");
  if(schedulerNav){
   const syncScheduler=()=>{schedulerNav.textContent=root.lang==="uk"?"Планувальник":"Scheduler"};
