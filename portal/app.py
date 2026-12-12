@@ -2,6 +2,8 @@
 import json
 import os
 import re
+import base64
+import binascii
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -121,6 +123,42 @@ def list_reports():
     results.sort(key=lambda r:(r["filename"],r["kind"]=="html"),reverse=True)
     return results[:MAX_RESULTS]
 
+def cloudflare_token_expiry_hint(assertion):
+    """Presentation-only JWT exp hint; NEVER use this for authentication.
+
+    Access at the edge enforces authentication. We deliberately do not accept
+    an unverified JWT payload as evidence of identity or authorization.
+    """
+    if not isinstance(assertion, str) or len(assertion) > 8192:
+        return None
+    parts = assertion.split(".")
+    if len(parts) != 3:
+        return None
+    try:
+        header = json.loads(base64.urlsafe_b64decode(parts[0] + "=" * (-len(parts[0]) % 4)))
+        payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
+        if not isinstance(header, dict) or not isinstance(payload, dict):
+            return None
+        if header.get("alg") != "RS256":
+            return None
+        issuer = payload.get("iss")
+        if not (isinstance(issuer, str) and issuer.startswith("https://")
+                and issuer.endswith(".cloudflareaccess.com")):
+            return None
+        if payload.get("type") != "app":
+            return None
+        expiry = payload.get("exp")
+        issued = payload.get("iat")
+        if type(expiry) is not int or type(issued) is not int:
+            return None
+        now = int(datetime.now(timezone.utc).timestamp())
+        if not (now - 86400 < issued <= now + 300 and now < expiry <= now + 86400 * 31):
+            return None
+        return expiry
+    except (ValueError, TypeError, KeyError, binascii.Error, UnicodeDecodeError):
+        return None
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
@@ -218,6 +256,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/api/session":
+            # Only a time hint; do not infer login status from the JWT payload.
+            # Nginx Basic Auth and Cloudflare Access remain the real gates.
+            expiry = cloudflare_token_expiry_hint(
+                self.headers.get("Cf-Access-Jwt-Assertion", "")
+            )
+            self.scheduler_json(200, {"expires_at": expiry})
+            return
         if path == "/internal/google-authz":
             if google_users is None:
                 self.send_error(404)
