@@ -9,7 +9,8 @@ const series=[
  {key:"battery_charge",en:"Battery charge",uk:"Заряд АКБ",color:"#21a4cc"},
  {key:"battery_discharge",en:"Battery discharge",uk:"Розряд АКБ",color:"#9164df"}
 ];
-const enabled=new Set(series.map(s=>s.key));
+const socSeries={key:"soc",en:"Battery SOC",uk:"Заряд АКБ (%)",color:"#3ba9c5"};
+const enabled=new Set([...series.map(s=>s.key),"soc"]);
 const format=(value,digits=1)=>value==null?"—":Number(value).toLocaleString(document.documentElement.lang==="uk"?"uk-UA":"en-US",{maximumFractionDigits:digits,minimumFractionDigits:digits});
 const lang=()=>document.documentElement.lang==="uk"?"uk":"en";
 const label=s=>s[lang()];
@@ -26,7 +27,7 @@ function applyLanguage(){
  ["profileLegend","historyLegend"].forEach(id=>renderLegend($(id)));
  if(payload)render(payload);
 }
-function renderLegend(node){node.replaceChildren();for(const s of series){let b=document.createElement("button");b.type="button";b.className="legend-item"+(enabled.has(s.key)?"":" disabled");b.setAttribute("aria-pressed",String(enabled.has(s.key)));let dot=document.createElement("span");dot.className="legend-dot";dot.style.background=s.color;let name=document.createElement("span");name.textContent=label(s);b.append(dot,name);b.onclick=()=>{if(enabled.has(s.key))enabled.delete(s.key);else enabled.add(s.key);renderLegend($("profileLegend"));renderLegend($("historyLegend"));if(payload)render(payload)};node.append(b)}}
+function renderLegend(node){node.replaceChildren();for(const s of node.id==="profileLegend"?[...series,socSeries]:series){let b=document.createElement("button");b.type="button";b.className="legend-item"+(enabled.has(s.key)?"":" disabled");b.setAttribute("aria-pressed",String(enabled.has(s.key)));let dot=document.createElement("span");dot.className="legend-dot";dot.style.background=s.color;let name=document.createElement("span");name.textContent=label(s);b.append(dot,name);b.onclick=()=>{if(enabled.has(s.key))enabled.delete(s.key);else enabled.add(s.key);renderLegend($("profileLegend"));renderLegend($("historyLegend"));if(payload)render(payload)};node.append(b)}}
 function tooltip(node,e,rect,content){
  const tip=$(node);tip.textContent=content;tip.hidden=false;
  const parent=tip.parentElement.getBoundingClientRect();const left=Math.min(Math.max(e.clientX-parent.left+14,5),parent.width-240);const top=Math.max(e.clientY-parent.top-15,4);tip.style.left=left+"px";tip.style.top=top+"px";
@@ -39,14 +40,16 @@ function drawFrame(svg,w,h,l,r,top,bottom,max,steps=4){
 function drawProfile(data){
  const svg=$("profileChart");svg.replaceChildren();
  const list=(data.profile||[]).filter(x=>x&&typeof x.time==="string");
- const active=series.filter(s=>enabled.has(s.key));
- const values=list.flatMap(r=>active.map(s=>Number.isFinite(r[s.key])?r[s.key]:null).filter(v=>v!==null));
+ const active=[...series,socSeries].filter(s=>enabled.has(s.key));
+ const values=list.flatMap(r=>active.filter(s=>s.key!=="soc").map(s=>Number.isFinite(r[s.key])?r[s.key]:null).filter(v=>v!==null));
+ const socValues=list.filter(r=>Number.isFinite(r.soc)).length;
  $("profileCoverage").textContent=t("Available hourly points: ","Наявних погодинних значень: ")+new Set(list.filter(r=>active.some(s=>r[s.key]!==null)).map(r=>r.time)).size+"/24";
- if(!values.length){drawEmpty(svg,t("No validated hourly measurements for this day","Немає перевірених погодинних вимірювань за день"));return}
+ if(!values.length&&(!enabled.has("soc")||!socValues)){drawEmpty(svg,t("No validated hourly measurements for this day","Немає перевірених погодинних вимірювань за день"));return}
  const W=1100,H=345,L=58,R=45,T=21,B=45,plotH=H-T-B,plotW=W-L-R,max=Math.max(1,...values)*1.12;
  drawFrame(svg,W,H,L,R,T,B,max);
+ if(enabled.has("soc")){for(let i=0;i<=4;i++)textNode(svg,W-R+9,T+plotH*i/4+4,String(100-25*i)+"%",{});}
  for(let h=0;h<=24;h+=3){let x=L+h/24*plotW;textNode(svg,x,H-18,String(h).padStart(2,"0")+":00",{"text-anchor":"middle"})}
- const xAt=i=>L+(i+.5)/24*plotW,yAt=v=>T+plotH*(1-v/max);
+ const xAt=i=>L+(i+.5)/24*plotW,yAt=v=>T+plotH*(1-v/max),ySoc=v=>T+plotH*(1-v/100);
  const defs=svgElement("defs");
  for(const s of active){const grad=svgElement("linearGradient",{id:"g-"+s.key,x1:"0",x2:"0",y1:"0",y2:"1"});grad.append(svgElement("stop",{offset:"0%","stop-color":s.color,"stop-opacity":".16"}),svgElement("stop",{offset:"100%","stop-color":s.color,"stop-opacity":"0"}));defs.append(grad)}
  svg.append(defs);
@@ -55,13 +58,13 @@ function drawProfile(data){
  let segments=[],current=[],last=-2;
  for(const p of points){if(p.i!==last+1&&current.length){segments.push(current);current=[]}current.push(p);last=p.i}
  if(current.length)segments.push(current);
- for(const segment of segments){let path=segment.map((p,j)=>(j?"L":"M")+xAt(p.i).toFixed(2)+","+yAt(p.v).toFixed(2)).join(" ");
+ for(const segment of segments){let path=segment.map((p,j)=>(j?"L":"M")+xAt(p.i).toFixed(2)+","+(s.key==="soc"?ySoc(p.v):yAt(p.v)).toFixed(2)).join(" ");
  if(s.key==="production"||s.key==="consumption"){let first=segment[0],last=segment[segment.length-1];let area=path+" L"+xAt(last.i)+","+yAt(0)+" L"+xAt(first.i)+","+yAt(0)+" Z";svg.append(svgElement("path",{d:area,fill:"url(#g-"+s.key+")"}))}
- svg.append(svgElement("path",{d:path,class:"chart-line",stroke:s.color}))}
+ svg.append(svgElement("path",{d:path,class:"chart-line",stroke:s.color,...(s.key==="soc"?{"stroke-dasharray":"7 5"}:{})}))}
  }
  let guide=svgElement("line",{x1:0,x2:0,y1:T,y2:H-B,stroke:"#8eaabb","stroke-width":1,"stroke-dasharray":"4 5",visibility:"hidden"});svg.append(guide);
  const overlay=svgElement("rect",{x:L,y:T,width:plotW,height:plotH,class:"chart-overlay"});svg.append(overlay);
- overlay.addEventListener("mousemove",e=>{const r=svg.getBoundingClientRect();let px=(e.clientX-r.left)*W/r.width;let i=Math.min(23,Math.max(0,Math.round((px-L)/plotW*24-.5)));const item=list[i];if(!item)return;const x=xAt(i);guide.setAttribute("x1",x);guide.setAttribute("x2",x);guide.setAttribute("visibility","visible");tooltip("profileTooltip",e,r,item.time+"\n"+active.map(s=>label(s)+": "+format(item[s.key],2)+" kW").join("\n"))});
+ overlay.addEventListener("mousemove",e=>{const r=svg.getBoundingClientRect();let px=(e.clientX-r.left)*W/r.width;let i=Math.min(23,Math.max(0,Math.round((px-L)/plotW*24-.5)));const item=list[i];if(!item)return;const x=xAt(i);guide.setAttribute("x1",x);guide.setAttribute("x2",x);guide.setAttribute("visibility","visible");tooltip("profileTooltip",e,r,item.time+"\n"+active.map(s=>label(s)+": "+format(item[s.key],2)+(s.key==="soc"?" %":" kW")).join("\n"))});
  overlay.addEventListener("mouseleave",()=>{guide.setAttribute("visibility","hidden");hideTooltips()});
 }
 function drawHistory(data){
