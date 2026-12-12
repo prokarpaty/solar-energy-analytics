@@ -161,6 +161,76 @@ def _current_report(now):
         return None
 
 
+# Cache completed historical periods only, with bounded memory and expiry.
+_HISTORY_CACHE = {}
+def _historical_reports(start, end):
+    import os
+    import time
+    if not os.getenv("HA_URL") or not os.getenv("HA_TOKEN_FILE") or start >= end:
+        return {}
+    key = (start, end)
+    cached = _HISTORY_CACHE.get(key)
+    if cached and time.monotonic() - cached[0] < 900:
+        return cached[1]
+    from ha_client import HAClient, CONFIG, valid_rows, summarize_energy
+    from sensor_validation import statistics_unit
+    from unit_normalization import normalize_rows, response_unit
+    result = {}
+    ids = {role: CONFIG.get("energy", {}).get(role) for role in ROLES}
+    soc = CONFIG.get("battery_bank", {}).get("soc")
+    with HAClient() as ha:
+        ha.ws.settimeout(15)
+        registry = {m["statistic_id"]: m for m in ha.request("recorder/list_statistic_ids")}
+        cursor = start
+        while cursor < end:
+            finish = min(cursor + timedelta(days=7), end)
+            a = datetime.combine(cursor, datetime.min.time(), KYIV)
+            z = datetime.combine(finish, datetime.min.time(), KYIV)
+            counters = ha.statistics([v for v in ids.values() if v], a, z, ["change", "sum"])
+            measurements = ha.statistics([soc], a, z, ["mean"]) if soc else {}
+            normalized = {}
+            for role, ident in ids.items():
+                meta = registry.get(ident, {})
+                unit = statistics_unit(meta)
+                if unit not in ("Wh", "kWh", "MWh"):
+                    continue
+                try:
+                    normalized[ident] = valid_rows(normalize_rows(counters.get(ident, []), response_unit(meta, unit)), a, z)
+                except ValueError:
+                    continue
+            soc_rows = {}
+            if soc and statistics_unit(registry.get(soc, {})) == "%" and registry[soc].get("display_unit_of_measurement", "%") == "%":
+                soc_rows = valid_rows(measurements.get(soc, []), a, z)
+            while cursor < finish:
+                day_start = datetime.combine(cursor, datetime.min.time(), KYIV)
+                day_end = datetime.combine(cursor + timedelta(days=1), datetime.min.time(), KYIV)
+                lo, hi = int(day_start.timestamp()*1000), int(day_end.timestamp()*1000)
+                raw = {"energy": {}, "measurements": {}}
+                energy = {}
+                for role, ident in ids.items():
+                    records = normalized.get(ident, {})
+                    rows = [v for k, v in sorted(records.items()) if lo <= k < hi]
+                    metric = summarize_energy(rows, day_start, day_end)
+                    energy[role] = metric
+                    raw["energy"][ident] = [v for v in rows if v["start"] == lo or v["start"]-3600000 in records]
+                raw["measurements"]["sensor.inverter_battery"] = [v for k,v in soc_rows.items() if lo <= k < hi]
+                if any(raw["energy"].values()) or raw["measurements"]["sensor.inverter_battery"]:
+                    result[cursor.isoformat()] = {"energy": energy, "raw": raw, "partial": any(v.get("status") != "complete" for v in energy.values()), "recovered": True}
+                cursor += timedelta(days=1)
+    if len(_HISTORY_CACHE) >= 4:
+        _HISTORY_CACHE.pop(next(iter(_HISTORY_CACHE)))
+    _HISTORY_CACHE[key] = (time.monotonic(), result)
+    return result
+
+
+def _recover(start, end):
+    try:
+        return _historical_reports(start, end)
+    except Exception as exc:
+        __import__("logging").getLogger(__name__).warning("Historical Recorder recovery failed: %s", type(exc).__name__)
+        return {}
+
+
 def statistics(query):
     period = query.get("period", ["month"])[0]
     if period not in ("month", "year"):
@@ -183,11 +253,13 @@ def statistics(query):
         raise ValueError("Date outside supported archive")
     end = min(end, today + timedelta(days=1))
     live = _current_report(now) if start <= today < end else None
+    archived = {d.isoformat(): _daily(d.isoformat()) for d in (start + timedelta(days=i) for i in range((min(end, today)-start).days))}
+    recovered = _recover(start, min(end, today)) if any(v is None for v in archived.values()) else {}
     rows = []
     cursor = start
     while cursor < end:
         filename_date = cursor.isoformat()
-        report = live if cursor == today and live is not None else _daily(filename_date)
+        report = live if cursor == today and live is not None else (archived.get(filename_date) or recovered.get(filename_date))
         if report:
             rows.append({"date": filename_date, **_totals(report), "partial": bool(report.get("partial"))})
         cursor += timedelta(days=1)
@@ -196,7 +268,7 @@ def statistics(query):
                           or requested_day < start.isoformat() or requested_day >= end.isoformat()):
         raise ValueError("Invalid profile day")
     selected_day = requested_day or (rows[-1]["date"] if rows else "")
-    profile_report = live if selected_day == today.isoformat() and live is not None else (_daily(selected_day) if selected_day else None)
+    profile_report = live if selected_day == today.isoformat() and live is not None else ((archived.get(selected_day) or recovered.get(selected_day)) if selected_day else None)
     if period == "year":
         grouped = {}
         for row in rows:
