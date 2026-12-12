@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit, parse_qs
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_api import snapshot
+from statistics_api import statistics
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from scheduler_store import public_config, save_config, history as scheduler_history, ConflictError
 from weather_api import forecast
@@ -293,6 +294,15 @@ class Handler(BaseHTTPRequestHandler):
                 self.scheduler_json(403, {"error": "admin_only"})
             except Exception:
                 self.scheduler_json(503, {"error": "users_unavailable"})
+            return
+        if path == "/api/statistics":
+            try:
+                query = parse_qs(urlsplit(self.path).query)
+                self.scheduler_json(200, statistics(query))
+            except ValueError:
+                self.scheduler_json(400, {"error": "invalid_statistics_request"})
+            except Exception:
+                self.scheduler_json(503, {"error": "statistics_unavailable"})
             return
         if path in ("/api/scheduler", "/api/scheduler/audit"):
             try:

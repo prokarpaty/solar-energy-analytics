@@ -1,0 +1,91 @@
+"""Regression checks for the shared Statistics page and archive API."""
+import json
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BASE / "portal"))
+import statistics_api as api
+
+
+class StatisticsTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.previous = api.ROOT
+        api.ROOT = Path(self.temp.name)
+        (api.ROOT / "daily").mkdir()
+
+    def tearDown(self):
+        api.ROOT = self.previous
+        self.temp.cleanup()
+
+    def store(self, day, production=5.0, status="complete"):
+        ts = int(datetime.fromisoformat(day + "T12:00:00+02:00").timestamp() * 1000)
+        roles = api.ROLES
+        energy = {name: {"total": production + i, "status": status}
+                  for i, name in enumerate(roles)}
+        value = {
+            "report_type": "daily", "start": day + "T00:00:00+02:00",
+            "energy": energy,
+            "raw": {"energy": {
+                "sensor.inverter_total_production": [
+                    {"start": ts, "change": production}
+                ]
+            }},
+        }
+        name = f"solar-daily-{day}_{day}.json"
+        (api.ROOT / "daily" / name).write_text(json.dumps(value))
+
+    def test_month_chart_and_hourly_profile(self):
+        self.store("2026-12-09", 3)
+        self.store("2026-12-11", 6)
+        result = api.statistics({"period": ["month"], "date": ["2026-12"]})
+        self.assertEqual(result["days_with_reports"], 2)
+        self.assertEqual(result["available_days"], ["2026-12-09", "2026-12-11"])
+        self.assertEqual(result["history"][-1]["production"], 6)
+        self.assertEqual(result["profile_day"], "2026-12-11")
+        self.assertEqual(result["profile"][12]["production"], 6)
+        self.assertEqual(result["profile"][0]["production"], None)
+
+    def test_incomplete_energy_not_claimed_as_total(self):
+        self.store("2026-12-10", status="partial")
+        result = api.statistics({"period": ["month"], "date": ["2026-12"]})
+        self.assertIsNone(result["history"][0]["consumption"])
+
+    def test_year_totals_and_available_days(self):
+        self.store("2026-11-30", 4)
+        self.store("2026-12-09", 3)
+        result = api.statistics({"period": ["year"], "date": ["2026"]})
+        self.assertEqual(len(result["history"]), 2)
+        self.assertEqual(result["history"][0]["production"], 4)
+        self.assertEqual(result["available_days"], ["2026-11-30", "2026-12-09"])
+
+    def test_invalid_date_rejected(self):
+        for value in ("../../etc", "2026-00", "2026-13", "3000-01"):
+            with self.assertRaises(ValueError):
+                api.statistics({"period": ["month"], "date": [value]})
+
+    def test_symlink_archive_rejected(self):
+        target = Path(self.temp.name) / "outside.json"
+        target.write_text("{}")
+        path = api.ROOT / "daily" / "solar-daily-2026-12-10_2026-12-10.json"
+        path.symlink_to(target)
+        self.assertIsNone(api._daily("2026-12-10"))
+
+    def test_shared_frontend_contract(self):
+        html = (BASE / "portal/site/statistics.html").read_text()
+        js = (BASE / "portal/site/assets/statistics.js").read_text()
+        nav = (BASE / "portal/site/assets/template-manager.js").read_text()
+        self.assertIn("/api/statistics", js)
+        self.assertIn('id="profileChart"', html)
+        self.assertIn('id="historyChart"', html)
+        self.assertIn('id="energyTable"', html)
+        self.assertIn("navStatistics", nav)
+        self.assertNotIn('id="flowGraph"', html)
+
+
+if __name__ == "__main__":
+    unittest.main()
