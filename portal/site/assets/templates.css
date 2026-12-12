@@ -339,3 +339,11 @@ header .topnav{flex-wrap:wrap;align-items:center}
 :root[data-theme="dark"] .solar-session-info.session-expiring{
     color:#fdba74;
 }
+
+/* Dark header branding: remove the white tile and adapt the raster logo. */
+:root[data-theme="dark"] .unified-brand .homelab-logo{
+ background:transparent!important;
+ border-radius:0!important;
+ filter:invert(1) hue-rotate(180deg) brightness(1.15);
+ mix-blend-mode:screen;
+}
