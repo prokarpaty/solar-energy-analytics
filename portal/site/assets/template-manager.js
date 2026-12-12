@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(location.pathname==="/statistics.html"){
    stats.classList.add("active");stats.setAttribute("aria-current","page");
   }
-  const syncStatistics=()=>{stats.textContent=root.lang==="uk"?"Статистика":"Statistics"};
+  const syncStatistics=()=>{stats.textContent=root.lang==="uk"?"Статистика":"Statistic"};
   syncStatistics();
   new MutationObserver(syncStatistics).observe(root,{attributes:true,attributeFilter:["lang"]});
  }
