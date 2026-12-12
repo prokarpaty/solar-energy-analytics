@@ -502,10 +502,17 @@ def send_report(source, language=None):
         except Exception as exc:
             raise DeliveryError("failed", f"Email preparation failed ({type(exc).__name__})") from None
         try:
-            smtp = smtplib.SMTP(host, port, timeout=60)
-            smtp.ehlo()
-            smtp.starttls(context=ssl.create_default_context())
-            smtp.ehlo()
+            encryption = os.environ.get("SMTP_ENCRYPTION", "starttls").lower()
+            if encryption == "ssl":
+                smtp = smtplib.SMTP_SSL(host, port, timeout=60, context=ssl.create_default_context())
+                smtp.ehlo()
+            elif encryption == "starttls":
+                smtp = smtplib.SMTP(host, port, timeout=60)
+                smtp.ehlo()
+                smtp.starttls(context=ssl.create_default_context())
+                smtp.ehlo()
+            else:
+                raise ValueError("Unsupported SMTP encryption")
             smtp.login(username, password)
             submitting = True
             refused = smtp.send_message(message)
