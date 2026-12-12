@@ -137,6 +137,8 @@ def cloudflare_token_expiry_hint(assertion):
     try:
         header = json.loads(base64.urlsafe_b64decode(parts[0] + "=" * (-len(parts[0]) % 4)))
         payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
+        if not isinstance(header, dict) or not isinstance(payload, dict):
+            return None
         if header.get("alg") != "RS256":
             return None
         issuer = payload.get("iss")
