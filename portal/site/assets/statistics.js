@@ -109,6 +109,13 @@ $("profileDay").addEventListener("change",e=>loadProfileForDay(e.target.value));
 document.querySelectorAll("[data-lang]").forEach(el=>el.addEventListener("click",()=>{document.documentElement.lang=el.dataset.lang;window.solarSaveAppearance?.("solar-site-language",el.dataset.lang);window.dispatchEvent(new CustomEvent("solar-language-change",{detail:el.dataset.lang}));applyLanguage()}));
 $("downloadCsv").onclick=()=>{if(!payload||!payload.history?.length)return;const lines=[["period","partial",...series.map(s=>s.key)].join(",")];for(const row of payload.history){lines.push([row.date,row.partial?"true":"false",...series.map(s=>row[s.key]==null?"":String(row[s.key]))].join(","))}const blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);let a=document.createElement("a");a.href=url;a.download="solar-statistics-"+periodValue+".csv";a.click();URL.revokeObjectURL(url)};
 new MutationObserver(()=>applyLanguage()).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
-$("periodValue").value=periodValue;applyLanguage();load();
+window.addEventListener("solar-language-change",e=>{if(e.detail==="uk"||e.detail==="en"){document.documentElement.lang=e.detail;applyLanguage()}});
+async function initializeLanguage(){
+ let preferred=window.solarLanguagePreference?.();
+ if(!preferred){try{const response=await fetch("/api/config",{cache:"no-store",credentials:"same-origin"});if(response.ok){const config=await response.json();preferred=config.language==="uk"?"uk":"en"}}catch(e){}}
+ document.documentElement.lang=window.solarLanguagePreference?.()||preferred||document.documentElement.lang;
+ applyLanguage();
+}
+$("periodValue").value=periodValue;initializeLanguage().then(()=>load());
 setInterval(()=>{const d=dateNow();if(!document.hidden && payload?.period===period && payload?.date===periodValue && (periodValue===d.year+"-"+d.month||periodValue===d.year))load(payload.profile_day)},60000);
 })();
