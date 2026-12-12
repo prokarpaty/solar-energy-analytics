@@ -18,7 +18,7 @@ const t=(en,uk)=>lang()==="uk"?uk:en;
 const svgElement=(tag,attrs={},text="")=>{let e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(text)e.textContent=text;return e;};
 function textNode(svg,x,y,value,extra={}){const e=svgElement("text",{x,y,class:"chart-label",...extra},String(value));svg.append(e);return e}
 const dateNow=()=>{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Kyiv",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());return Object.fromEntries(parts.map(p=>[p.type,p.value]))};
-const now=dateNow();let period="month",periodValue=now.year+"-"+now.month, payload=null,revision=0;
+const now=dateNow();let period="month",periodValue=now.year+"-"+now.month, payload=null,revision=0,lastMonth=periodValue;
 function applyLanguage(){
  const l=lang();
  document.querySelectorAll("[data-en][data-uk]").forEach(el=>{el.textContent=el.dataset[l]});
@@ -94,13 +94,14 @@ function render(data){
 }
 async function loadProfileForDay(day){
  if(!/^20\d{2}-\d{2}-\d{2}$/.test(day))return;
- const query=new URLSearchParams({period,date:periodValue,day});try{const response=await fetch("/api/statistics?"+query,{credentials:"same-origin",cache:"no-store"});if(!response.ok)throw Error("API "+response.status);const data=await response.json();if(data.period!==period||data.date!==periodValue)return;if($("profileDay").value!==day)return;payload=data;render(data)}catch{$("profileCoverage").textContent=t("Unable to load day","Не вдалося завантажити день")}}
+ return load(day);
+}
 let aborter;
 async function load(day){
  const seq=++revision;if(aborter)aborter.abort();aborter=new AbortController();
  $("statsError").hidden=true;
  try{const query=new URLSearchParams({period,date:periodValue,...(day?{day}:{})});const response=await fetch("/api/statistics?"+query,{signal:aborter.signal,credentials:"same-origin",cache:"no-store"});if(!response.ok)throw Error("HTTP "+response.status);const data=await response.json();if(seq!==revision)return;payload=data;render(data)}catch(err){if(err.name==="AbortError"||seq!==revision)return;payload=null;drawEmpty($("profileChart"),t("Data temporarily unavailable","Дані тимчасово недоступні"));drawEmpty($("historyChart"),t("Data temporarily unavailable","Дані тимчасово недоступні"));$("statsError").hidden=false;$("statsError").textContent=t("Statistics could not be loaded: ","Не вдалося завантажити статистику: ")+err.message}}
-function setPeriod(p){period=p;$("periodMonth").classList.toggle("selected",p==="month");$("periodYear").classList.toggle("selected",p==="year");if(p==="month"){periodValue=periodValue.slice(0,7);$("periodValue").type="month";$("periodValue").value=periodValue}else{periodValue=periodValue.slice(0,4);$("periodValue").type="number";$("periodValue").min="2022";$("periodValue").max=now.year;$("periodValue").value=periodValue}load()}
+function setPeriod(p){period=p;$("periodMonth").classList.toggle("selected",p==="month");$("periodYear").classList.toggle("selected",p==="year");if(p==="month"){const d=dateNow();periodValue=periodValue+"-"+lastMonth.slice(5,7);if(periodValue>d.year+"-"+d.month)periodValue=d.year+"-"+d.month;$("periodValue").type="month";$("periodValue").value=periodValue}else{lastMonth=periodValue;periodValue=periodValue.slice(0,4);$("periodValue").type="number";$("periodValue").min="2022";$("periodValue").max=now.year;$("periodValue").value=periodValue}load()}
 function shiftPeriod(n){if(period==="year")periodValue=String(Math.min(Number(now.year),Math.max(2022,Number(periodValue)+n)));else{const [y,m]=periodValue.split("-").map(Number);const d=new Date(Date.UTC(y,m-1+n,1));periodValue=d.toISOString().slice(0,7);if(periodValue>now.year+"-"+now.month)periodValue=now.year+"-"+now.month}$("periodValue").value=periodValue;load()}
 $("periodMonth").onclick=()=>{if(period!=="month")setPeriod("month")};$("periodYear").onclick=()=>{if(period!=="year")setPeriod("year")};$("prevPeriod").onclick=()=>shiftPeriod(-1);$("nextPeriod").onclick=()=>shiftPeriod(1);
 $("periodValue").addEventListener("change",()=>{let value=$("periodValue").value;if(period==="month"&&!/^20\d{2}-(0[1-9]|1[0-2])$/.test(value))return;if(period==="year"&&!/^20\d{2}$/.test(value))return;periodValue=value;load()});
@@ -109,5 +110,5 @@ document.querySelectorAll("[data-lang]").forEach(el=>el.addEventListener("click"
 $("downloadCsv").onclick=()=>{if(!payload||!payload.history?.length)return;const lines=[["period","partial",...series.map(s=>s.key)].join(",")];for(const row of payload.history){lines.push([row.date,row.partial?"true":"false",...series.map(s=>row[s.key]==null?"":String(row[s.key]))].join(","))}const blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);let a=document.createElement("a");a.href=url;a.download="solar-statistics-"+periodValue+".csv";a.click();URL.revokeObjectURL(url)};
 new MutationObserver(()=>applyLanguage()).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]});
 $("periodValue").value=periodValue;applyLanguage();load();
-setInterval(()=>{const d=dateNow();if(!document.hidden && (periodValue===d.year+"-"+d.month||periodValue===d.year))load($("profileDay").value)},60000);
+setInterval(()=>{const d=dateNow();if(!document.hidden && payload?.period===period && payload?.date===periodValue && (periodValue===d.year+"-"+d.month||periodValue===d.year))load(payload.profile_day)},60000);
 })();
