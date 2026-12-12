@@ -212,7 +212,8 @@ def _historical_reports(start, end):
                     rows = [v for k, v in sorted(records.items()) if lo <= k < hi]
                     metric = summarize_energy(rows, day_start, day_end)
                     energy[role] = metric
-                    raw["energy"][ident] = [v for v in rows if v["start"] == lo or v["start"]-3600000 in records]
+                    if ident:
+                        raw["energy"][ident] = [v for v in rows if v["start"] == lo or v["start"]-3600000 in records]
                 raw["measurements"]["sensor.inverter_battery"] = [v for k,v in soc_rows.items() if lo <= k < hi]
                 if any(raw["energy"].values()) or raw["measurements"]["sensor.inverter_battery"]:
                     result[cursor.isoformat()] = {"energy": energy, "raw": raw, "partial": any(v.get("status") != "complete" for v in energy.values()), "recovered": True}
@@ -285,7 +286,10 @@ def statistics(query):
         for item in grouped.values():
             counts = item.pop("_counts")
             for role in ROLES:
-                item[role] = round(item[role], 3) if counts[role] == item["days"] else None
+                item[role] = round(item[role], 3) if counts[role] else None
+                if counts[role] != item["days"]:
+                    item["partial"] = True
+            item["coverage"] = counts
             history.append(item)
     else:
         history = rows
