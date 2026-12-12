@@ -63,6 +63,18 @@ class StatisticsTests(unittest.TestCase):
         self.assertEqual(result["history"][0]["production"], 4)
         self.assertEqual(result["available_days"], ["2026-11-30", "2026-12-09"])
 
+    def test_current_day_included(self):
+        from unittest.mock import patch
+        today = datetime.now(api.KYIV).date().isoformat()
+        live = {"energy": {"production": {"total": 12.5, "status": "complete"}},
+                "raw": {}, "partial": True}
+        with patch.object(api, "_current_report", return_value=live):
+            result = api.statistics({"period": ["month"], "date": [today[:7]]})
+        self.assertEqual(result["profile_day"], today)
+        self.assertEqual(result["history"][-1]["production"], 12.5)
+        self.assertTrue(result["history"][-1]["partial"])
+        self.assertIsNone(result["profile"][-1]["production"])
+
     def test_invalid_date_rejected(self):
         for value in ("../../etc", "2026-00", "2026-13", "3000-01"):
             with self.assertRaises(ValueError):
