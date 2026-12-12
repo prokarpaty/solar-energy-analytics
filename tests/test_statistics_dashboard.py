@@ -75,6 +75,33 @@ class StatisticsTests(unittest.TestCase):
         self.assertTrue(result["history"][-1]["partial"])
         self.assertIsNone(result["profile"][-1]["production"])
 
+    def test_live_recorder_modern_metadata(self):
+        from unittest.mock import patch, MagicMock
+        import types
+        now = datetime(2026, 12, 12, 14, 30, tzinfo=api.KYIV)
+        start = int(now.replace(hour=0, minute=0).timestamp()*1000)
+        ident = "sensor.inverter_total_production"
+        soc = "sensor.inverter_battery"
+        row = {"start": start, "end": start+3600000, "change": 2.5}
+        client = MagicMock()
+        client.__enter__.return_value = client
+        client.request.return_value = [
+            {"statistic_id": ident, "statistics_unit_of_measurement": "kWh", "display_unit_of_measurement": "kWh"},
+            {"statistic_id": soc, "statistics_unit_of_measurement": "%", "display_unit_of_measurement": "%"},
+        ]
+        client.statistics.side_effect = [{ident: [row]}, {soc: [{"start": start, "end": start+3600000, "mean": 81}]}]
+        fake = types.SimpleNamespace(HAClient=lambda: client, CONFIG={"energy": {"production": ident}, "battery_bank": {"soc": soc}}, valid_rows=lambda rows, *args: {r["start"]: r for r in rows})
+        sys.path.insert(0, str(BASE / "scripts"))
+        try:
+            with patch.dict(sys.modules, {"ha_client": fake}), patch.dict("os.environ", {"HA_URL": "http://localhost:8123", "HA_TOKEN_FILE": "/unused"}), patch("secret_reader.read_secret", return_value="test"), patch("ha_connection.rest_open") as rest:
+                rest.return_value.__enter__.return_value.read.return_value = b"[]"
+                profile = api._series(api._today_report(now))
+            self.assertEqual(profile[0]["production"], 2.5)
+            self.assertEqual(profile[0]["soc"], 81)
+            self.assertIsNone(profile[14]["production"])
+        finally:
+            sys.path.remove(str(BASE / "scripts"))
+
     def test_invalid_date_rejected(self):
         for value in ("../../etc", "2026-00", "2026-13", "3000-01"):
             with self.assertRaises(ValueError):
