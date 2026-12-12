@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(sessionExpires>0){
    const remaining=Math.max(0,sessionExpires-Math.floor(Date.now()/1000));
    sessionInfo.textContent=(uk?"Термін дії токена: ":"Token expires in: ")+Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0");
-   if(remaining===0)refreshIdentity();
+   if(remaining===0){sessionExpires=0;refreshIdentity()}
   }else{
    sessionInfo.textContent=uk?"Cloudflare Access · Активно":"Cloudflare Access · Active";
   }
@@ -58,8 +58,17 @@ document.addEventListener("DOMContentLoaded",()=>{
    if(typeof data?.email==="string")email=data.email.slice(0,254);
    // Only show a countdown when Cloudflare actually supplies an expiry.
    // Identity metadata alone is not proof of application-token expiration.
-   const expiry=Number(data?.exp??data?.expires_at);
-   sessionExpires=Number.isFinite(expiry)&&expiry>Math.floor(Date.now()/1000)?expiry:0;
+   // The identity endpoint confirms who is signed in. The separately
+   // protected portal endpoint provides an app-token expiry hint only.
+   let expiry=0;
+   try{
+    const tokenResponse=await fetch("/api/session",{credentials:"same-origin",cache:"no-store",redirect:"manual"});
+    if(tokenResponse.ok){
+     const tokenInfo=await tokenResponse.json();
+     if(Number.isSafeInteger(tokenInfo?.expires_at))expiry=tokenInfo.expires_at;
+    }
+   }catch{}
+   sessionExpires=expiry>Math.floor(Date.now()/1000)?expiry:0;
    syncAccount();renderSessionStatus();
   }catch{renderSessionStatus()}
  }
