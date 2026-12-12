@@ -151,7 +151,9 @@ def statistics(query):
             history.append(item)
     else:
         history = rows
-    return {"period": period, "date": value, "profile_day": selected_day,
+    return {"period": period, "date": value,
+            "available_days": [row["date"] for row in rows],
+            "profile_day": selected_day,
             "profile_resolution": "hourly report statistics",
             "profile": _series(profile_report) if profile_report else [],
             "history": history, "days_with_reports": len(rows),
