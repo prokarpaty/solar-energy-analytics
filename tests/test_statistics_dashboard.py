@@ -102,6 +102,23 @@ class StatisticsTests(unittest.TestCase):
         finally:
             sys.path.remove(str(BASE / "scripts"))
 
+    def test_recovered_history_preserves_archive(self):
+        from unittest.mock import patch
+        self.store("2026-12-09", 3)
+        ts = int(datetime.fromisoformat("2026-12-08T12:00:00+02:00").timestamp()*1000)
+        recovered = {"energy": {"production": {"total": 7, "status": "complete"}},
+                     "raw": {"energy": {"sensor.inverter_total_production": [{"start": ts, "change": 2}]}},
+                     "partial": True}
+        with patch.object(api, "_recover", return_value={"2026-12-08": recovered, "2026-12-09": recovered}), patch.object(api, "_current_report", return_value=None):
+            data = api.statistics({"period": ["month"], "date": ["2026-12"], "day": ["2026-12-08"]})
+            annual = api.statistics({"period": ["year"], "date": ["2026"]})
+        self.assertEqual(data["available_days"], ["2026-12-08", "2026-12-09"])
+        self.assertEqual(data["history"][1]["production"], 3)
+        self.assertEqual(data["profile"][12]["production"], 2)
+        self.assertEqual(annual["history"][0]["production"], 10)
+        self.assertEqual(annual["history"][0]["coverage"]["consumption"], 1)
+        self.assertTrue(annual["history"][0]["partial"])
+
     def test_invalid_date_rejected(self):
         for value in ("../../etc", "2026-00", "2026-13", "3000-01"):
             with self.assertRaises(ValueError):
