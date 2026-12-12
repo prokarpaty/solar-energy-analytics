@@ -347,3 +347,28 @@ header .topnav{flex-wrap:wrap;align-items:center}
  filter:invert(1) hue-rotate(180deg) brightness(1.15);
  mix-blend-mode:screen;
 }
+
+/* Unified portal layout, based on Report Library. */
+:root{--portal-width:1390px;--portal-gutter:26px;--portal-hero-top:42px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-template=professional]{--portal-width:1600px}
+:root[data-template=minimal]{--portal-width:1100px}
+:root[data-template=compact]{--portal-width:1800px;--portal-hero-top:18px}
+:root[data-template=nordic]{--portal-width:1150px}
+:root:has(.unified-header) :is(body > main, .unified-header-inner, body > .appearance-bar, footer > .shell){box-sizing:border-box;width:100%;max-width:var(--portal-width)!important;margin-inline:auto;padding-inline:var(--portal-gutter)!important}
+:root:has(.unified-header) body > main{padding-top:0}
+:root:has(.unified-header) body > .appearance-bar{display:flex;align-items:center;gap:12px;margin-top:12px;padding-block:8px}
+:root:has(.unified-header) .appearance-languages{margin-inline-start:auto;align-items:center}
+:root:has(.unified-header) .appearance-theme{order:0;margin:0}
+:root:has(.unified-header) .appearance-options{order:1}
+:root:has(.unified-header) :is(main > .hero,main > .headline,main > .stats-heading){padding:var(--portal-hero-top) 0 27px}
+:root:has(.unified-header) :is(.hero,.headline,.stats-heading) h1{font-size:clamp(31px,4.3vw,47px);line-height:1.11;letter-spacing:-.06em;font-weight:790}
+:root:has(.unified-header) :is(.hero p,.headline .lead,.stats-heading .lead){font-size:15px;line-height:1.7}
+:root[data-template=professional] .analytics-panel{border-radius:5px;box-shadow:none}
+:root[data-template=professional][data-theme=light]:has(.unified-header){background:#f6f8fb}
+:root[data-template=professional][data-theme=light]:has(.unified-header) body{background:#f6f8fb;color:#18283d}
+:root[data-template=professional][data-theme=dark]:has(.unified-header){background:#101c2b}
+:root[data-template=professional][data-theme=dark]:has(.unified-header) body{background:#101c2b;color:#eaf3ff}
+:root[data-template=professional][data-theme=light] :is(.tile,.panel,.analytics-panel,.stat){background:#fff;border-color:#e4eaf1}
+:root[data-template=professional][data-theme=dark] :is(.tile,.panel,.analytics-panel,.stat){background:#17283b;border-color:#35485d}
+:root[data-template=professional] :is(.tile,.stat){border-top:3px solid #3985a9}
+@media(max-width:700px){:root{--portal-gutter:15px;--portal-hero-top:33px}:root:has(.unified-header) body > .appearance-bar{gap:8px}}
