@@ -321,3 +321,21 @@ header .topnav{flex-wrap:wrap;align-items:center}
 .outage-manual button:disabled{opacity:.5;cursor:not-allowed}
 #scheduleGroups[hidden]{display:none}
 @media(max-width:510px){.outage-controls{grid-template-columns:1fr}.outage-controls label,.outage-controls select{grid-row:auto}.outage-manual{flex-wrap:wrap}.outage-manual label{width:100%}}
+
+/* Verified Cloudflare session */
+.solar-session-info{
+    display:block;
+    font-size:11px;
+    line-height:1.5;
+    margin:0 0 12px;
+    opacity:.8;
+    font-variant-numeric:tabular-nums;
+}
+.solar-session-info.session-expiring{
+    color:#c2410c;
+    font-weight:700;
+    opacity:1;
+}
+:root[data-theme="dark"] .solar-session-info.session-expiring{
+    color:#fdba74;
+}
