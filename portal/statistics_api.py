@@ -98,11 +98,74 @@ def _series(report):
              "soc": soc.get(f"{hour:02d}:00")} for hour in range(24)]
 
 
+def _today_report(now):
+    """Live daily counters and completed Recorder hours; never persist a report."""
+    import os
+    if not os.getenv("HA_URL") or not os.getenv("HA_TOKEN_FILE"):
+        return None
+    from ha_client import HAClient, CONFIG, valid_rows
+    from ha_connection import rest_open
+    from secret_reader import read_secret
+    from unit_normalization import normalize_rows, response_unit
+    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    end = now.replace(minute=0, second=0, microsecond=0)
+    energy = {}
+    raw = {"energy": {}, "measurements": {}}
+    with rest_open(os.environ["HA_URL"], "/api/states",
+                   read_secret(os.environ["HA_TOKEN_FILE"]), timeout=8) as response:
+        states = json.loads(response.read(8_000_001))
+    byid = {item["entity_id"]: item for item in states if isinstance(item, dict) and "entity_id" in item}
+    for role in ROLES:
+        item = byid.get(CONFIG.get("energy_daily", {}).get(role), {})
+        unit = item.get("attributes", {}).get("unit_of_measurement")
+        value = _num(item.get("state"))
+        scale = {"Wh": .001, "kWh": 1, "MWh": 1000}.get(unit)
+        updated = item.get("last_updated", "")
+        try:
+            fresh = datetime.fromisoformat(updated).astimezone(KYIV).date() == now.date()
+        except (ValueError, TypeError):
+            fresh = False
+        energy[role] = {"total": round(value * scale, 3) if fresh and scale and value is not None and value >= 0 else None, "status": "complete"}
+    if end > start:
+        ids = {role: CONFIG.get("energy", {}).get(role) for role in ROLES}
+        soc = CONFIG.get("battery_bank", {}).get("soc")
+        with HAClient() as ha:
+            ha.ws.settimeout(8)
+            registry = {m["statistic_id"]: m for m in ha.request("recorder/list_statistic_ids")}
+            counters = ha.statistics([v for v in ids.values() if v], start, end, ["change", "sum"])
+            measurements = ha.statistics([soc], start, end, ["mean"]) if soc else {}
+        for role, ident in ids.items():
+            meta = registry.get(ident, {})
+            unit = meta.get("unit_of_measurement")
+            if unit not in ("Wh", "kWh", "MWh"):
+                continue
+            try:
+                rows = normalize_rows(counters.get(ident, []), response_unit(meta, unit))
+            except ValueError:
+                continue
+            records = valid_rows(rows, start, end)
+            # Do not allocate a multi-hour counter jump to one hour.
+            raw["energy"][ident] = [row for key, row in sorted(records.items())
+                if key == int(start.timestamp()*1000) or key-3600000 in records]
+        if soc and registry.get(soc, {}).get("unit_of_measurement") == "%":
+            raw["measurements"]["sensor.inverter_battery"] = list(valid_rows(measurements.get(soc, []), start, end).values())
+    return {"energy": energy, "raw": raw, "partial": True}
+
+
+def _current_report(now):
+    try:
+        return _today_report(now)
+    except Exception:
+        # Preserve historical availability when HA is offline.
+        return None
+
+
 def statistics(query):
     period = query.get("period", ["month"])[0]
     if period not in ("month", "year"):
         raise ValueError("Invalid statistics period")
-    today = datetime.now(KYIV).date()
+    now = datetime.now(KYIV)
+    today = now.date()
     value = query.get("date", [today.strftime("%Y-%m") if period == "month" else today.strftime("%Y")])[0]
     if period == "month":
         if not re.fullmatch(r"20\d{2}-(0[1-9]|1[0-2])", value):
@@ -118,20 +181,21 @@ def statistics(query):
     if start > today or start < today - timedelta(days=366 * 4):
         raise ValueError("Date outside supported archive")
     end = min(end, today + timedelta(days=1))
+    live = _current_report(now) if start <= today < end else None
     rows = []
     cursor = start
     while cursor < end:
         filename_date = cursor.isoformat()
-        report = _daily(filename_date)
+        report = live if cursor == today and live is not None else _daily(filename_date)
         if report:
-            rows.append({"date": filename_date, **_totals(report)})
+            rows.append({"date": filename_date, **_totals(report), "partial": bool(report.get("partial"))})
         cursor += timedelta(days=1)
     requested_day = query.get("day", [""])[0]
     if requested_day and (not re.fullmatch(r"20\d{2}-\d{2}-\d{2}", requested_day)
                           or requested_day < start.isoformat() or requested_day >= end.isoformat()):
         raise ValueError("Invalid profile day")
     selected_day = requested_day or (rows[-1]["date"] if rows else "")
-    profile_report = _daily(selected_day) if selected_day else None
+    profile_report = live if selected_day == today.isoformat() and live is not None else (_daily(selected_day) if selected_day else None)
     if period == "year":
         grouped = {}
         for row in rows:
@@ -139,6 +203,7 @@ def statistics(query):
             item = grouped.setdefault(key, {"date": key, "days": 0, **{role: 0.0 for role in ROLES},
                                              "_counts": {role: 0 for role in ROLES}})
             item["days"] += 1
+            item["partial"] = item.get("partial", False) or row["partial"]
             for role in ROLES:
                 if row[role] is not None:
                     item[role] += row[role]
@@ -157,4 +222,4 @@ def statistics(query):
             "profile_resolution": "hourly report statistics",
             "profile": _series(profile_report) if profile_report else [],
             "history": history, "days_with_reports": len(rows),
-            "source": "archived daily reports", "timezone": "Europe/Kyiv"}
+            "source": "Home Assistant Recorder and archived daily reports", "timezone": "Europe/Kyiv"}
