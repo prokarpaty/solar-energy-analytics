@@ -107,6 +107,7 @@ def _today_report(now):
     from ha_connection import rest_open
     from secret_reader import read_secret
     from unit_normalization import normalize_rows, response_unit
+    from sensor_validation import statistics_unit
     start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     end = now.replace(minute=0, second=0, microsecond=0)
     energy = {}
@@ -136,7 +137,7 @@ def _today_report(now):
             measurements = ha.statistics([soc], start, end, ["mean"]) if soc else {}
         for role, ident in ids.items():
             meta = registry.get(ident, {})
-            unit = meta.get("unit_of_measurement")
+            unit = statistics_unit(meta)
             if unit not in ("Wh", "kWh", "MWh"):
                 continue
             try:
@@ -147,7 +148,7 @@ def _today_report(now):
             # Do not allocate a multi-hour counter jump to one hour.
             raw["energy"][ident] = [row for key, row in sorted(records.items())
                 if key == int(start.timestamp()*1000) or key-3600000 in records]
-        if soc and registry.get(soc, {}).get("unit_of_measurement") == "%":
+        if soc and statistics_unit(registry.get(soc, {})) == "%" and registry[soc].get("display_unit_of_measurement", "%") == "%":
             raw["measurements"]["sensor.inverter_battery"] = list(valid_rows(measurements.get(soc, []), start, end).values())
     return {"energy": energy, "raw": raw, "partial": True}
 
