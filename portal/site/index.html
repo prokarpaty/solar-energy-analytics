@@ -123,7 +123,7 @@ footer{background:white;border-top:1px solid var(--line);font-size:12px;color:#8
 <script src="/assets/template-manager.js?v=20261212-statistics"></script>
 <style id="homelab-logo-style">.unified-brand .homelab-logo{display:block;width:clamp(112px,18vw,180px);height:auto;max-height:54px;object-fit:contain;background:#fff;border-radius:7px;padding:4px;box-sizing:border-box}.unified-brand .homelab-logo-uk{display:none}html[lang^="uk"] .unified-brand .homelab-logo-en{display:none}html[lang^="uk"] .unified-brand .homelab-logo-uk{display:block}</style></head>
 <body>
-<header class="unified-header"><div class="shell unified-header-inner"><a class="unified-brand" href="/"><img class="homelab-logo homelab-logo-en" src="/assets/homelab-energy-en.png" alt="HomeLab Energy"><img class="homelab-logo homelab-logo-uk" src="/assets/homelab-energy-uk.png?v=3" alt="Домашня Енергія"></a><nav class="topnav unified-nav" aria-label="Main navigation"><a href="/live.html" id="liveNavigation">Live energy</a><a href="/index.html" id="navReports" class="active" aria-current="page">Report library</a><a id="navScheduler" href="/scheduler.html">Scheduler</a></nav></div></header>
+<header class="unified-header"><div class="shell unified-header-inner"><a class="unified-brand" href="/"><img class="homelab-logo homelab-logo-en" src="/assets/homelab-energy-en.png" alt="HomeLab Energy"><img class="homelab-logo homelab-logo-uk" src="/assets/homelab-energy-uk.png?v=3" alt="Домашня Енергія"></a><nav class="topnav unified-nav" aria-label="Main navigation"><a href="/live.html" id="liveNavigation">Live energy</a><a href="/index.html" id="navReports" class="active" aria-current="page">Report library</a><a id="navScheduler" hidden style="display:none" aria-hidden="true" tabindex="-1"></a></nav></div></header>
 <main class="shell">
   <section class="hero" aria-labelledby="page-title">
     <div class="eyebrow">REPORT CENTER / ЦЕНТР ЗВІТНОСТІ</div>
@@ -352,5 +352,5 @@ async function boot(){
 window.addEventListener("solar-language-change",e=>{LANG=e.detail;translateStatic();activate(selected);load();});
 boot();
 </script>
-<script src="/assets/admin-menu.js" defer></script><script src="/assets/settings-navigation.js?v=1"></script></body>
+<script src="/assets/admin-menu.js" defer></script><script src="/assets/settings-navigation.js?v=3"></script></body>
 </html>
