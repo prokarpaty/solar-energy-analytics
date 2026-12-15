@@ -10,8 +10,12 @@ services:
     env_file:
       - .env
     environment:
+      TV_ACCESS_ISSUER: "${TV_ACCESS_ISSUER:-}"
+      TV_ACCESS_AUDIENCE: "${TV_ACCESS_AUDIENCE:-}"
+      TV_ACCESS_CLIENT_ID: "${TV_ACCESS_CLIENT_ID:-}"
       REPORT_LANGUAGE: "${REPORT_LANGUAGE:-en}"
     volumes:
+      - ./portal/device_api.py:/app/portal/device_api.py:ro
       - ./portal/app.py:/app/portal/app.py:ro
       - ./config/sensors.yaml:/app/config/sensors.yaml:ro
       - ./scripts/ha_client.py:/app/scripts/ha_client.py:ro

@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit, parse_qs
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_api import snapshot
+import device_api
 from statistics_api import statistics
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import smtp_settings
@@ -316,6 +317,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_GET(self):
+        if urlsplit(self.path).path == "/api/device/v1/live":
+            if not device_api.authorized(self.headers.get("Cf-Access-Jwt-Assertion", "")):
+                self.scheduler_json(403, {"error":"device_forbidden"})
+                return
+            try:
+                self.scheduler_json(200, device_api.payload())
+            except Exception:
+                self.scheduler_json(503, {"error":"live_unavailable"})
+            return
         if self.smtp_route("GET"):
             return
         path = urlsplit(self.path).path
