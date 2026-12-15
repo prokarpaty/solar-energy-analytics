@@ -19,9 +19,11 @@
   if(type === "select") for(const value of ["starttls","ssl"]) { const o=document.createElement("option"); o.value=value; o.textContent=value.toUpperCase(); input.append(o); }
   else input.type=type;
   if(type==="password") input.autocomplete="new-password";
+  if(type==="checkbox") label.classList.add("smtp-toggle");
   inputs[name]=input; label.append(input); document.getElementById("smtpInputs").append(label);
  }
  function localize() {
+  document.getElementById("smtpIntro").textContent=tr("Configure email delivery for scheduled and manual reports.","Налаштуйте надсилання планових і ручних звітів.");
   document.getElementById("smtpHeading").textContent=tr("SMTP settings","Налаштування SMTP");
   document.getElementById("smtpSave").textContent=tr("Save SMTP","Зберегти SMTP");
   document.getElementById("smtpTest").textContent=tr("Send test email","Надіслати тестовий лист");
@@ -46,8 +48,8 @@
  function fill(c) { for(const [k,input] of Object.entries(inputs)) {
   if(k==="password") { input.value=""; input.placeholder=c.password_configured?tr("Saved password","Пароль збережено"):tr("Password not configured","Пароль не налаштовано"); } else if(input.type==="checkbox") input.checked=c[k]==="true"; else input.value=c[k]||"";
  } }
- async function run(action) { fields.disabled=true; try{await action();}catch(e){status.textContent=tr("Request failed: ","Помилка: ")+e.message;}finally{fields.disabled=false;} }
- api("GET").then(c=>{fill(c); fields.disabled=false;}).catch(e=>{status.textContent=tr("SMTP settings unavailable: ","Налаштування SMTP недоступні: ")+e.message;});
+ async function run(action) { fields.disabled=true; try{await action();status.dataset.state="success";}catch(e){status.dataset.state="error";status.textContent=tr("Request failed: ","Помилка: ")+e.message;}finally{fields.disabled=false;} }
+ api("GET").then(c=>{fill(c); fields.disabled=false;}).catch(e=>{status.dataset.state="error";status.textContent=tr("SMTP settings unavailable: ","Налаштування SMTP недоступні: ")+e.message;});
  form.addEventListener("submit",e=>{e.preventDefault();run(async()=>{const data={}; for(const [k,input] of Object.entries(inputs)) data[k]=input.type==="checkbox"?String(input.checked):input.value; fill(await api("PUT","",data));status.textContent=tr("Saved","Збережено");});});
  document.getElementById("smtpTest").addEventListener("click",()=>run(async()=>{await api("POST","/test",{});status.textContent=tr("SMTP server accepted test email","SMTP сервер прийняв тестовий лист");}));
 })();

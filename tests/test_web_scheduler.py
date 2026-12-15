@@ -87,7 +87,11 @@ reports:
         for path in ("index.html","live.html","scheduler.html"):
             text = (ROOT / "portal/site" / path).read_text()
             header = text.split("</header>", 1)[0]
-            self.assertIn('href="/scheduler.html"', header)
+            self.assertNotIn('href="/scheduler.html"', header)
+            self.assertIn('settings-navigation.js', text)
+        navigation = (ROOT / "portal/site/assets/settings-navigation.js").read_text()
+        self.assertIn("a.href='/settings.html'", navigation)
+        self.assertIn("navSettings", navigation)
         self.assertIn("solar-language-change",
                       (ROOT / "portal/site/assets/scheduler.js").read_text())
 

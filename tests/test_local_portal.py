@@ -36,7 +36,7 @@ class LocalPortalTests(unittest.TestCase):
         import os
         from unittest.mock import patch
 
-        class Request:
+        class Request(portal.Handler):
             path = "/api/config"
             def __init__(self):
                 self.wfile = io.BytesIO()

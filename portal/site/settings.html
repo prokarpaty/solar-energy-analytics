@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/assets/templates.css?v=20261212-unified-layout-1">
 <script src="/assets/template-manager.js?v=20261212-statistics"></script>
 <script defer src="/assets/scheduler.js?v=1"></script>
-<style id="homelab-logo-style">.unified-brand .homelab-logo{display:block;width:clamp(112px,18vw,180px);height:auto;max-height:54px;object-fit:contain;background:#fff;border-radius:7px;padding:4px;box-sizing:border-box}.unified-brand .homelab-logo-uk{display:none}html[lang^="uk"] .unified-brand .homelab-logo-en{display:none}html[lang^="uk"] .unified-brand .homelab-logo-uk{display:block}</style></head>
+<style id="homelab-logo-style">.unified-brand .homelab-logo{display:block;width:clamp(112px,18vw,180px);height:auto;max-height:54px;object-fit:contain;background:#fff;border-radius:7px;padding:4px;box-sizing:border-box}.unified-brand .homelab-logo-uk{display:none}html[lang^="uk"] .unified-brand .homelab-logo-en{display:none}html[lang^="uk"] .unified-brand .homelab-logo-uk{display:block}</style><link rel="stylesheet" href="/assets/report-settings.css?v=1"></head>
 <body>
 <header class="unified-header">
 <div class="shell unified-header-inner">
@@ -58,17 +58,19 @@
 <section class="panel"><h2 data-i18n="audit">Configuration history</h2><div id="auditRows"></div></section>
 <section class="panel" id="smtpPanel">
 <h2 id="smtpHeading">SMTP settings</h2>
+<p class="report-settings-intro" id="smtpIntro">Configure email delivery for scheduled and manual reports.</p>
 <form id="smtpForm">
 <fieldset id="smtpFields" disabled>
 <div class="settings-grid" id="smtpInputs"></div>
 <div class="actions"><button type="submit" class="primary" id="smtpSave">Save SMTP</button>
 <button type="button" id="smtpTest">Send test email</button></div>
 </fieldset></form>
-<p id="smtpStatus" role="status" aria-live="polite"></p>
+<p id="smtpStatus" class="report-settings-status" role="status" aria-live="polite"></p>
 </section>
-<script defer src="/assets/smtp-settings.js?v=2"></script>
+<script defer src="/assets/smtp-settings.js?v=3"></script>
 <section class="panel" id="manualPanel">
 <h2 id="manualHeading">Manual reports</h2>
+<p class="report-settings-intro" id="manualIntro">Generate, download or resend a completed reporting period.</p>
 <form id="manualForm"><fieldset id="manualFields" disabled>
 <div class="settings-grid">
 <label><span id="manualPeriodLabel">Period</span><select id="manualPeriod"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></label>
@@ -79,7 +81,7 @@
 <label class="check-label"><input id="manualRegenerate" type="checkbox"><span id="manualRegenerateLabel">Regenerate existing report</span></label></div>
 <p id="manualPeriodInfo" role="status"></p>
 <div class="actions"><button class="primary" id="manualSubmit" type="submit">Generate report</button><button id="manualRefresh" type="button">Refresh history</button></div>
-</fieldset></form><p role="status" id="manualStatus"></p><div id="manualHistory"></div>
-</section><script defer src="/assets/manual-reports.js?v=2"></script>
+</fieldset></form><p role="status" class="report-settings-status" id="manualStatus"></p><div id="manualHistory"></div>
+</section><script defer src="/assets/manual-reports.js?v=3"></script>
 </main>
 <script src="/assets/settings-navigation.js?v=3"></script></body></html>
