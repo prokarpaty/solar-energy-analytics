@@ -251,6 +251,10 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def do_DELETE(self):
+        if (self.headers.get("Authorization", "").startswith("Bearer ")
+                and urlsplit(self.path).path != "/api/device/v2/live"):
+            self.scheduler_json(403, {"error":"device_scope_forbidden"})
+            return
         if urlsplit(self.path).path != "/api/admin/users" or google_users is None:
             self.send_error(404)
             return
@@ -271,6 +275,10 @@ class Handler(BaseHTTPRequestHandler):
             self.scheduler_json(503, {"error": "users_unavailable"})
 
     def do_PUT(self):
+        if (self.headers.get("Authorization", "").startswith("Bearer ")
+                and urlsplit(self.path).path != "/api/device/v2/live"):
+            self.scheduler_json(403, {"error":"device_scope_forbidden"})
+            return
         if self.smtp_route("PUT"):
             return
         if urlsplit(self.path).path == "/api/admin/users":
@@ -329,12 +337,20 @@ class Handler(BaseHTTPRequestHandler):
             self.scheduler_json(503, {"error": "scheduler_unavailable"})
 
     def do_POST(self):
+        if (self.headers.get("Authorization", "").startswith("Bearer ")
+                and urlsplit(self.path).path != "/api/device/v2/live"):
+            self.scheduler_json(403, {"error":"device_scope_forbidden"})
+            return
         if tv_pairing.route(self, "POST"):
             return
         if not self.smtp_route("POST"):
             self.send_error(404)
 
     def do_GET(self):
+        if (self.headers.get("Authorization", "").startswith("Bearer ")
+                and urlsplit(self.path).path != "/api/device/v2/live"):
+            self.scheduler_json(403, {"error":"device_scope_forbidden"})
+            return
         if tv_pairing.route(self, "GET"):
             return
         if urlsplit(self.path).path == "/api/device/v1/live":
