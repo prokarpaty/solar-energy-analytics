@@ -205,7 +205,11 @@ class Handler(BaseHTTPRequestHandler):
                     self.scheduler_json(403, {"error": "forbidden"})
                     return True
             if route == "/api/settings/manual-reports" and method == "GET":
-                result = manual_reports.history()
+                query = parse_qs(urlsplit(self.path).query)
+                if "period" in query and "date" in query:
+                    result = manual_reports.inspect_period(query["period"][0],query["date"][0])
+                else:
+                    result = manual_reports.history()
             elif route == "/api/settings/manual-reports" and method == "POST":
                 size = int(self.headers.get("Content-Length", "0"))
                 if not 0 < size <= 1024:
@@ -228,7 +232,14 @@ class Handler(BaseHTTPRequestHandler):
             self.scheduler_json(200, result)
         except BlockingIOError:
             self.scheduler_json(429, {"error": "test_rate_limited"})
-        except (ValueError, KeyError, TypeError):
+        except ValueError as exc:
+            errors = {"Report period is not complete": "report_period_incomplete",
+                      "SMTP password required": "smtp_password_required",
+                      "Password required": "smtp_password_required",
+                      "Host not allowed": "smtp_host_not_allowed",
+                      "Unsupported SMTP port": "smtp_port_invalid"}
+            self.scheduler_json(400, {"error": errors.get(str(exc), "invalid_smtp_configuration")})
+        except (KeyError, TypeError):
             self.scheduler_json(400, {"error": "invalid_smtp_configuration"})
         except Exception:
             self.scheduler_json(503, {"error": "smtp_unavailable"})

@@ -392,7 +392,7 @@ def update_job(conn, report_id, status,
     conn.commit()
 
 
-def run_script(script, *args):
+def run_script(script, *args, env=None):
 
     command = [
         sys.executable,
@@ -408,6 +408,7 @@ def run_script(script, *args):
         command,
         check=True,
         timeout=1800,
+        env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL
     )
@@ -728,6 +729,35 @@ def show_schedule():
             break
 
 
+def has_delivery_record(source):
+    history = LOGS / "email-delivery.log"
+    if not history.is_file():
+        return False
+    marker = f"SUCCESS | {source.name} | Message-ID:"
+    with history.open(encoding="utf-8", errors="replace") as stream:
+        return any(marker in line for line in stream)
+
+
+def regenerate_manual_bundle(job, reference, source):
+    import tempfile
+    from report_integrity import load_manifest
+    secure_report_directory(source.parent)
+    with tempfile.TemporaryDirectory(prefix=".manual-",dir=source.parent) as temporary:
+        env = {**os.environ,"REPORT_DIRECTORY":temporary}
+        candidate = Path(temporary)/job["period"]/source.name
+        run_script("generate_report.py","--type",job["period"],"--as-of",job["reference"],env=env)
+        run_script("render_report.py",candidate,"--language",job["language"])
+        statistics_ready(candidate,expected=(job["period"],reference))
+        load_manifest(candidate)
+        extensions = (".json",".html",".pdf",".manifest.json")
+        for ext in extensions:
+            if not candidate.with_suffix(ext).is_file():
+                raise ValueError("Incomplete regenerated bundle")
+        source.with_suffix(".manifest.json").unlink(missing_ok=True)
+        for ext in extensions:
+            os.replace(candidate.with_suffix(ext),source.with_suffix(ext))
+
+
 def process_manual_report(conn):
     import manual_reports
     job = manual_reports.claim()
@@ -741,9 +771,12 @@ def process_manual_report(conn):
         report_id, source = report_details(job["period"], reference)
         manual_reports.change(ident, "generating", report_id)
         # Never overwrite an already published bundle simply to send it again.
-        if not all(source.with_suffix(ext).is_file() for ext in (".json",".pdf",".html",".manifest.json")):
-            run_script("generate_report.py", "--type", job["period"], "--as-of", job["reference"])
-            run_script("render_report.py", source, "--language", job["language"])
+        from report_integrity import load_manifest
+        existing = all(source.with_suffix(ext).is_file() for ext in (".json",".pdf",".html",".manifest.json"))
+        if job["regenerate"] or not existing:
+            regenerate_manual_bundle(job, reference, source)
+        elif load_manifest(source)["language"] != job["language"]:
+            run_script("render_report.py",source,"--language",job["language"])
         stage = "validation"
         missing = statistics_ready(source, expected=(job["period"],reference))
         if not job["email"]:
@@ -752,19 +785,43 @@ def process_manual_report(conn):
         if missing:
             manual_reports.change(ident,"failed",report_id,"incomplete_data")
             return True
-        if not smtp_delivery_enabled():
-            manual_reports.change(ident,"failed",report_id,"smtp_disabled")
+        import smtp_settings
+        try:
+            smtp_settings.password(smtp_settings.load())
+        except ValueError:
+            manual_reports.change(ident,"failed",report_id,"smtp_password_required")
             return True
         scheduled = conn.execute("SELECT status FROM jobs WHERE report_id=?", (report_id,)).fetchone()
         if (scheduled and scheduled["status"] in ("unknown","sending")) or manual_reports.blocked(report_id,ident):
             manual_reports.change(ident,"failed",report_id,"delivery_requires_review")
             return True
+        previously_accepted = has_delivery_record(source)
+        if previously_accepted and not job["resend"]:
+            manual_reports.change(ident,"completed",report_id,"already_sent")
+            return True
+        if scheduled and scheduled["status"] == "sent" and not previously_accepted:
+            manual_reports.change(ident,"failed",report_id,"delivery_requires_review")
+            return True
         stage = "sending"
         manual_reports.change(ident,"sending",report_id)
         from report_integrity import load_manifest
-        run_script("send_report.py", source, "--language", load_manifest(source)["language"])
+        history = LOGS / "email-delivery.log"
+        before = history.stat().st_size if history.exists() else 0
+        args = ["--resend"] if job["resend"] else []
+        run_script("send_report.py",source,"--language",load_manifest(source)["language"],"--manual",*args)
         import_delivery_history(conn)
-        manual_reports.change(ident,"completed",report_id,"accepted_or_previously_sent")
+        marker = f"SUCCESS | {source.name} | Message-ID:".encode()
+        accepted = False
+        if history.is_file():
+            with history.open("rb") as stream:
+                stream.seek(before)
+                accepted = any(marker in line for line in stream)
+        if accepted:
+            manual_reports.change(ident,"completed",report_id,"smtp_resent" if previously_accepted else "smtp_accepted")
+        elif has_delivery_record(source) and not job["resend"]:
+            manual_reports.change(ident,"completed",report_id,"already_sent")
+        else:
+            manual_reports.change(ident,"unknown",report_id,"delivery_record_missing")
     except Exception as exc:
         code = exc.returncode if isinstance(exc, subprocess.CalledProcessError) else None
         state = "unknown" if stage == "sending" and code not in (20,21) else "failed"

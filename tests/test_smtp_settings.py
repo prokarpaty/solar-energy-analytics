@@ -29,3 +29,11 @@ class SMTPSettingsTests(unittest.TestCase):
                 smtp.save({**config,"SMTP_TO":"x@example.com\r\nBcc:y@example.com"})
             with self.assertRaises(ValueError):
                 smtp.save({**config,"SMTP_ENCRYPTION":"none"})
+
+    def test_missing_password_reports_not_configured(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
+                "SMTP_SETTINGS_FILE": str(Path(directory)/"settings.json"),
+                "SMTP_PASSWORD_FILE": ""}):
+            self.assertFalse(smtp.public()["password_configured"])
+            with self.assertRaisesRegex(ValueError, "SMTP password required"):
+                smtp.password(smtp.load())

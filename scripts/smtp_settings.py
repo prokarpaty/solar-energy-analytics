@@ -11,7 +11,7 @@ from pathlib import Path
 from email.message import EmailMessage
 from email_security import validate_mailbox, validate_recipients
 from secure_files import write_private, private_append
-from secret_reader import read_secret
+from secret_reader import read_secret, SecretError
 
 FIELDS = ("SMTP_ENABLED", "SMTP_HOST", "SMTP_PORT", "SMTP_ENCRYPTION",
           "SMTP_USERNAME", "SMTP_FROM", "SMTP_TO", "SMTP_CC")
@@ -43,16 +43,22 @@ def password(config):
         if not config["password"]:
             raise ValueError("SMTP password required")
         return config["password"]
-    return read_secret(os.environ["SMTP_PASSWORD_FILE"])
+    try:
+        return read_secret(os.environ.get("SMTP_PASSWORD_FILE", ""))
+    except (SecretError, KeyError):
+        raise ValueError("SMTP password required") from None
 
 def enabled():
     return load()["SMTP_ENABLED"].lower() == "true"
 
 def public():
     config = load()
-    return {**{key: config[key] for key in FIELDS},
-            "password_configured": bool(config.get("password") or
-                ("password" not in config and os.getenv("SMTP_PASSWORD_FILE")))}
+    try:
+        password(config)
+        configured = True
+    except ValueError:
+        configured = False
+    return {**{key: config[key] for key in FIELDS}, "password_configured": configured}
 
 def validate(data):
     if not isinstance(data, dict) or set(data) != set(FIELDS) | {"password"}:

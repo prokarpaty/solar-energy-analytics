@@ -30,11 +30,21 @@
  new MutationObserver(localize).observe(document.documentElement,{attributes:true,attributeFilter:["lang"]}); localize();
  async function api(method,path="",data) {
   const r=await fetch("/api/settings/smtp"+path,{method,cache:"no-store",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Solar-Admin-Action":"1"},...(data===undefined?{}:{body:JSON.stringify(data)})});
-  if(!r.ok) throw new Error("HTTP "+r.status);
+  if(!r.ok) {
+   const body=await r.json().catch(()=>({}));
+   const messages={
+    smtp_password_required:["Enter an SMTP app password and save first","Введіть пароль застосунку SMTP та збережіть"],
+    smtp_host_not_allowed:["SMTP host is not on the server allowlist","SMTP сервер не дозволено"],
+    smtp_port_invalid:["Unsupported SMTP port","Непідтримуваний порт SMTP"],
+    smtp_unavailable:["SMTP connection or authentication failed; check server logs and credentials","Помилка підключення або автентифікації SMTP"],
+    invalid_smtp_configuration:["Invalid SMTP settings; check all fields","Перевірте налаштування SMTP"]
+   };
+   const m=messages[body.error]; throw new Error(m?tr(...m):"HTTP "+r.status);
+  }
   return r.json();
  }
  function fill(c) { for(const [k,input] of Object.entries(inputs)) {
-  if(k==="password") input.value=""; else if(input.type==="checkbox") input.checked=c[k]==="true"; else input.value=c[k]||"";
+  if(k==="password") { input.value=""; input.placeholder=c.password_configured?tr("Saved password","Пароль збережено"):tr("Password not configured","Пароль не налаштовано"); } else if(input.type==="checkbox") input.checked=c[k]==="true"; else input.value=c[k]||"";
  } }
  async function run(action) { fields.disabled=true; try{await action();}catch(e){status.textContent=tr("Request failed: ","Помилка: ")+e.message;}finally{fields.disabled=false;} }
  api("GET").then(c=>{fill(c); fields.disabled=false;}).catch(e=>{status.textContent=tr("SMTP settings unavailable: ","Налаштування SMTP недоступні: ")+e.message;});
