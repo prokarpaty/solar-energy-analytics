@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HomeLab Energy | Settings</title>
+<link rel="icon" type="image/svg+xml" href="/assets/energy-icon.svg">
+<link rel="stylesheet" href="/assets/scheduler.css?v=1">
+<link rel="stylesheet" href="/assets/templates.css?v=20261212-unified-layout-1">
+<script src="/assets/template-manager.js?v=20261212-statistics"></script>
+<script defer src="/assets/scheduler.js?v=1"></script>
+<style id="homelab-logo-style">.unified-brand .homelab-logo{display:block;width:clamp(112px,18vw,180px);height:auto;max-height:54px;object-fit:contain;background:#fff;border-radius:7px;padding:4px;box-sizing:border-box}.unified-brand .homelab-logo-uk{display:none}html[lang^="uk"] .unified-brand .homelab-logo-en{display:none}html[lang^="uk"] .unified-brand .homelab-logo-uk{display:block}</style><link rel="stylesheet" href="/assets/report-settings.css?v=1"></head>
+<body>
+<header class="unified-header">
+<div class="shell unified-header-inner">
+<a class="unified-brand" href="/"><img class="homelab-logo homelab-logo-en" src="/assets/homelab-energy-en.png" alt="HomeLab Energy"><img class="homelab-logo homelab-logo-uk" src="/assets/homelab-energy-uk.png?v=3" alt="Домашня Енергія"></a>
+<nav class="topnav unified-nav" aria-label="Main navigation">
+<a id="navLive" href="/live.html" data-i18n="live">Live energy</a>
+<a id="navReports" href="/index.html" data-i18n="library">Report library</a>
+<a id="navScheduler" hidden style="display:none" aria-hidden="true" tabindex="-1"></a>
+</nav></div></header>
+<main class="shell">
+<section class="hero">
+<div class="eyebrow" data-i18n="automation">REPORT AUTOMATION</div>
+<h1 data-i18n="title">Report Scheduler</h1>
+<p data-i18n="description">Manage automatic report generation without restarting services.</p>
+<p id="status" role="status" aria-live="polite">Loading…</p>
+</section>
+<section class="overview">
+<article class="stat"><div data-i18n="enabledSchedules">Enabled reports</div><strong class="stat-value" id="enabledCount">—</strong></article>
+<article class="stat"><div data-i18n="interval">Check interval</div><strong class="stat-value" id="intervalValue">—</strong></article>
+<article class="stat"><div data-i18n="timezone">Timezone</div><strong class="stat-value" id="timezoneValue">—</strong></article>
+<article class="stat"><div data-i18n="storage">Storage</div><strong class="stat-value">SQLite</strong></article>
+</section>
+<form id="schedulerForm">
+<fieldset id="settings" disabled>
+<section class="panel">
+<h2 data-i18n="schedules">Report schedules</h2>
+<div class="table-scroll"><table>
+<thead><tr><th data-i18n="report">Report</th><th data-i18n="enabled">Enabled</th><th data-i18n="time">Time</th><th data-i18n="next">Next scheduled run</th></tr></thead>
+<tbody id="reportRows"></tbody>
+</table></div>
+</section>
+<section class="panel">
+<h2 data-i18n="advanced">Advanced settings</h2>
+<div class="settings-grid">
+<label><span data-i18n="language">Report language</span><select id="language"><option value="uk">Українська</option><option value="en">English</option></select></label>
+<label><span data-i18n="interval">Check interval (seconds)</span><input id="check_interval_seconds" type="number" min="10" max="300" required></label>
+<label><span data-i18n="delay">Statistics delay (minutes)</span><input id="statistics_delay_minutes" type="number" min="0" max="120" required></label>
+<label><span data-i18n="retry">Retry interval (minutes)</span><input id="retry_interval_minutes" type="number" min="1" max="120" required></label>
+<label><span data-i18n="attempts">Maximum attempts</span><input id="max_attempts" type="number" min="1" max="10" required></label>
+<label><span data-i18n="catchUpDays">Catch-up period (days)</span><input id="catch_up_days" type="number" min="0" max="90" required></label>
+<label class="check-label"><input id="catch_up" type="checkbox"><span data-i18n="catchUp">Recover missed reports</span></label>
+</div>
+</section>
+<div class="actions"><button id="reload" type="button" data-i18n="reload">Reload</button><button type="submit" class="primary" data-i18n="save">Save settings</button></div>
+</fieldset></form>
+<section class="panel"><h2 data-i18n="audit">Configuration history</h2><div id="auditRows"></div></section>
+<section class="panel" id="smtpPanel">
+<h2 id="smtpHeading">SMTP settings</h2>
+<p class="report-settings-intro" id="smtpIntro">Configure email delivery for scheduled and manual reports.</p>
+<form id="smtpForm">
+<fieldset id="smtpFields" disabled>
+<div class="settings-grid" id="smtpInputs"></div>
+<div class="actions"><button type="submit" class="primary" id="smtpSave">Save SMTP</button>
+<button type="button" id="smtpTest">Send test email</button></div>
+</fieldset></form>
+<p id="smtpStatus" class="report-settings-status" role="status" aria-live="polite"></p>
+</section>
+<script defer src="/assets/smtp-settings.js?v=3"></script>
+<section class="panel" id="manualPanel">
+<h2 id="manualHeading">Manual reports</h2>
+<p class="report-settings-intro" id="manualIntro">Generate, download or resend a completed reporting period.</p>
+<form id="manualForm"><fieldset id="manualFields" disabled>
+<div class="settings-grid">
+<label><span id="manualPeriodLabel">Period</span><select id="manualPeriod"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></label>
+<label><span id="manualDateLabel">Report date</span><input id="manualReference" type="date" required></label>
+<label><span id="manualLanguageLabel">Language</span><select id="manualLanguage"><option value="uk">Українська</option><option value="en">English</option></select></label>
+<label class="check-label"><input id="manualEmail" type="checkbox"><span id="manualEmailLabel">Send by email</span></label>
+<label class="check-label"><input id="manualResend" type="checkbox" disabled><span id="manualResendLabel">Resend if previously delivered</span></label>
+<label class="check-label"><input id="manualRegenerate" type="checkbox"><span id="manualRegenerateLabel">Regenerate existing report</span></label></div>
+<p id="manualPeriodInfo" role="status"></p>
+<div class="actions"><button class="primary" id="manualSubmit" type="submit">Generate report</button><button id="manualRefresh" type="button">Refresh history</button></div>
+</fieldset></form><p role="status" class="report-settings-status" id="manualStatus"></p><div id="manualHistory"></div>
+</section><script defer src="/assets/manual-reports.js?v=3"></script>
+</main>
+<script src="/assets/settings-navigation.js?v=3"></script></body></html>

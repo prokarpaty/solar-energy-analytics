@@ -34,3 +34,4 @@ weasyprint==70.0
 webencodings==0.6.1
 websocket-client==1.9.2
 zopfli==0.4.3
+PyJWT[crypto]>=2.10.1,<3

@@ -11,8 +11,12 @@ from urllib.parse import unquote, urlsplit, parse_qs
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_api import snapshot
+import device_api
+import access_auth
 from statistics_api import statistics
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import smtp_settings
+import manual_reports
 from scheduler_store import public_config, save_config, history as scheduler_history, ConflictError
 from weather_api import forecast
 if os.getenv("GOOGLE_USERS_ENABLED") == "true":
@@ -179,6 +183,72 @@ class Handler(BaseHTTPRequestHandler):
         self.send_headers(status, "application/json; charset=utf-8", len(body))
         self.wfile.write(body)
 
+    def smtp_admin(self):
+        try:
+            if google_users is not None:
+                actor = google_users.authorize(self.headers.get("Cookie", ""))
+                return bool(actor and actor["role"] == "admin")
+            identity = access_auth.verify_token(self.headers.get("Cf-Access-Jwt-Assertion", ""))
+            admin = os.getenv("SMTP_ADMIN_EMAIL", "").strip().lower()
+            return bool(admin and identity and identity["email"].lower() == admin)
+        except Exception:
+            return False
+
+    def smtp_route(self, method):
+        route = urlsplit(self.path).path
+        if route not in ("/api/settings/smtp", "/api/settings/smtp/test", "/api/settings/manual-reports"):
+            return False
+        if not self.smtp_admin():
+            self.scheduler_json(403, {"error": "admin_only"})
+            return True
+        try:
+            if method != "GET":
+                trusted = (google_users.same_origin(self) if google_users is not None else
+                           access_auth.same_origin(self))
+                if not trusted or self.headers.get_content_type() != "application/json":
+                    self.scheduler_json(403, {"error": "forbidden"})
+                    return True
+            if route == "/api/settings/manual-reports" and method == "GET":
+                query = parse_qs(urlsplit(self.path).query)
+                if "period" in query and "date" in query:
+                    result = manual_reports.inspect_period(query["period"][0],query["date"][0])
+                else:
+                    result = manual_reports.history()
+            elif route == "/api/settings/manual-reports" and method == "POST":
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 1024:
+                    raise ValueError("Invalid request size")
+                result = manual_reports.submit(json.loads(self.rfile.read(size)))
+            elif route.endswith("/test") and method == "POST":
+                if int(self.headers.get("Content-Length", "0")) != 2 or self.rfile.read(2) != b"{}":
+                    raise ValueError("Invalid test request")
+                result = smtp_settings.test_delivery()
+            elif route == "/api/settings/smtp" and method == "GET":
+                result = smtp_settings.public()
+            elif route == "/api/settings/smtp" and method == "PUT":
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 32768:
+                    raise ValueError("Invalid request size")
+                result = smtp_settings.save(json.loads(self.rfile.read(size)))
+            else:
+                self.scheduler_json(405, {"error": "method_not_allowed"})
+                return True
+            self.scheduler_json(200, result)
+        except BlockingIOError:
+            self.scheduler_json(429, {"error": "test_rate_limited"})
+        except ValueError as exc:
+            errors = {"Report period is not complete": "report_period_incomplete",
+                      "SMTP password required": "smtp_password_required",
+                      "Password required": "smtp_password_required",
+                      "Host not allowed": "smtp_host_not_allowed",
+                      "Unsupported SMTP port": "smtp_port_invalid"}
+            self.scheduler_json(400, {"error": errors.get(str(exc), "invalid_smtp_configuration")})
+        except (KeyError, TypeError):
+            self.scheduler_json(400, {"error": "invalid_smtp_configuration"})
+        except Exception:
+            self.scheduler_json(503, {"error": "smtp_unavailable"})
+        return True
+
     def do_DELETE(self):
         if urlsplit(self.path).path != "/api/admin/users" or google_users is None:
             self.send_error(404)
@@ -200,6 +270,8 @@ class Handler(BaseHTTPRequestHandler):
             self.scheduler_json(503, {"error": "users_unavailable"})
 
     def do_PUT(self):
+        if self.smtp_route("PUT"):
+            return
         if urlsplit(self.path).path == "/api/admin/users":
             if google_users is None:
                 self.send_error(404)
@@ -255,7 +327,22 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             self.scheduler_json(503, {"error": "scheduler_unavailable"})
 
+    def do_POST(self):
+        if not self.smtp_route("POST"):
+            self.send_error(404)
+
     def do_GET(self):
+        if urlsplit(self.path).path == "/api/device/v1/live":
+            if not device_api.authorized(self.headers.get("Cf-Access-Jwt-Assertion", "")):
+                self.scheduler_json(403, {"error":"device_forbidden"})
+                return
+            try:
+                self.scheduler_json(200, device_api.payload())
+            except Exception:
+                self.scheduler_json(503, {"error":"live_unavailable"})
+            return
+        if self.smtp_route("GET"):
+            return
         path = urlsplit(self.path).path
         if path == "/api/session":
             # Only a time hint; do not infer login status from the JWT payload.

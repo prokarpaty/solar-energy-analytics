@@ -9,6 +9,7 @@ from functools import wraps
 
 from pathlib import Path
 from secret_reader import read_secret
+import smtp_settings
 from report_loader import load_validated_report
 from report_integrity import (
     IntegrityError,
@@ -298,7 +299,8 @@ def build_email(data, language=None):
     return subject, plain, html
 
 
-def build_message(source, language=None, preview=False):
+def build_message(source, language=None, preview=False, smtp_config=None):
+    smtp_config = os.environ if smtp_config is None else smtp_config
     source = Path(source)
 
     language = Localizer(language).language
@@ -361,8 +363,8 @@ def build_message(source, language=None, preview=False):
         sender = validate_mailbox("preview@example.invalid")
         recipients = validate_recipients("preview@example.invalid")
     else:
-        sender = validate_mailbox(os.environ["SMTP_FROM"])
-        recipients = validate_recipients(os.environ["SMTP_TO"])
+        sender = validate_mailbox(smtp_config["SMTP_FROM"])
+        recipients = validate_recipients(smtp_config["SMTP_TO"])
     subject, plain, html = build_email(data, language)
 
     message = EmailMessage()
@@ -370,6 +372,8 @@ def build_message(source, language=None, preview=False):
     message["Subject"] = validate_subject(subject)
     message["From"] = sender
     message["To"] = recipients
+    if not preview and smtp_config.get("SMTP_CC", "").strip():
+        message["Cc"] = validate_recipients(smtp_config["SMTP_CC"])
     message["Date"] = formatdate(localtime=True)
     message["Message-ID"] = make_msgid(
         domain="solar-reports.local"
@@ -444,7 +448,7 @@ def classify_smtp(exc, submitting):
 
 
 @contextmanager
-def delivery_guard(source, *, lock_path=None, history=None):
+def delivery_guard(source, *, lock_path=None, history=None, resend=False):
     """Serialize send attempts and suppress already accepted reports.
 
     The log is written only after SMTP acceptance. Unknown SMTP outcomes
@@ -457,7 +461,7 @@ def delivery_guard(source, *, lock_path=None, history=None):
     history = Path(history or "/app/logs/email-delivery.log")
     with private_append(lock_path) as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if history.exists():
+        if history.exists() and not resend:
             marker = f"SUCCESS | {source.name} | Message-ID:"
             if any(marker in line for line in history.read_text(
                 encoding="utf-8", errors="replace"
@@ -471,7 +475,10 @@ def delivery_guard(source, *, lock_path=None, history=None):
 def prevent_duplicate_delivery(function):
     @wraps(function)
     def wrapped(source, *args, **kwargs):
-        with delivery_guard(source) as should_send:
+        resend = kwargs.pop("resend", False)
+        if resend and not kwargs.get("manual", False):
+            raise ValueError("Resend requires explicit manual delivery")
+        with delivery_guard(source, resend=resend) as should_send:
             if not should_send:
                 return
             return function(source, *args, **kwargs)
@@ -479,8 +486,9 @@ def prevent_duplicate_delivery(function):
 
 
 @prevent_duplicate_delivery
-def send_report(source, language=None):
-    if os.environ.get("SMTP_ENABLED", "").lower() != "true":
+def send_report(source, language=None, *, manual=False):
+    config = smtp_settings.load()
+    if not manual and config["SMTP_ENABLED"].lower() != "true":
         raise DeliveryError("failed", "SMTP delivery is disabled")
     handler = None
     smtp = None
@@ -488,22 +496,30 @@ def send_report(source, language=None):
     try:
         try:
             source = Path(source)
-            message = build_message(source, language)
-            username = os.environ["SMTP_USERNAME"]
-            password = read_secret(os.environ["SMTP_PASSWORD_FILE"])
-            host = os.environ["SMTP_HOST"]
-            port = int(os.environ["SMTP_PORT"])
+            message = build_message(source, language, smtp_config=config)
+            username = config["SMTP_USERNAME"]
+            password = smtp_settings.password(config)
+            host = config["SMTP_HOST"]
+            port = int(config["SMTP_PORT"])
             if not all((username.strip(), password, host.strip(), str(message["From"]).strip())) or not 1 <= port <= 65535:
                 raise ValueError("Invalid SMTP settings")
             handler = PrivateFileHandler("/app/logs/email-delivery.log", encoding="utf-8")
+            handler.setFormatter(logging.Formatter("%(asctime)s UTC | %(message)s", datefmt="%Y-%m-%d %H:%M:%S"))
             logging.getLogger().addHandler(handler)
         except Exception as exc:
             raise DeliveryError("failed", f"Email preparation failed ({type(exc).__name__})") from None
         try:
-            smtp = smtplib.SMTP(host, port, timeout=60)
-            smtp.ehlo()
-            smtp.starttls(context=ssl.create_default_context())
-            smtp.ehlo()
+            encryption = config.get("SMTP_ENCRYPTION", "starttls").lower()
+            if encryption == "ssl":
+                smtp = smtplib.SMTP_SSL(host, port, timeout=60, context=ssl.create_default_context())
+                smtp.ehlo()
+            elif encryption == "starttls":
+                smtp = smtplib.SMTP(host, port, timeout=60)
+                smtp.ehlo()
+                smtp.starttls(context=ssl.create_default_context())
+                smtp.ehlo()
+            else:
+                raise ValueError("Unsupported SMTP encryption")
             smtp.login(username, password)
             submitting = True
             refused = smtp.send_message(message)
@@ -539,13 +555,17 @@ if __name__ == "__main__":
 
     parser.add_argument("--language", choices=("en", "uk"))
     parser.add_argument("--preview", action="store_true", help="Write local EML without SMTP")
+    parser.add_argument("--manual", action="store_true", help="Explicit manual delivery, independent of scheduled email")
+    parser.add_argument("--resend", action="store_true", help="Explicitly resend a previously accepted report")
     args = parser.parse_args()
+    if args.resend and (not args.manual or args.preview):
+        parser.error("--resend requires --manual without --preview")
 
     try:
         if args.preview:
             print(preview_report(args.source, args.language))
         else:
-            send_report(args.source, args.language)
+            send_report(args.source, args.language, manual=args.manual, resend=args.resend)
     except DeliveryError as exc:
         logger.error("Delivery %s: %s", exc.outcome, exc)
         raise SystemExit(DELIVERY_EXIT[exc.outcome])

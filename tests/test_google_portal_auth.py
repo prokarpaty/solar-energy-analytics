@@ -43,6 +43,11 @@ class GooglePortalLoginTests(unittest.TestCase):
         self.assertIn("error_page 401 = @google_signin;", nginx)
         self.assertIn("error_page 401 = @api_unauthorized;", nginx)
         self.assertNotIn("auth_basic ", nginx)
+        device = nginx.split("location = /api/device/v1/live {", 1)[1].split("location /api/ {", 1)[0]
+        self.assertIn("limit_except GET { deny all; }", device)
+        self.assertIn('proxy_set_header Cookie "";\n'.strip(), device)
+        app = (ROOT / "portal/app.py").read_text()
+        self.assertIn("device_api.authorized(", app)
         self.assertIn("proxy_pass http://google-auth:4180;", nginx)
         self.assertIn("proxy_pass http://report-api:8080/internal/google-authz;", nginx)
         self.assertIn("proxy_set_header Cookie $http_cookie;", nginx)

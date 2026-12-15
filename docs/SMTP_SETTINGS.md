@@ -1,0 +1,5 @@
+# SMTP settings (development branch)
+
+Before deployment, create state/smtp owned by APP_UID:APP_GID with mode 0700. Set SMTP_ALLOWED_HOSTS to a comma-separated list of permitted SMTP servers. Google administrator login is required for the new endpoints. Save the configuration, then click Send test email. A blank password retains the existing secret (if accessible to the portal). The password is stored in a private 0600 file in state/smtp, not encrypted at rest; protect host storage and backups. The report scheduler reads it on each delivery. The standalone scheduler requires outbound SMTP networking (e.g. the existing smtp-egress network); configure it before enabling automatic delivery. This branch has not been tested on a live installation. Do not activate without review and tests.
+
+For HA without the optional Google OAuth layer, set CF_ACCESS_ISSUER, CF_ACCESS_AUDIENCE (the existing human portal application), SMTP_ADMIN_EMAIL and PORTAL_PUBLIC_ORIGIN in .env. Only a verified human JWT matching the configured administrator email is allowed. Google OAuth, when enabled, takes precedence. Never use the TV application audience for human administration.

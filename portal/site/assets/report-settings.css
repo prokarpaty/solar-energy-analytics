@@ -1,0 +1,34 @@
+/* Shared SMTP and manual reporting settings. Uses the active portal theme. */
+#smtpPanel,#manualPanel{padding:24px}
+#smtpPanel h2,#manualPanel h2{margin:0 0 5px;letter-spacing:-.025em}
+.report-settings-intro{margin:0 0 20px;color:var(--muted);font-size:13px}
+#smtpPanel .settings-grid,#manualPanel .settings-grid{gap:16px 18px}
+#smtpPanel .settings-grid label>span,#manualPanel .settings-grid label>span{font-size:13px;font-weight:600}
+#smtpPanel input:not([type=checkbox]),#smtpPanel select,#manualPanel input:not([type=checkbox]),#manualPanel select{min-height:44px}
+#smtpPanel .smtp-toggle{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--canvas);border:1px solid var(--line);border-radius:10px}
+#smtpPanel .smtp-toggle input,#manualPanel .check-label input{margin:0;flex:0 0 auto;width:18px;height:18px}
+#manualPanel .check-label{gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;min-height:54px;background:var(--canvas)}
+#manualPanel .check-label:has(input:disabled){opacity:.58}
+#smtpPanel .actions,#manualPanel .actions{margin:20px 0 0;align-items:center;flex-wrap:wrap}
+#smtpPanel .actions button,#manualPanel .actions button{min-height:44px;padding:10px 18px;font-weight:650}
+.report-settings-status{margin:14px 0 0;padding:10px 13px;border:1px solid var(--line);border-radius:9px;color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+.report-settings-status:empty{display:none}
+.report-settings-status[data-state=success]{background:#26945b16;border-color:#26945b80}
+.report-settings-status[data-state=error]{background:#d6535316;border-color:#d6535380}
+#manualPeriodInfo{margin:14px 0 0;color:var(--muted);font-size:13px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
+#manualPeriodInfo:empty{display:none}
+#manualHistory{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+#manualHistory h3{font-size:15px;margin:0 0 10px}
+#manualHistory table{font-size:13px}
+#manualHistory th,#manualHistory td{padding:12px 10px;white-space:normal;vertical-align:middle}
+#manualHistory th{font-weight:650}
+#manualHistory td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+#manualHistory .job-state{display:inline-block;font-size:12px;font-weight:650;padding:3px 8px;border:1px solid var(--line);border-radius:6px;white-space:nowrap}
+#manualHistory .job-state[data-state=completed]{border-color:#26945b80;background:#26945b16}
+#manualHistory .job-state[data-state=failed],#manualHistory .job-state[data-state=unknown]{border-color:#d6535380;background:#d6535316}
+#manualHistory .job-state[data-state=sending],#manualHistory .job-state[data-state=queued],#manualHistory .job-state[data-state=generating]{border-color:#c68d3980;background:#c68d3916}
+#manualHistory .job-detail{display:block;margin-top:4px;color:var(--muted);font-size:12px}
+#manualHistory .report-links{display:flex;gap:6px;flex-wrap:wrap}
+#manualHistory .report-links a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:12px;font-weight:650;border:1px solid var(--line);border-radius:7px;padding:5px 10px;color:var(--ink);background:var(--canvas)}
+#manualHistory .report-links a:hover{border-color:var(--design-accent,var(--accent))}
+@media(max-width:600px){#smtpPanel,#manualPanel{padding:16px}#manualHistory table{min-width:590px}#smtpPanel .actions button,#manualPanel .actions button{flex:1}}

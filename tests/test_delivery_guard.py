@@ -35,6 +35,15 @@ class DeliveryGuardTests(unittest.TestCase):
             ) as should_send:
                 self.assertFalse(should_send)
 
+    def test_explicit_resend(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            report=root/"solar-daily-2026-11-28_2026-11-28.json"
+            history=root/"delivery.log"
+            history.write_text("SUCCESS | "+report.name+" | Message-ID: <accepted@example.test>\n")
+            with delivery_guard(report,lock_path=root/"lock",history=history,resend=True) as should_send:
+                self.assertTrue(should_send)
+
     def test_other_reports_do_not_block_delivery(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

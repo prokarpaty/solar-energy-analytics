@@ -10,8 +10,13 @@ services:
     env_file:
       - .env
     environment:
+      TV_ACCESS_ISSUER: "${TV_ACCESS_ISSUER:-}"
+      TV_ACCESS_AUDIENCE: "${TV_ACCESS_AUDIENCE:-}"
+      TV_ACCESS_CLIENT_ID: "${TV_ACCESS_CLIENT_ID:-}"
       REPORT_LANGUAGE: "${REPORT_LANGUAGE:-en}"
     volumes:
+      - ./portal/device_api.py:/app/portal/device_api.py:ro
+      - ./portal/access_auth.py:/app/portal/access_auth.py:ro
       - ./portal/app.py:/app/portal/app.py:ro
       - ./config/sensors.yaml:/app/config/sensors.yaml:ro
       - ./scripts/ha_client.py:/app/scripts/ha_client.py:ro
@@ -20,6 +25,10 @@ services:
       - ./scripts/unit_normalization.py:/app/scripts/unit_normalization.py:ro
       - ./scripts/energy_activation.py:/app/scripts/energy_activation.py:ro
       - ./scripts/secret_reader.py:/app/scripts/secret_reader.py:ro
+      - ./scripts/manual_reports.py:/app/scripts/manual_reports.py:ro
+      - ./scripts/smtp_settings.py:/app/scripts/smtp_settings.py:ro
+      - ./scripts/email_security.py:/app/scripts/email_security.py:ro
+      - ./scripts/secure_files.py:/app/scripts/secure_files.py:ro
       - ./scripts/scheduler_store.py:/app/scripts/scheduler_store.py:ro
       - ./config/schedule.yaml:/app/config/schedule.yaml:ro
       - ./state:/app/state:rw
@@ -30,6 +39,7 @@ services:
       - ./portal/weather_api.py:/app/portal/weather_api.py:ro
       - ./secrets:/run/secrets:ro
       - ./reports:/app/reports:ro
+      - ./logs:/app/logs:ro
     read_only: true
     tmpfs:
       - /tmp:size=16m
