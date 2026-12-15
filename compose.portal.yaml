@@ -16,6 +16,7 @@ services:
       REPORT_LANGUAGE: "${REPORT_LANGUAGE:-en}"
     volumes:
       - ./portal/device_api.py:/app/portal/device_api.py:ro
+      - ./portal/access_auth.py:/app/portal/access_auth.py:ro
       - ./portal/app.py:/app/portal/app.py:ro
       - ./config/sensors.yaml:/app/config/sensors.yaml:ro
       - ./scripts/ha_client.py:/app/scripts/ha_client.py:ro

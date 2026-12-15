@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_api import snapshot
 import device_api
+import access_auth
 from statistics_api import statistics
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import smtp_settings
@@ -187,7 +188,9 @@ class Handler(BaseHTTPRequestHandler):
             if google_users is not None:
                 actor = google_users.authorize(self.headers.get("Cookie", ""))
                 return bool(actor and actor["role"] == "admin")
-            return False
+            identity = access_auth.verify_token(self.headers.get("Cf-Access-Jwt-Assertion", ""))
+            admin = os.getenv("SMTP_ADMIN_EMAIL", "").strip().lower()
+            return bool(admin and identity and identity["email"].lower() == admin)
         except Exception:
             return False
 
@@ -200,8 +203,9 @@ class Handler(BaseHTTPRequestHandler):
             return True
         try:
             if method != "GET":
-                if (not google_users.same_origin(self)
-                        or self.headers.get_content_type() != "application/json"):
+                trusted = (google_users.same_origin(self) if google_users is not None else
+                           access_auth.same_origin(self))
+                if not trusted or self.headers.get_content_type() != "application/json":
                     self.scheduler_json(403, {"error": "forbidden"})
                     return True
             if route == "/api/settings/manual-reports" and method == "GET":
