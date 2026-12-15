@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_api import snapshot
 import device_api
+import tv_pairing
 import access_auth
 from statistics_api import statistics
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
@@ -328,10 +329,14 @@ class Handler(BaseHTTPRequestHandler):
             self.scheduler_json(503, {"error": "scheduler_unavailable"})
 
     def do_POST(self):
+        if tv_pairing.route(self, "POST"):
+            return
         if not self.smtp_route("POST"):
             self.send_error(404)
 
     def do_GET(self):
+        if tv_pairing.route(self, "GET"):
+            return
         if urlsplit(self.path).path == "/api/device/v1/live":
             if not device_api.authorized(self.headers.get("Cf-Access-Jwt-Assertion", "")):
                 self.scheduler_json(403, {"error":"device_forbidden"})

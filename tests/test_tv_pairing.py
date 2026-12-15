@@ -1,0 +1,61 @@
+import os,tempfile,unittest,sys,io,json
+from pathlib import Path
+from unittest.mock import patch
+from email.message import Message
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"portal"))
+import tv_pairing as p
+
+class PairingTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.env=patch.dict(os.environ,{"TV_PAIRING_ENABLED":"true","TV_PAIRING_STATE_DIR":self.tmp.name,"SMTP_ADMIN_EMAIL":"owner@example.com"})
+        self.env.start()
+        self.addCleanup(self.tmp.cleanup)
+        self.addCleanup(self.env.stop)
+        self.token="a"*64
+        self.commitment=p.digest(self.token)
+    def test_lifecycle(self):
+        result=p.begin(self.commitment)
+        self.assertFalse(p.authorized("Bearer "+self.token))
+        self.assertFalse(p.authorized("Bearer "+self.commitment))
+        self.assertEqual(p.inspect_code(result["code"])["hint"],result["hint"])
+        p.approve(result["code"])
+        self.assertTrue(p.authorized("Bearer "+self.token))
+        self.assertFalse(p.authorized("Bearer "+"b"*64))
+        with self.assertRaises(ValueError): p.approve(result["code"])
+        p.revoke(p.listing()["devices"][0]["id"])
+        self.assertFalse(p.authorized("Bearer "+self.token))
+    def test_expiration(self):
+        with patch.object(p.time,"time",return_value=1000): result=p.begin(self.commitment)
+        with patch.object(p.time,"time",return_value=1301):
+            with self.assertRaises(ValueError): p.approve(result["code"])
+    def test_disabled(self):
+        p.approve(p.begin(self.commitment)["code"])
+        with patch.dict(os.environ,{"TV_PAIRING_ENABLED":"false"}):
+            self.assertFalse(p.authorized("Bearer "+self.token))
+    def test_invalid_and_duplicate(self):
+        with self.assertRaises(ValueError): p.begin("bad")
+        p.begin(self.commitment)
+        with self.assertRaises(ValueError): p.begin(self.commitment)
+    def test_pending_cap(self):
+        for i in range(20): p.begin(format(i,"064x"))
+        with self.assertRaises(BlockingIOError): p.begin(self.commitment)
+    def test_admin_and_write_rejections(self):
+        class Handler:
+            def __init__(self,path):
+                self.path=path
+                self.headers=Message()
+                self.headers["Authorization"]="Bearer "+"a"*64
+                self.result=None
+            def scheduler_json(self,status,data): self.result=status
+        h=Handler("/api/settings/devices")
+        with patch("access_auth.verify_token",return_value=None):
+            self.assertTrue(p.route(h,"GET"))
+            self.assertEqual(h.result,403)
+        with patch("access_auth.verify_token",return_value={"email":"owner@example.com"}), patch("access_auth.same_origin",return_value=False):
+            self.assertTrue(p.route(h,"POST"))
+            self.assertEqual(h.result,403)
+        h=Handler("/api/device/v2/live")
+        self.assertTrue(p.route(h,"POST"))
+        self.assertEqual(h.result,405)
+        self.assertFalse(p.route(Handler("/api/scheduler"),"GET"))
