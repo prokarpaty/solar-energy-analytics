@@ -1,0 +1,3 @@
+# Manual reports
+
+Use Settings → Manual reports as Google administrator. Select a reference date; the report covers the complete day, week, month, quarter or year immediately preceding that date's corresponding boundary, not the current incomplete period. Existing bundles are reused; their original language is preserved. New bundles use the selected language. Email uses saved SMTP recipients and existing duplicate protection. Incomplete final-hour data blocks manual email delivery. Unknown outcomes are not retried automatically. A report may be completed without a new send if previously accepted. History is retained in state/smtp/manual-reports.sqlite. Review on a test deployment before enabling.

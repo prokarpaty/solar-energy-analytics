@@ -14,6 +14,7 @@ from live_api import snapshot
 from statistics_api import statistics
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import smtp_settings
+import manual_reports
 from scheduler_store import public_config, save_config, history as scheduler_history, ConflictError
 from weather_api import forecast
 if os.getenv("GOOGLE_USERS_ENABLED") == "true":
@@ -191,7 +192,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def smtp_route(self, method):
         route = urlsplit(self.path).path
-        if route not in ("/api/settings/smtp", "/api/settings/smtp/test"):
+        if route not in ("/api/settings/smtp", "/api/settings/smtp/test", "/api/settings/manual-reports"):
             return False
         if not self.smtp_admin():
             self.scheduler_json(403, {"error": "admin_only"})
@@ -202,7 +203,14 @@ class Handler(BaseHTTPRequestHandler):
                         or self.headers.get_content_type() != "application/json"):
                     self.scheduler_json(403, {"error": "forbidden"})
                     return True
-            if route.endswith("/test") and method == "POST":
+            if route == "/api/settings/manual-reports" and method == "GET":
+                result = manual_reports.history()
+            elif route == "/api/settings/manual-reports" and method == "POST":
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 1024:
+                    raise ValueError("Invalid request size")
+                result = manual_reports.submit(json.loads(self.rfile.read(size)))
+            elif route.endswith("/test") and method == "POST":
                 if int(self.headers.get("Content-Length", "0")) != 2 or self.rfile.read(2) != b"{}":
                     raise ValueError("Invalid test request")
                 result = smtp_settings.test_delivery()

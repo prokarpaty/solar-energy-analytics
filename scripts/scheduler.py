@@ -622,6 +622,10 @@ def process_job(conn, job):
         log.info("GENERATED | %s (SMTP disabled)", report_id)
         return
 
+    import manual_reports
+    if manual_reports.db_available() and manual_reports.blocked(report_id):
+        update_job(conn, report_id, "unknown", "Manual delivery requires review")
+        return
     import_delivery_history(conn)
     if conn.execute("SELECT status FROM jobs WHERE report_id = ?", (report_id,)).fetchone()[0] == "sent":
         return
@@ -724,6 +728,49 @@ def show_schedule():
             break
 
 
+def process_manual_report(conn):
+    import manual_reports
+    job = manual_reports.claim()
+    if not job:
+        return False
+    ident = job["id"]
+    stage = "generation"
+    report_id = None
+    try:
+        reference = datetime.fromisoformat(job["reference"]).replace(tzinfo=TZ)
+        report_id, source = report_details(job["period"], reference)
+        manual_reports.change(ident, "generating", report_id)
+        # Never overwrite an already published bundle simply to send it again.
+        if not all(source.with_suffix(ext).is_file() for ext in (".json",".pdf",".html",".integrity.json")):
+            run_script("generate_report.py", "--type", job["period"], "--as-of", job["reference"])
+            run_script("render_report.py", source, "--language", job["language"])
+        stage = "validation"
+        missing = statistics_ready(source, expected=(job["period"],reference))
+        if not job["email"]:
+            manual_reports.change(ident,"completed",report_id,"incomplete_data" if missing else None)
+            return True
+        if missing:
+            manual_reports.change(ident,"failed",report_id,"incomplete_data")
+            return True
+        if not smtp_delivery_enabled():
+            manual_reports.change(ident,"failed",report_id,"smtp_disabled")
+            return True
+        scheduled = conn.execute("SELECT status FROM jobs WHERE report_id=?", (report_id,)).fetchone()
+        if (scheduled and scheduled["status"] in ("unknown","sending")) or manual_reports.blocked(report_id,ident):
+            manual_reports.change(ident,"failed",report_id,"delivery_requires_review")
+            return True
+        stage = "sending"
+        manual_reports.change(ident,"sending",report_id)
+        run_script("send_report.py", source, "--language", job["language"])
+        import_delivery_history(conn)
+        manual_reports.change(ident,"completed",report_id,"accepted_or_previously_sent")
+    except Exception as exc:
+        code = exc.returncode if isinstance(exc, subprocess.CalledProcessError) else None
+        state = "unknown" if stage == "sending" and code not in (20,21) else "failed"
+        manual_reports.change(ident,state,report_id,stage+"_failed")
+    return True
+
+
 def main():
     os.umask(0o077)
 
@@ -769,6 +816,9 @@ def main():
         import_delivery_history(conn)
 
         recover_interrupted_jobs(conn)
+        import manual_reports
+        if manual_reports.db_available():
+            manual_reports.recover()
 
         if args.init:
 
@@ -789,6 +839,8 @@ def main():
 
                 reload_configuration(conn)
                 enqueue_jobs(conn)
+                if manual_reports.db_available() and process_manual_report(conn):
+                    continue
 
                 job = next((row for row in conn.execute("""
                     SELECT * FROM jobs
