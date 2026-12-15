@@ -117,8 +117,8 @@ def route(handler,method):
             elif not authorized(handler.headers.get("Authorization","")):
                 reply(403,{"error":"device_forbidden"})
             else:
-                import device_api
-                reply(200,device_api.payload())
+                import tv_dashboard
+                reply(200,tv_dashboard.dashboard())
             return True
         if path=="/api/settings/devices":
             import access_auth

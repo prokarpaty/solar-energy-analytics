@@ -62,7 +62,9 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_live_portal.py' -v
 
       - name: TV pairing security tests
-        run: python3 -m unittest discover -s tests -p 'test_tv_pairing.py' -v
+        run: |
+          python3 -m unittest discover -s tests -p 'test_tv_pairing.py' -v
+          python3 -m unittest discover -s tests -p 'test_tv_dashboard.py' -v
 
       - name: Portal presentation and security contract
         run: |
