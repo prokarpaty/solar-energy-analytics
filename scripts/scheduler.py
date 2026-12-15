@@ -741,7 +741,7 @@ def process_manual_report(conn):
         report_id, source = report_details(job["period"], reference)
         manual_reports.change(ident, "generating", report_id)
         # Never overwrite an already published bundle simply to send it again.
-        if not all(source.with_suffix(ext).is_file() for ext in (".json",".pdf",".html",".integrity.json")):
+        if not all(source.with_suffix(ext).is_file() for ext in (".json",".pdf",".html",".manifest.json")):
             run_script("generate_report.py", "--type", job["period"], "--as-of", job["reference"])
             run_script("render_report.py", source, "--language", job["language"])
         stage = "validation"
@@ -761,7 +761,8 @@ def process_manual_report(conn):
             return True
         stage = "sending"
         manual_reports.change(ident,"sending",report_id)
-        run_script("send_report.py", source, "--language", job["language"])
+        from report_integrity import load_manifest
+        run_script("send_report.py", source, "--language", load_manifest(source)["language"])
         import_delivery_history(conn)
         manual_reports.change(ident,"completed",report_id,"accepted_or_previously_sent")
     except Exception as exc:

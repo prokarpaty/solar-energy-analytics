@@ -3,6 +3,7 @@ import os
 import json
 import sqlite3
 import uuid
+from contextlib import contextmanager
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -10,6 +11,7 @@ from secure_files import private_database
 
 TYPES = ("daily", "weekly", "monthly", "quarterly", "yearly")
 
+@contextmanager
 def db():
     directory = Path(os.getenv("SMTP_SETTINGS_FILE", "/app/state/smtp/settings.json")).parent
     connection = private_database(directory / "manual-reports.sqlite")
@@ -20,7 +22,11 @@ def db():
         created TEXT NOT NULL, updated TEXT NOT NULL, report TEXT, error TEXT
     )""")
     connection.commit()
-    return connection
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
 
 def timestamp():
     return datetime.now(timezone.utc).isoformat()
