@@ -20,6 +20,9 @@ services:
       - ./scripts/unit_normalization.py:/app/scripts/unit_normalization.py:ro
       - ./scripts/energy_activation.py:/app/scripts/energy_activation.py:ro
       - ./scripts/secret_reader.py:/app/scripts/secret_reader.py:ro
+      - ./scripts/smtp_settings.py:/app/scripts/smtp_settings.py:ro
+      - ./scripts/email_security.py:/app/scripts/email_security.py:ro
+      - ./scripts/secure_files.py:/app/scripts/secure_files.py:ro
       - ./scripts/scheduler_store.py:/app/scripts/scheduler_store.py:ro
       - ./config/schedule.yaml:/app/config/schedule.yaml:ro
       - ./state:/app/state:rw

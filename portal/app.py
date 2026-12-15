@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_api import snapshot
 from statistics_api import statistics
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import smtp_settings
 from scheduler_store import public_config, save_config, history as scheduler_history, ConflictError
 from weather_api import forecast
 if os.getenv("GOOGLE_USERS_ENABLED") == "true":
@@ -179,6 +180,51 @@ class Handler(BaseHTTPRequestHandler):
         self.send_headers(status, "application/json; charset=utf-8", len(body))
         self.wfile.write(body)
 
+    def smtp_admin(self):
+        try:
+            if google_users is not None:
+                actor = google_users.authorize(self.headers.get("Cookie", ""))
+                return bool(actor and actor["role"] == "admin")
+            return False
+        except Exception:
+            return False
+
+    def smtp_route(self, method):
+        route = urlsplit(self.path).path
+        if route not in ("/api/settings/smtp", "/api/settings/smtp/test"):
+            return False
+        if not self.smtp_admin():
+            self.scheduler_json(403, {"error": "admin_only"})
+            return True
+        try:
+            if method != "GET":
+                if (not google_users.same_origin(self)
+                        or self.headers.get_content_type() != "application/json"):
+                    self.scheduler_json(403, {"error": "forbidden"})
+                    return True
+            if route.endswith("/test") and method == "POST":
+                if int(self.headers.get("Content-Length", "0")) != 2 or self.rfile.read(2) != b"{}":
+                    raise ValueError("Invalid test request")
+                result = smtp_settings.test_delivery()
+            elif route == "/api/settings/smtp" and method == "GET":
+                result = smtp_settings.public()
+            elif route == "/api/settings/smtp" and method == "PUT":
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 32768:
+                    raise ValueError("Invalid request size")
+                result = smtp_settings.save(json.loads(self.rfile.read(size)))
+            else:
+                self.scheduler_json(405, {"error": "method_not_allowed"})
+                return True
+            self.scheduler_json(200, result)
+        except BlockingIOError:
+            self.scheduler_json(429, {"error": "test_rate_limited"})
+        except (ValueError, KeyError, TypeError):
+            self.scheduler_json(400, {"error": "invalid_smtp_configuration"})
+        except Exception:
+            self.scheduler_json(503, {"error": "smtp_unavailable"})
+        return True
+
     def do_DELETE(self):
         if urlsplit(self.path).path != "/api/admin/users" or google_users is None:
             self.send_error(404)
@@ -200,6 +246,8 @@ class Handler(BaseHTTPRequestHandler):
             self.scheduler_json(503, {"error": "users_unavailable"})
 
     def do_PUT(self):
+        if self.smtp_route("PUT"):
+            return
         if urlsplit(self.path).path == "/api/admin/users":
             if google_users is None:
                 self.send_error(404)
@@ -255,7 +303,13 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             self.scheduler_json(503, {"error": "scheduler_unavailable"})
 
+    def do_POST(self):
+        if not self.smtp_route("POST"):
+            self.send_error(404)
+
     def do_GET(self):
+        if self.smtp_route("GET"):
+            return
         path = urlsplit(self.path).path
         if path == "/api/session":
             # Only a time hint; do not infer login status from the JWT payload.

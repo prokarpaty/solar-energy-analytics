@@ -56,5 +56,16 @@
 <div class="actions"><button id="reload" type="button" data-i18n="reload">Reload</button><button type="submit" class="primary" data-i18n="save">Save settings</button></div>
 </fieldset></form>
 <section class="panel"><h2 data-i18n="audit">Configuration history</h2><div id="auditRows"></div></section>
+<section class="panel" id="smtpPanel">
+<h2 id="smtpHeading">SMTP settings</h2>
+<form id="smtpForm">
+<fieldset id="smtpFields" disabled>
+<div class="settings-grid" id="smtpInputs"></div>
+<div class="actions"><button type="submit" class="primary" id="smtpSave">Save SMTP</button>
+<button type="button" id="smtpTest">Send test email</button></div>
+</fieldset></form>
+<p id="smtpStatus" role="status" aria-live="polite"></p>
+</section>
+<script defer src="/assets/smtp-settings.js?v=1"></script>
 </main>
 <script src="/assets/settings-navigation.js?v=3"></script></body></html>

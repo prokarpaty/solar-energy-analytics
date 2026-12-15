@@ -487,7 +487,8 @@ def validate_job_identity(job, scheduled):
 
 
 def smtp_delivery_enabled():
-    return os.getenv("SMTP_ENABLED", "").lower() == "true"
+    import smtp_settings
+    return smtp_settings.enabled()
 
 
 def automatic_generation_enabled():

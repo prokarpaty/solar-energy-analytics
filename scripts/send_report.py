@@ -9,6 +9,7 @@ from functools import wraps
 
 from pathlib import Path
 from secret_reader import read_secret
+import smtp_settings
 from report_loader import load_validated_report
 from report_integrity import (
     IntegrityError,
@@ -298,7 +299,8 @@ def build_email(data, language=None):
     return subject, plain, html
 
 
-def build_message(source, language=None, preview=False):
+def build_message(source, language=None, preview=False, smtp_config=None):
+    smtp_config = os.environ if smtp_config is None else smtp_config
     source = Path(source)
 
     language = Localizer(language).language
@@ -361,8 +363,8 @@ def build_message(source, language=None, preview=False):
         sender = validate_mailbox("preview@example.invalid")
         recipients = validate_recipients("preview@example.invalid")
     else:
-        sender = validate_mailbox(os.environ["SMTP_FROM"])
-        recipients = validate_recipients(os.environ["SMTP_TO"])
+        sender = validate_mailbox(smtp_config["SMTP_FROM"])
+        recipients = validate_recipients(smtp_config["SMTP_TO"])
     subject, plain, html = build_email(data, language)
 
     message = EmailMessage()
@@ -370,8 +372,8 @@ def build_message(source, language=None, preview=False):
     message["Subject"] = validate_subject(subject)
     message["From"] = sender
     message["To"] = recipients
-    if not preview and os.environ.get("SMTP_CC", "").strip():
-        message["Cc"] = validate_recipients(os.environ["SMTP_CC"])
+    if not preview and smtp_config.get("SMTP_CC", "").strip():
+        message["Cc"] = validate_recipients(smtp_config["SMTP_CC"])
     message["Date"] = formatdate(localtime=True)
     message["Message-ID"] = make_msgid(
         domain="solar-reports.local"
@@ -482,7 +484,8 @@ def prevent_duplicate_delivery(function):
 
 @prevent_duplicate_delivery
 def send_report(source, language=None):
-    if os.environ.get("SMTP_ENABLED", "").lower() != "true":
+    config = smtp_settings.load()
+    if config["SMTP_ENABLED"].lower() != "true":
         raise DeliveryError("failed", "SMTP delivery is disabled")
     handler = None
     smtp = None
@@ -490,11 +493,11 @@ def send_report(source, language=None):
     try:
         try:
             source = Path(source)
-            message = build_message(source, language)
-            username = os.environ["SMTP_USERNAME"]
-            password = read_secret(os.environ["SMTP_PASSWORD_FILE"])
-            host = os.environ["SMTP_HOST"]
-            port = int(os.environ["SMTP_PORT"])
+            message = build_message(source, language, smtp_config=config)
+            username = config["SMTP_USERNAME"]
+            password = smtp_settings.password(config)
+            host = config["SMTP_HOST"]
+            port = int(config["SMTP_PORT"])
             if not all((username.strip(), password, host.strip(), str(message["From"]).strip())) or not 1 <= port <= 65535:
                 raise ValueError("Invalid SMTP settings")
             handler = PrivateFileHandler("/app/logs/email-delivery.log", encoding="utf-8")
@@ -502,7 +505,7 @@ def send_report(source, language=None):
         except Exception as exc:
             raise DeliveryError("failed", f"Email preparation failed ({type(exc).__name__})") from None
         try:
-            encryption = os.environ.get("SMTP_ENCRYPTION", "starttls").lower()
+            encryption = config.get("SMTP_ENCRYPTION", "starttls").lower()
             if encryption == "ssl":
                 smtp = smtplib.SMTP_SSL(host, port, timeout=60, context=ssl.create_default_context())
                 smtp.ehlo()
