@@ -16,6 +16,13 @@ DAILY = {
     "battery_charge": "sensor.inverter_today_battery_charge",
     "battery_discharge": "sensor.inverter_today_battery_discharge",
 }
+# Explicit read-only sensor allowlist. Never expose arbitrary HA states or attributes.
+PHASE_SENSORS = {
+    f"l{phase}": (f"sensor.inverter_load_l{phase}_power", f"sensor.inverter_grid_l{phase}_voltage")
+    for phase in (1, 2, 3)
+}
+GRID_FREQUENCY = "sensor.inverter_grid_frequency"
+LIVE_MAX_AGE = 900  # Same 15-minute freshness limit used by the web portal.
 POOL = ThreadPoolExecutor(max_workers=3, thread_name_prefix="tv-dashboard")
 LOCK = Lock()
 CACHE = {}
@@ -34,6 +41,41 @@ def local_day():
 
 def sampled_at():
     return datetime.now(timezone.utc).isoformat()
+
+def live_reading(record, scales, now, nonnegative=False):
+    if not isinstance(record, dict):
+        return None
+    attrs = record.get("attributes")
+    unit = attrs.get("unit_of_measurement") if isinstance(attrs, dict) else None
+    if not isinstance(unit, str) or unit not in scales:
+        return None
+    value = number(record.get("state"))
+    if value is None or (nonnegative and value < 0):
+        return None
+    try:
+        # HA's last_reported also covers repeated, unchanged sensor samples.
+        stamp = datetime.fromisoformat(record.get("last_reported") or record.get("last_updated") or "")
+        if stamp.tzinfo is None or not -60 <= (now - stamp).total_seconds() <= LIVE_MAX_AGE:
+            return None
+    except (TypeError, ValueError, OverflowError):
+        return None
+    value = number(value * scales[unit])
+    return round(value, 3) if value is not None else None
+
+
+def electrical_data(byid, now):
+    powers = {"W": 1, "kW": 1000, "MW": 1000000}
+    phases = {}
+    for phase, (load_id, voltage_id) in PHASE_SENSORS.items():
+        phases[phase] = {
+            "load_power_w": live_reading(byid.get(load_id), powers, now),
+            "grid_voltage_v": live_reading(byid.get(voltage_id), {"V": 1}, now, nonnegative=True),
+        }
+    return {
+        "phases": phases,
+        "grid_frequency_hz": live_reading(byid.get(GRID_FREQUENCY), {"Hz": 1}, now, nonnegative=True),
+    }
+
 
 def site_data():
     from ha_outage import _ha_get
@@ -55,7 +97,8 @@ def site_data():
         except (ValueError, TypeError):
             fresh = False
         daily[key] = round(v * scale, 3) if v is not None and v >= 0 and scale and fresh else None
-    return {"grid": status, "daily": {"date": day, "unit": "kWh", "partial": True, **daily}, "updated_at": sampled_at()}
+    return {"grid": status, "daily": {"date": day, "unit": "kWh", "partial": True, **daily},
+            "electrical": electrical_data(byid, datetime.now(timezone.utc)), "updated_at": sampled_at()}
 
 def schedule_data():
     from ha_outage import schedule
@@ -114,12 +157,13 @@ def cached(key, loader, interval, expiry):
 def dashboard():
     import device_api
     result = device_api.payload()
-    site = cached("site",site_data,15,45)
+    site = cached("site",site_data,10,45)
     schedule = cached("schedule",schedule_data,60,180)
     weather = cached("weather",weather_data,1800,3600)
     today = local_day()
     result["dashboard"] = {"timezone":"Europe/Kyiv","grid":site["grid"] if site else "unknown",
         "today":site["daily"] if site and site["daily"]["date"] == today else None,
+        "electrical":site.get("electrical") if site else None,
         "outage":schedule if schedule and schedule["date"] == today else None,
         "weather":weather if weather and weather.get("days") and weather["days"][0]["date"] == today else None}
     return result

@@ -40,6 +40,27 @@ class PairingTests(unittest.TestCase):
     def test_pending_cap(self):
         for i in range(20): p.begin(format(i,"064x"))
         with self.assertRaises(BlockingIOError): p.begin(self.commitment)
+    def test_electrical_payload_requires_an_approved_device(self):
+        class Handler:
+            def __init__(self):
+                self.path="/api/device/v2/live"
+                self.headers=Message()
+                self.headers["Authorization"]="Bearer "+"a"*64
+                self.result=None
+            def scheduler_json(self,status,data): self.result=(status,data)
+        payload={"dashboard":{"electrical":{"phases":{"l1":{"load_power_w":245}}}}}
+        with patch("tv_dashboard.dashboard",return_value=payload) as dashboard:
+            handler=Handler()
+            self.assertTrue(p.route(handler,"GET"))
+            self.assertEqual(handler.result[0],403)
+            dashboard.assert_not_called()
+            p.approve(p.begin(self.commitment)["code"])
+            self.assertTrue(p.route(handler,"GET"))
+            self.assertEqual(handler.result,(200,payload))
+            dashboard.assert_called_once()
+            self.assertTrue(p.route(handler,"POST"))
+            self.assertEqual(handler.result[0],405)
+
     def test_admin_and_write_rejections(self):
         class Handler:
             def __init__(self,path):
