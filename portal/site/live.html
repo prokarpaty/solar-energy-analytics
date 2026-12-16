@@ -668,10 +668,11 @@ function renderSchedule(){
  $("scheduleManualGroup").value=shutdownGroup;
  $("scheduleManualGroup").disabled=scheduleRegion!=="UA-46"&&!shutdownOperator;
  $("scheduleManualApply").disabled=$("scheduleManualGroup").disabled;
- const official=scheduleRegion==="UA-46";
+ const official=scheduleData?.unofficial===false;
+ const lviv=scheduleRegion==="UA-46";
  const link=$("scheduleSource");
- link.href=(typeof scheduleData?.source_url==="string"&&scheduleData.source_url.startsWith("https://"))?scheduleData.source_url:(official?"https://poweron.loe.lviv.ua/":"https://svitlopulse.andrewboyko.name/en/map");
- link.textContent=scheduleData?.source==="Home Assistant · Ukraine Grid"?tr("Home Assistant · Ukraine Grid ↗","Home Assistant · Ukraine Grid ↗"):(official?"Львівобленерго ↗":tr("Regional schedules (unofficial) ↗","Графіки областей (неофіційно) ↗"));
+ link.href=official||(!scheduleData&&lviv)?"https://poweron.loe.lviv.ua/":"https://svitlopulse.andrewboyko.name/en/map";
+ link.textContent=official||(!scheduleData&&lviv)?"Львівобленерго ↗":tr("Regional schedules (unofficial) ↗","Графіки областей (неофіційно) ↗");
  const tomorrow=scheduleData?.date===iso?scheduleData.tomorrow:null;
  const nextIntervals=tomorrow?.groups?.[shutdownGroup];
  const nextBox=$("scheduleTomorrow"),nextTimeline=$("scheduleTomorrowTimeline");
@@ -700,7 +701,7 @@ function renderSchedule(){
  }else{
   label.textContent=tr("Schedule unavailable","Графік недоступний");
   timeline.setAttribute("aria-label",label.textContent);
-  $("scheduleNote").textContent=!official&&!shutdownOperator?
+  $("scheduleNote").textContent=!lviv&&!shutdownOperator?
     tr("No verified operator queues available for this region; check the linked source.","Для цієї області немає підтверджених черг; перевірте джерело за посиланням."):
     tr("No confirmed schedule for the selected queue and date. Unknown is not power on.","Немає підтвердженого графіка для вибраної черги та дати. Невідомо — не означає, що світло є.");
  }

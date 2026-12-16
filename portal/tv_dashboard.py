@@ -20,7 +20,7 @@ DAILY = {
 }
 # Explicit read-only sensor allowlist. Never expose arbitrary HA states or attributes.
 PHASE_SENSORS = {
-    f"l{phase}": (f"sensor.inverter_load_l{phase}_power", f"sensor.inverter_grid_l{phase}_voltage")
+    f"l{phase}": (f"sensor.inverter_load_l{phase}_power", f"sensor.inverter_grid_l{phase}_voltage", f"sensor.inverter_output_l{phase}_voltage")
     for phase in (1, 2, 3)
 }
 GRID_FREQUENCY = "sensor.inverter_grid_frequency"
@@ -72,10 +72,11 @@ def live_reading(record, scales, now, nonnegative=False):
 def electrical_data(byid, now):
     powers = {"W": 1, "kW": 1000, "MW": 1000000}
     phases = {}
-    for phase, (load_id, voltage_id) in PHASE_SENSORS.items():
+    for phase, (load_id, voltage_id, output_id) in PHASE_SENSORS.items():
         phases[phase] = {
             "load_power_w": live_reading(byid.get(load_id), powers, now),
             "grid_voltage_v": live_reading(byid.get(voltage_id), {"V": 1}, now, nonnegative=True),
+            "output_voltage_v": live_reading(byid.get(output_id), {"V": 1}, now, nonnegative=True),
         }
     return {
         "phases": phases,
@@ -153,7 +154,7 @@ def selection_info(selection, provider=None):
             "name_uk": (provider or {}).get("name_uk", operator)}
 
 def schedule_data(selection=None):
-    from ha_outage import schedule
+    from ha_outage import selected_schedule
     selection = selection or default_selection()
     region, operator, group = valid_selection(*selection)
     provider = None
@@ -165,10 +166,7 @@ def schedule_data(selection=None):
             provider = next((op for op in provider_catalog(region) if op["id"] == operator), None)
         if not provider or group not in provider["queues"]:
             return None
-    result = schedule(region, operator, group)
-    if result is None:
-        from outage_regions import group_schedule
-        result = group_schedule(region, operator, group)
+    result = selected_schedule(region, operator, group)
     today = local_day()
     def intervals(record, day):
         if not isinstance(record, dict) or record.get("date") != day:
@@ -181,7 +179,7 @@ def schedule_data(selection=None):
         return values
     known = isinstance(result,dict) and result.get("stale") is False
     return {"date":today,**selection_info(selection,provider),"intervals":intervals(result,today) if known else None,
-            "updated_at":sampled_at(),"unofficial":bool((result or {}).get("unofficial",True))}
+            "updated_at":sampled_at(),"unofficial":(result or {}).get("unofficial") is not False}
 
 def weather_data():
     from weather_api import forecast

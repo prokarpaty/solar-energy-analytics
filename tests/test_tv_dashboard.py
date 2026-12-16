@@ -26,14 +26,17 @@ class TvDashboardTests(unittest.TestCase):
             row("sensor.inverter_grid_l1_voltage","233.3","V"),
             row("sensor.inverter_grid_l2_voltage","217.3","V"),
             row("sensor.inverter_grid_l3_voltage","225.7","V"),
+            row("sensor.inverter_output_l1_voltage","231.1","V"),
+            row("sensor.inverter_output_l2_voltage","231.2","V"),
+            row("sensor.inverter_output_l3_voltage","231.3","V"),
             row("sensor.inverter_grid_frequency","50.1","Hz"),
             row("sensor.private_power","123456","W"),
         ]
         out=d.electrical_data({r["entity_id"]:r for r in rows},now)
         self.assertEqual(out["phases"],{
-            "l1":{"load_power_w":245.0,"grid_voltage_v":233.3},
-            "l2":{"load_power_w":368.0,"grid_voltage_v":217.3},
-            "l3":{"load_power_w":593.0,"grid_voltage_v":225.7}})
+            "l1":{"load_power_w":245.0,"grid_voltage_v":233.3,"output_voltage_v":231.1},
+            "l2":{"load_power_w":368.0,"grid_voltage_v":217.3,"output_voltage_v":231.2},
+            "l3":{"load_power_w":593.0,"grid_voltage_v":225.7,"output_voltage_v":231.3}})
         self.assertEqual(out["grid_frequency_hz"],50.1)
         self.assertNotIn("hidden",str(out))
         self.assertNotIn("123456",str(out))
@@ -49,14 +52,35 @@ class TvDashboardTests(unittest.TestCase):
             "sensor.inverter_grid_l1_voltage":{"state":"230","attributes":{"unit_of_measurement":"kW"},"last_updated":fresh},
             "sensor.inverter_grid_l2_voltage":{"state":"-1","attributes":{"unit_of_measurement":"V"},"last_updated":fresh},
             "sensor.inverter_grid_l3_voltage":{"state":"0","attributes":{"unit_of_measurement":"V"},"last_updated":fresh},
+            "sensor.inverter_output_l1_voltage":{"state":"230","attributes":{"unit_of_measurement":"V"},"last_updated":stale},
+            "sensor.inverter_output_l2_voltage":{"state":"230","attributes":{"unit_of_measurement":"kW"},"last_updated":fresh},
+            "sensor.inverter_output_l3_voltage":{"state":"0","attributes":{"unit_of_measurement":"V"},"last_updated":fresh},
             "sensor.inverter_grid_frequency":{"state":True,"attributes":{"unit_of_measurement":"Hz"},"last_updated":fresh},
         }
         out=d.electrical_data(byid,now)
-        self.assertEqual(out["phases"]["l1"],{"load_power_w":None,"grid_voltage_v":None})
-        self.assertEqual(out["phases"]["l2"],{"load_power_w":None,"grid_voltage_v":None})
-        self.assertEqual(out["phases"]["l3"],{"load_power_w":0.0,"grid_voltage_v":0.0})
+        self.assertEqual(out["phases"]["l1"],{"load_power_w":None,"grid_voltage_v":None,"output_voltage_v":None})
+        self.assertEqual(out["phases"]["l2"],{"load_power_w":None,"grid_voltage_v":None,"output_voltage_v":None})
+        self.assertEqual(out["phases"]["l3"],{"load_power_w":0.0,"grid_voltage_v":0.0,"output_voltage_v":0.0})
         self.assertIsNone(out["grid_frequency_hz"])
-        self.assertEqual(d.electrical_data({},now)["phases"]["l1"],{"load_power_w":None,"grid_voltage_v":None})
+        self.assertEqual(d.electrical_data({},now)["phases"]["l1"],{"load_power_w":None,"grid_voltage_v":None,"output_voltage_v":None})
+
+    def test_inverter_output_independent_of_grid_voltage(self):
+        now=datetime.now(timezone.utc)
+        byid={}
+        for phase in (1,2,3):
+            for kind,value in (("grid",0),("output",230+phase)):
+                byid[f"sensor.inverter_{kind}_l{phase}_voltage"]={"state":str(value),"attributes":{"unit_of_measurement":"V"},"last_updated":now.isoformat()}
+        out=d.electrical_data(byid,now)
+        for phase in (1,2,3):
+            self.assertEqual(out["phases"][f"l{phase}"]["grid_voltage_v"],0)
+            self.assertEqual(out["phases"][f"l{phase}"]["output_voltage_v"],230+phase)
+
+    def test_schedule_source_explicit(self):
+        selection=("UA-46","lvivoblenergo","5.2")
+        base={"date":d.local_day(),"stale":False,"groups":{"5.2":[]}}
+        for source,expected in ((False,False),(True,True),(None,True)):
+            with patch("ha_outage.selected_schedule",return_value=dict(base,unofficial=source)):
+                self.assertIs(d.schedule_data(selection)["unofficial"],expected)
 
     def test_electrical_data_is_additive(self):
         electrical={"phases":{"l1":{"load_power_w":245,"grid_voltage_v":233.3}},"grid_frequency_hz":50}
@@ -67,10 +91,10 @@ class TvDashboardTests(unittest.TestCase):
         self.assertEqual(out["metrics"]["home"]["value"],2)
 
     def test_unknown_schedule(self):
-        with patch("ha_outage.schedule",return_value={"stale":True,"groups":{"5.2":[]}}):
+        with patch("ha_outage.selected_schedule",return_value={"stale":True,"groups":{"5.2":[]}}):
             self.assertIsNone(d.schedule_data()["intervals"])
     def test_empty_confirmed_schedule(self):
-        with patch("ha_outage.schedule",return_value={"date":d.local_day(),"stale":False,"groups":{"5.2":[]}}):
+        with patch("ha_outage.selected_schedule",return_value={"date":d.local_day(),"stale":False,"groups":{"5.2":[]}}):
             self.assertEqual(d.schedule_data()["intervals"],[])
     def test_dashboard_no_private_state(self):
         with patch("device_api.payload",return_value={"timestamp":"t","metrics":{}}),patch.object(d,"cached",return_value=None):
@@ -108,22 +132,22 @@ class TvDashboardTests(unittest.TestCase):
     def test_selected_schedule_only(self):
         selection=("UA-46","lvivoblenergo","1.2")
         result={"date":d.local_day(),"stale":False,"groups":{"5.2":[[1,2]],"1.2":[[600,720]]}}
-        with patch("ha_outage.schedule",return_value=result) as schedule:
+        with patch("ha_outage.selected_schedule",return_value=result) as schedule:
             out=d.schedule_data(selection)
             schedule.assert_called_once_with(*selection)
             self.assertEqual(out["intervals"],[[600,720]])
             self.assertEqual(out["group"],"1.2")
-        with patch("ha_outage.schedule") as schedule:
+        with patch("ha_outage.selected_schedule") as schedule:
             self.assertIsNone(d.schedule_data(("UA-46","lvivoblenergo","999")))
             schedule.assert_not_called()
 
     def test_other_provider_requires_catalog_membership(self):
         selection=("UA-30","operator","2.1")
-        with patch.object(d,"provider_catalog",return_value=[]),patch("ha_outage.schedule") as schedule:
+        with patch.object(d,"provider_catalog",return_value=[]),patch("ha_outage.selected_schedule") as schedule:
             self.assertIsNone(d.schedule_data(selection))
             schedule.assert_not_called()
         rows=[{"id":"operator","name_uk":"Оператор","name_en":"Operator","queues":["2.1"]}]
-        with patch.object(d,"provider_catalog",return_value=rows),patch("ha_outage.schedule",return_value={
+        with patch.object(d,"provider_catalog",return_value=rows),patch("ha_outage.selected_schedule",return_value={
             "date":d.local_day(),"stale":False,"groups":{"2.1":[]}}) as schedule:
             self.assertEqual(d.schedule_data(selection)["intervals"],[])
             schedule.assert_called_once_with(*selection)

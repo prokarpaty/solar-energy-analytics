@@ -8,7 +8,8 @@ import json
 import os
 import re
 import time
-from datetime import datetime
+from html.parser import HTMLParser
+from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
 from urllib.parse import quote, urlsplit
@@ -79,6 +80,10 @@ def from_entity(record, region, operator, group, today):
     intervals = _groups(attrs.get("groups"), group)
     if intervals is None:
         return None
+    # The Ukraine Grid integration exposes the original provider provenance.
+    official = (region == "UA-46" and operator == "lvivoblenergo"
+                and attrs.get("unofficial") is False
+                and attrs.get("source") in ("https://poweron.loe.lviv.ua/", SCHEDULE_URL))
     return {
         "date": today, "region": region, "operator": operator, "group": group,
         "groups": {group: intervals},
@@ -86,8 +91,8 @@ def from_entity(record, region, operator, group, today):
         "fetched_at": record.get("last_updated"),
         "stale": False,
         "source": "Home Assistant · Ukraine Grid",
-        "source_url": "https://svitlopulse.andrewboyko.name/en/map",
-        "unofficial": True,
+        "source_url": "https://poweron.loe.lviv.ua/" if official else "https://svitlopulse.andrewboyko.name/en/map",
+        "unofficial": not official,
     }
 
 
@@ -132,3 +137,103 @@ def schedule(region, operator, group):
         with _LOCK:
             _CACHE[key] = (time.monotonic(), result)
     return result
+
+
+# Direct official Lvivoblenergo feed, shared by the website and TV API.
+SCHEDULE_URL = "https://api.loe.lviv.ua/api/menus?page=1&type=photo-grafic"
+SCHEDULE_GROUPS = {f"{i}.{j}" for i in range(1,7) for j in (1,2)}
+_schedule_cache = {"data": None, "attempt": -300, "failed": False}
+_schedule_lock = Lock()
+
+class ScheduleText(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+    def handle_data(self, data):
+        self.parts.append(data)
+    def handle_starttag(self, tag, attrs):
+        if tag in ("p", "br", "div"):
+            self.parts.append("\n")
+
+def parse_schedule(payload, today):
+    # Lvivoblenergo may return API Platform JSON-LD instead of a plain array.
+    if isinstance(payload, dict):
+        payload = payload.get("hydra:member", payload.get("member"))
+    if not isinstance(payload, list):
+        raise ValueError("Invalid schedule collection")
+    items = [item for menu in payload if menu.get("type") == "photo-grafic"
+             for item in menu.get("menuItems", []) if item.get("name") == "Today"]
+    if len(items) != 1:
+        raise ValueError("Missing Today schedule")
+    parser = ScheduleText()
+    parser.feed(items[0].get("rawHtml") or items[0].get("rawMobileHtml") or "")
+    content = "".join(parser.parts)
+    date = re.search(r"Графік погодинних відключень на\s+(\d{2}\.\d{2}\.\d{4})", content)
+    published = re.search(r"Інформація станом на\s+(\d{2}:\d{2})\s+(\d{2}\.\d{2}\.\d{4})", content)
+    if not date or datetime.strptime(date[1], "%d.%m.%Y").date() != today:
+        raise ValueError("Schedule date mismatch")
+    groups = {}
+    for match in re.finditer(r"Група\s+([1-6]\.[12])\.\s*([^\n]+)", content):
+        group, line = match.groups()
+        if group in groups:
+            raise ValueError("Duplicate group")
+        intervals = []
+        for start, end in re.findall(r"(\d{2}:\d{2})\s*(?:до|[-–—])\s*(\d{2}:\d{2})", line):
+            def minutes(value):
+                h,m = map(int,value.split(":"))
+                if m >= 60 or h > 24 or (h == 24 and m):
+                    raise ValueError("Invalid time")
+                return h*60+m
+            a,b = minutes(start),minutes(end)
+            if not 0 <= a < b <= 1440:
+                raise ValueError("Invalid interval")
+            intervals.append([a,b])
+        if not intervals and not re.search(r"(?:відключень|вимкнень)\s+не\s+(?:буде|передбачено)|електроенергія\s+є",line,re.I):
+            raise ValueError("Unrecognized schedule")
+        groups[group] = sorted(intervals)
+    if set(groups) != SCHEDULE_GROUPS:
+        raise ValueError("Incomplete schedule")
+    return {"date":today.isoformat(),"published": " ".join(published.groups()) if published else None,"groups":groups}
+
+def outage_schedule():
+    today = datetime.now(ZoneInfo("Europe/Kyiv")).date()
+    with _schedule_lock:
+        now = time.monotonic()
+        if now - _schedule_cache["attempt"] >= 300:
+            _schedule_cache["attempt"] = now
+            try:
+                with urlopen(Request(SCHEDULE_URL, headers={"Accept":"application/json","User-Agent":"SolarEnergyAnalytics/1.0"}),timeout=8) as response:
+                    raw = response.read(8_000_001)
+                if len(raw)>8_000_000:
+                    raise ValueError("Response too large")
+                data = parse_schedule(json.loads(raw),today)
+                data["fetched_at"] = datetime.now(timezone.utc).isoformat()
+                _schedule_cache.update(data=data,failed=False)
+            except Exception:
+                _schedule_cache["failed"] = True
+        data = _schedule_cache["data"]
+        if not data or data["date"] != today.isoformat():
+            return {"date":today.isoformat(),"groups":{},"stale":True}
+        return dict(data, stale=_schedule_cache["failed"], source="Lvivoblenergo",
+                    source_url="https://poweron.loe.lviv.ua/", unofficial=False)
+
+
+
+def selected_schedule(region, operator, group):
+    """Prefer the current official schedule for Lvivoblenergo only."""
+    if region == "UA-46" and not operator and not group:
+        return outage_schedule()
+    if region == "UA-46" and not operator:
+        operator = "lvivoblenergo"
+    result = schedule(region, operator, group)
+    if region == "UA-46" and operator == "lvivoblenergo" and group in SCHEDULE_GROUPS:
+        if result is not None and result.get("unofficial") is False:
+            return result
+        official = outage_schedule()
+        if (official.get("stale") is False and official.get("date") == datetime.now(ZoneInfo("Europe/Kyiv")).date().isoformat()
+                and group in official.get("groups", {})):
+            return dict(official, region=region, operator=operator, group=group, unofficial=False)
+    if result is not None:
+        return result
+    from outage_regions import group_schedule
+    return group_schedule(region, operator, group)

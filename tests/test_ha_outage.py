@@ -81,5 +81,46 @@ class HomeAssistantOutageTests(unittest.TestCase):
         self.assertIn('./portal/ha_outage.py:/app/portal/ha_outage.py:ro', compose)
 
 
+    def test_official_ha_metadata_is_preserved(self):
+        record=self.record()
+        record["attributes"].update(source="https://poweron.loe.lviv.ua/",unofficial=False)
+        result=ha_outage.from_entity(record,"UA-46","lvivoblenergo","5.2",self.today)
+        self.assertIs(result["unofficial"],False)
+        self.assertEqual(result["source_url"],"https://poweron.loe.lviv.ua/")
+        with patch.object(ha_outage,"schedule",return_value=result),patch.object(ha_outage,"outage_schedule") as direct:
+            self.assertEqual(ha_outage.selected_schedule("UA-46","lvivoblenergo","5.2"),result)
+            direct.assert_not_called()
+        record["attributes"]["source"]="https://svitlopulse.andrewboyko.name/en/map"
+        self.assertIs(ha_outage.from_entity(record,"UA-46","lvivoblenergo","5.2",self.today)["unofficial"],True)
+
+    def test_official_jsonld_and_array_schedules(self):
+        today=datetime.now(ZoneInfo("Europe/Kyiv")).date()
+        groups="".join(f"<p>Група {i}.{j}. відключень не буде</p>" for i in range(1,7) for j in (1,2))
+        html=f"<p>Графік погодинних відключень на {today:%d.%m.%Y}</p>"+groups
+        raw=[{"type":"photo-grafic","menuItems":[{"name":"Today","rawHtml":html}]}]
+        for payload in (raw,{"hydra:member":raw},{"member":raw}):
+            result=ha_outage.parse_schedule(payload,today)
+            self.assertEqual(result["groups"]["5.2"],[])
+        with self.assertRaises(ValueError):
+            ha_outage.parse_schedule({},today)
+
+    def test_official_precedence_and_fallback_provenance(self):
+        today=datetime.now(ZoneInfo("Europe/Kyiv")).date().isoformat()
+        official={"date":today,"stale":False,"groups":{"5.2":[]}}
+        fallback={"date":today,"stale":False,"groups":{"5.2":[[60,120]]},"unofficial":True}
+        with patch.object(ha_outage,"outage_schedule",return_value=official) as direct, \
+             patch("ha_outage.schedule",return_value=fallback) as other:
+            result=ha_outage.selected_schedule("UA-46","lvivoblenergo","5.2")
+            self.assertEqual(result["groups"]["5.2"],[])
+            self.assertIs(result["unofficial"],False)
+            other.assert_called_once_with("UA-46","lvivoblenergo","5.2")
+            direct.return_value=dict(official,stale=True)
+            self.assertIs(ha_outage.selected_schedule("UA-46","lvivoblenergo","5.2")["unofficial"],True)
+            direct.return_value=dict(official,date="2000-01-01")
+            self.assertIs(ha_outage.selected_schedule("UA-46","lvivoblenergo","5.2")["unofficial"],True)
+            direct.reset_mock()
+            self.assertEqual(ha_outage.selected_schedule("UA-30","other","5.2"),fallback)
+            direct.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()
