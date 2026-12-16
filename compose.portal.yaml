@@ -15,6 +15,8 @@ services:
       TV_ACCESS_CLIENT_ID: "${TV_ACCESS_CLIENT_ID:-}"
       REPORT_LANGUAGE: "${REPORT_LANGUAGE:-en}"
     volumes:
+      - ./portal/tv_dashboard.py:/app/portal/tv_dashboard.py:ro
+      - ./portal/tv_pairing.py:/app/portal/tv_pairing.py:ro
       - ./portal/device_api.py:/app/portal/device_api.py:ro
       - ./portal/access_auth.py:/app/portal/access_auth.py:ro
       - ./portal/app.py:/app/portal/app.py:ro

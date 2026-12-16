@@ -5,7 +5,8 @@ const TYPES = ["daily","weekly","monthly","quarterly","yearly"];
 const FIELDS = ["check_interval_seconds","statistics_delay_minutes","retry_interval_minutes","max_attempts","catch_up_days"];
 const WORDS = {
  live:["Жива енергія","Live energy"],library:["Архів звітів","Report library"],scheduler:["Планувальник","Scheduler"],
- automation:["АВТОМАТИЗАЦІЯ ЗВІТІВ","REPORT AUTOMATION"],title:["Планувальник звітів","Report Scheduler"],
+ title:["Планувальник звітів","Report Scheduler"],
+ settingsPageTitle:["Налаштування","Settings"],settingsPageDescription:["Розклад звітів, електронна пошта, ручні звіти та TV-пристрої.","Manage report schedules, email, manual reports and TV devices."],
  description:["Налаштовуйте формування звітів без перезапуску сервісів.","Configure automatic report generation without restarting services."],
  enabledSchedules:["Активні звіти","Enabled reports"],interval:["Інтервал перевірки (сек)","Check interval (seconds)"],
  timezone:["Часовий пояс","Timezone"],storage:["Сховище","Storage"],schedules:["Розклад звітів","Report schedules"],

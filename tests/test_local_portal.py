@@ -40,15 +40,16 @@ class LocalPortalTests(unittest.TestCase):
             path = "/api/config"
             def __init__(self):
                 self.wfile = io.BytesIO()
-                self.headers = []
+                self.headers = {}
+                self.response_headers = []
             def send_headers(self, code, mime, size):
-                self.headers.append((code, mime, size))
+                self.response_headers.append((code, mime, size))
         for value, expected in (("uk","uk"),("en","en"),("invalid","en")):
             request=Request()
             with patch.dict(os.environ,{"REPORT_LANGUAGE":value}):
                 portal.Handler.do_GET(request)
             self.assertEqual(json.loads(request.wfile.getvalue()),{"language":expected})
-            self.assertEqual(request.headers[0][0],200)
+            self.assertEqual(request.response_headers[0][0],200)
 
     def test_reject_other_filenames(self):
         self.assertFalse(portal.NAME.fullmatch("../secrets/ha_token"))
