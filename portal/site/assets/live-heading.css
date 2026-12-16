@@ -1,0 +1,90 @@
+/* Keep the live dashboard data above the fold without removing controls. */
+:root:has(.live-headline) .unified-header,
+:root:has(.live-headline) .unified-header-inner {
+    min-height: 70px;
+}
+:root:has(.live-headline) .unified-header-inner {
+    padding-block: 9px;
+}
+:root:has(.unified-header) main > .live-headline {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 14px 0 18px;
+}
+:root:has(.unified-header) .live-headline h1 {
+    font-size: clamp(28px, 3vw, 34px);
+    line-height: 1.15;
+    letter-spacing: -.045em;
+    margin: 0 0 5px;
+}
+.live-heading-copy,
+.live-heading-actions,
+#liveAppearanceSlot {
+    min-width: 0;
+}
+.live-headline .intro {
+    font-size: 13px;
+    line-height: 1.45;
+}
+.live-heading-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+    max-width: 100%;
+}
+.live-headline .status {
+    border: 0;
+    padding: 0 2px;
+    gap: 7px;
+    line-height: 1.4;
+    max-width: 100%;
+    font-variant-numeric: tabular-nums;
+}
+.live-headline .dot {
+    flex: 0 0 9px;
+}
+:root:has(.unified-header) .live-headline .appearance-bar {
+    width: 100%;
+    max-width: none;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0;
+    gap: 6px;
+}
+:root:has(.unified-header) .live-headline .appearance-languages {
+    margin-inline-start: 0;
+}
+.live-headline .appearance-bar button {
+    min-height: 36px;
+    padding: 7px 10px;
+}
+.live-headline .appearance-bar > span[hidden] {
+    display: none;
+}
+/* Let the full design gallery use the page width when explicitly opened. */
+.live-headline:has(.appearance-options:not([hidden])) .live-heading-actions {
+    grid-column: 1 / -1;
+    align-items: stretch;
+}
+.live-headline:has(.appearance-options:not([hidden])) .status {
+    align-self: flex-start;
+}
+:root:has(.unified-header) .live-headline:has(.appearance-options:not([hidden])) .appearance-bar {
+    justify-content: flex-start;
+}
+@media (max-width: 780px) {
+    :root:has(.unified-header) main > .live-headline {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        padding: 13px 0 15px;
+    }
+    .live-heading-actions {
+        align-items: flex-start;
+    }
+    :root:has(.unified-header) .live-headline .appearance-bar {
+        justify-content: flex-start;
+    }
+}

@@ -88,8 +88,9 @@ document.addEventListener("DOMContentLoaded",()=>{
   }catch{renderSessionStatus()}
  }
  if(location.protocol==="https:"){refreshIdentity();setInterval(refreshIdentity,60000);setInterval(renderSessionStatus,1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshIdentity()})}
+ const appearanceSlot=document.getElementById("liveAppearanceSlot");
  const bar=document.createElement("section");bar.className="appearance-bar";
- const title=document.createElement("span");bar.append(title);
+ const title=document.createElement("span");title.hidden=Boolean(appearanceSlot);bar.append(title);
  const buttons=document.createElement("div");buttons.className="appearance-options";bar.append(buttons);
  const toggle=document.createElement("button");toggle.type="button";toggle.className="appearance-gallery-toggle";bar.insertBefore(toggle,buttons);buttons.hidden=true;toggle.setAttribute("aria-expanded","false");toggle.addEventListener("click",()=>{buttons.hidden=!buttons.hidden;toggle.setAttribute("aria-expanded",String(!buttons.hidden))});
  const controls=options.map(([id,en,uk])=>{
@@ -105,7 +106,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  function sync(){syncAccount();renderSessionStatus();const uk=root.lang==="uk";languages.setAttribute("aria-label",uk?"Мова сайту":"Website language");for(const [code,b] of languageButtons){b.setAttribute("aria-pressed",String(root.lang===code));b.setAttribute("aria-label",code==="uk"?"Українська":"English");}title.textContent=uk?"Оформлення":"Appearance";const selected=options.find(o=>o[0]===root.dataset.template)||options[0];toggle.textContent=(uk?"Обрати дизайн: ":"Choose design: ")+selected[uk?2:1];bar.setAttribute("aria-label",title.textContent);
  controls.forEach(({b,id,en,uk:translation,label})=>{label.textContent=uk?translation:en;b.setAttribute("aria-pressed",String(root.dataset.template===id))});
  if(!existing){theme.textContent=root.dataset.theme==="dark"?(uk?"☀ Світла":"☀ Light"):(uk?"☾ Темна":"☾ Dark");theme.setAttribute("aria-pressed",String(root.dataset.theme==="dark"))}}
- document.querySelector("header").after(bar);sync();
+ if(appearanceSlot)appearanceSlot.append(bar);else document.querySelector("header").after(bar);sync();
  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:["lang","data-theme","data-template"]});
  window.addEventListener("storage",e=>{if(e.key===languageKey&&(e.newValue==="uk"||e.newValue==="en"))window.dispatchEvent(new CustomEvent("solar-language-change",{detail:e.newValue}));if(e.key===key)root.dataset.template=valid(e.newValue);if(e.key===themeKey)root.dataset.theme=e.newValue==="dark"?"dark":"light"});
 });
