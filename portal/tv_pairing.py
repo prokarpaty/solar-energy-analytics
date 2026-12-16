@@ -118,7 +118,7 @@ def route(handler,method):
                 reply(403,{"error":"device_forbidden"})
             else:
                 import tv_dashboard
-                reply(200,tv_dashboard.dashboard())
+                reply(200,tv_dashboard.live_query(urlsplit(handler.path).query))
             return True
         if path=="/api/settings/devices":
             import access_auth
@@ -163,3 +163,4 @@ def route(handler,method):
     except Exception:
         reply(503,{"error":"device_unavailable"})
     return True
+

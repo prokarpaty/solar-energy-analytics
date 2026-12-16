@@ -80,3 +80,31 @@ class PairingTests(unittest.TestCase):
         self.assertTrue(p.route(h,"POST"))
         self.assertEqual(h.result,405)
         self.assertFalse(p.route(Handler("/api/scheduler"),"GET"))
+
+
+    def test_outage_catalog_and_selection_require_device_auth(self):
+        class Handler:
+            def __init__(self,query):
+                self.path="/api/device/v2/live?"+query
+                self.headers=Message()
+                self.headers["Authorization"]="Bearer "+"a"*64
+                self.result=None
+            def scheduler_json(self,status,data): self.result=(status,data)
+        queries=("catalog=regions","catalog=operators&region=UA-46","region=UA-46&operator=lvivoblenergo&group=1.2")
+        with patch("tv_dashboard.live_query",return_value={"ok":True}) as live:
+            for query in queries:
+                handler=Handler(query)
+                p.route(handler,"GET")
+                self.assertEqual(handler.result[0],403)
+            live.assert_not_called()
+            p.approve(p.begin(self.commitment)["code"])
+            for query in queries:
+                handler=Handler(query)
+                p.route(handler,"GET")
+                self.assertEqual(handler.result,(200,{"ok":True}))
+                live.assert_called_with(query)
+                p.route(handler,"POST")
+                self.assertEqual(handler.result[0],405)
+        handler=Handler("catalog=operators&region=bad")
+        p.route(handler,"GET")
+        self.assertEqual(handler.result[0],400)

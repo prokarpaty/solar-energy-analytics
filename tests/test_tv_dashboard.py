@@ -79,3 +79,71 @@ class TvDashboardTests(unittest.TestCase):
         self.assertIsNone(out["dashboard"]["today"])
         self.assertIsNone(out["dashboard"]["weather"])
         self.assertIsNone(out["dashboard"]["electrical"])
+
+
+    def test_provider_catalog(self):
+        with patch("outage_regions.operators",return_value={"operators":[
+            {"id":"provider","name_uk":{"bad":1},"name_en":"Provider","queues":["3.1","3.1","../bad","3.2"]},
+            {"id":"../bad","queues":["1"]},
+            {"id":"empty","queues":[]}
+        ]}):
+            rows=d.provider_catalog("UA-46")
+        self.assertEqual(rows[0]["queues"],d.LVIV_GROUPS)
+        self.assertEqual(rows[1],{"id":"provider","name_uk":"provider","name_en":"Provider","queues":["3.1","3.2"]})
+        self.assertEqual(len(rows),2)
+
+    def test_live_query_validation(self):
+        with patch.object(d,"dashboard") as dashboard:
+            for query in ("region=UA-46", "region=INVALID&operator=lvivoblenergo&group=5.2",
+                          "region=UA-46&operator=../secret&group=5.2",
+                          "region=UA-46&operator=lvivoblenergo&group=", "catalog=regions&catalog=regions",
+                          "catalog=operators&region=bad", "catalog=regions&other=x"):
+                with self.subTest(query=query),self.assertRaises(ValueError):
+                    d.live_query(query)
+            dashboard.assert_not_called()
+            d.live_query("region=UA-46&operator=lvivoblenergo&group=4.2")
+            dashboard.assert_called_once_with(("UA-46","lvivoblenergo","4.2"))
+        self.assertEqual(len(d.live_query("catalog=regions")["regions"]),25)
+
+    def test_selected_schedule_only(self):
+        selection=("UA-46","lvivoblenergo","1.2")
+        result={"date":d.local_day(),"stale":False,"groups":{"5.2":[[1,2]],"1.2":[[600,720]]}}
+        with patch("ha_outage.schedule",return_value=result) as schedule:
+            out=d.schedule_data(selection)
+            schedule.assert_called_once_with(*selection)
+            self.assertEqual(out["intervals"],[[600,720]])
+            self.assertEqual(out["group"],"1.2")
+        with patch("ha_outage.schedule") as schedule:
+            self.assertIsNone(d.schedule_data(("UA-46","lvivoblenergo","999")))
+            schedule.assert_not_called()
+
+    def test_other_provider_requires_catalog_membership(self):
+        selection=("UA-30","operator","2.1")
+        with patch.object(d,"provider_catalog",return_value=[]),patch("ha_outage.schedule") as schedule:
+            self.assertIsNone(d.schedule_data(selection))
+            schedule.assert_not_called()
+        rows=[{"id":"operator","name_uk":"Оператор","name_en":"Operator","queues":["2.1"]}]
+        with patch.object(d,"provider_catalog",return_value=rows),patch("ha_outage.schedule",return_value={
+            "date":d.local_day(),"stale":False,"groups":{"2.1":[]}}) as schedule:
+            self.assertEqual(d.schedule_data(selection)["intervals"],[])
+            schedule.assert_called_once_with(*selection)
+
+    def test_selection_separated_cache_keys(self):
+        with patch("device_api.payload",side_effect=lambda: {"metrics":{}}),patch.object(d,"cached",return_value=None) as cached:
+            for group in ("5.2","1.1"):
+                selection=("UA-46","lvivoblenergo",group)
+                out=d.dashboard(selection)["dashboard"]
+                self.assertEqual(out["outage_selection"]["group"],group)
+                self.assertIsNone(out["outage"])
+            keys=[call.args[0] for call in cached.call_args_list]
+            self.assertIn(("schedule","UA-46","lvivoblenergo","5.2"),keys)
+            self.assertIn(("schedule","UA-46","lvivoblenergo","1.1"),keys)
+
+    def test_dynamic_cache_bounded(self):
+        with patch.object(d,"CACHE",{}),patch.object(d.OUTAGE_POOL,"submit") as submit,patch.object(d.POOL,"submit"):
+            for i in range(100):
+                d.cached(("schedule",i),lambda: None,60,180)
+            self.assertEqual(submit.call_count,d.MAX_CACHE_ENTRIES-2)
+            d.cached("site",lambda: None,10,45)
+            d.cached("weather",lambda: None,60,180)
+            self.assertEqual(len(d.CACHE),d.MAX_CACHE_ENTRIES)
