@@ -10,6 +10,29 @@ class WebsiteTemplatesTests(unittest.TestCase):
             for asset in ("templates.css", "template-manager.js"):
                 self.assertEqual(html.count("/assets/" + asset), 1)
 
+    def test_compact_heading_shared_on_portal_tabs(self):
+        for page in ("index.html", "live.html", "statistics.html", "settings.html", "scheduler.html"):
+            with self.subTest(page=page):
+                html = (SITE / page).read_text(encoding="utf-8")
+                self.assertEqual(html.count("/assets/portal-heading.css"), 1)
+                self.assertEqual(html.count("/assets/template-manager.js"), 1)
+                self.assertEqual(html.count("data-appearance-slot"), 1)
+                self.assertIn("portal-heading-copy", html)
+                self.assertIn("portal-heading-actions", html)
+        manager = (SITE / "assets/template-manager.js").read_text(encoding="utf-8")
+        self.assertIn('document.querySelector("[data-appearance-slot]")', manager)
+        self.assertIn("if(appearanceSlot)appearanceSlot.append(bar)", manager)
+
+    def test_compact_heading_preserves_status_feedback(self):
+        for page in ("live.html", "settings.html", "scheduler.html"):
+            with self.subTest(page=page):
+                html = (SITE / page).read_text(encoding="utf-8")
+                self.assertEqual(html.count('id="status"'), 1)
+                self.assertIn('role="status" aria-live="polite"', html)
+        css = (SITE / "assets/portal-heading.css").read_text(encoding="utf-8")
+        self.assertIn(".portal-heading:has(.appearance-options:not([hidden]))", css)
+        self.assertIn("@media (max-width: 780px)", css)
+
     def test_all_templates_and_persistence(self):
         js = (SITE / "assets/template-manager.js").read_text(encoding="utf-8")
         css = (SITE / "assets/templates.css").read_text(encoding="utf-8")

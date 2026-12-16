@@ -1,0 +1,103 @@
+/* Compact page heading shared by the Live Energy, Report Library,
+   Statistics, Settings and Report Scheduler pages. */
+:root:has(.portal-heading) .unified-header,
+:root:has(.portal-heading) .unified-header-inner {
+    min-height: 70px;
+}
+:root:has(.portal-heading) .unified-header-inner {
+    padding-block: 9px;
+}
+:root:has(.unified-header) main > .portal-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 14px 0 18px;
+}
+:root:has(.unified-header) .portal-heading h1 {
+    font-size: clamp(28px, 3vw, 34px);
+    line-height: 1.15;
+    letter-spacing: -.045em;
+    margin: 0 0 5px;
+}
+.portal-heading-copy,
+.portal-heading-actions,
+[data-appearance-slot] {
+    min-width: 0;
+}
+:root:has(.unified-header) .portal-heading .portal-heading-description,
+.portal-heading .intro {
+    font-size: 13px;
+    line-height: 1.45;
+    margin: 0;
+}
+.portal-heading-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
+    max-width: 100%;
+}
+.portal-heading .status {
+    border: 0;
+    padding: 0 2px;
+    gap: 7px;
+    line-height: 1.4;
+    max-width: 100%;
+    font-variant-numeric: tabular-nums;
+}
+.portal-heading .dot {
+    flex: 0 0 9px;
+}
+/* Preserve the scheduler's success/error styling and allow messages to wrap. */
+.portal-heading #status.scheduler-heading-status {
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 0;
+    padding: 4px 9px;
+    max-width: 360px;
+    overflow-wrap: anywhere;
+}
+:root:has(.unified-header) .portal-heading .appearance-bar {
+    width: 100%;
+    max-width: none;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0;
+    gap: 6px;
+}
+:root:has(.unified-header) .portal-heading .appearance-languages {
+    margin-inline-start: 0;
+}
+.portal-heading .appearance-bar button {
+    min-height: 36px;
+    padding: 7px 10px;
+    line-height: 1.4;
+}
+.portal-heading .appearance-bar > span[hidden] {
+    display: none;
+}
+/* Give the full design gallery page width only when explicitly opened. */
+.portal-heading:has(.appearance-options:not([hidden])) .portal-heading-actions {
+    grid-column: 1 / -1;
+    align-items: stretch;
+}
+.portal-heading:has(.appearance-options:not([hidden])) :is(.status,.scheduler-heading-status) {
+    align-self: flex-start;
+}
+:root:has(.unified-header) .portal-heading:has(.appearance-options:not([hidden])) .appearance-bar {
+    justify-content: flex-start;
+}
+@media (max-width: 780px) {
+    :root:has(.unified-header) main > .portal-heading {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        padding: 13px 0 15px;
+    }
+    .portal-heading-actions {
+        align-items: flex-start;
+    }
+    :root:has(.unified-header) .portal-heading .appearance-bar {
+        justify-content: flex-start;
+    }
+}

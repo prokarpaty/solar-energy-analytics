@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   if(location.pathname==="/statistics.html"){
    stats.classList.add("active");stats.setAttribute("aria-current","page");
   }
-  const syncStatistics=()=>{stats.textContent=root.lang==="uk"?"Статистика":"Statistic"};
+  const syncStatistics=()=>{stats.textContent=root.lang==="uk"?"Статистика":"Statistics"};
   syncStatistics();
   new MutationObserver(syncStatistics).observe(root,{attributes:true,attributeFilter:["lang"]});
  }
@@ -88,7 +88,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   }catch{renderSessionStatus()}
  }
  if(location.protocol==="https:"){refreshIdentity();setInterval(refreshIdentity,60000);setInterval(renderSessionStatus,1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshIdentity()})}
- const appearanceSlot=document.getElementById("liveAppearanceSlot");
+ const appearanceSlot=document.querySelector("[data-appearance-slot]")||document.getElementById("liveAppearanceSlot");
  const bar=document.createElement("section");bar.className="appearance-bar";
  const title=document.createElement("span");title.hidden=Boolean(appearanceSlot);bar.append(title);
  const buttons=document.createElement("div");buttons.className="appearance-options";bar.append(buttons);

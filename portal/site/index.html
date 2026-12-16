@@ -120,15 +120,18 @@ footer{background:white;border-top:1px solid var(--line);font-size:12px;color:#8
 @media(max-width:760px){.live-link{padding:10px 12px;font-size:12px}}
 </style>
 <link rel="stylesheet" href="/assets/templates.css?v=20261212-unified-layout-1">
-<script src="/assets/template-manager.js?v=20261212-statistics"></script>
+<link rel="stylesheet" href="/assets/portal-heading.css?v=20261216-1">
+<script src="/assets/template-manager.js?v=20261216-compact-portal"></script>
 <style id="homelab-logo-style">.unified-brand .homelab-logo{display:block;width:clamp(112px,18vw,180px);height:auto;max-height:54px;object-fit:contain;background:#fff;border-radius:7px;padding:4px;box-sizing:border-box}.unified-brand .homelab-logo-uk{display:none}html[lang^="uk"] .unified-brand .homelab-logo-en{display:none}html[lang^="uk"] .unified-brand .homelab-logo-uk{display:block}</style></head>
 <body>
 <header class="unified-header"><div class="shell unified-header-inner"><a class="unified-brand" href="/"><img class="homelab-logo homelab-logo-en" src="/assets/homelab-energy-en.png" alt="HomeLab Energy"><img class="homelab-logo homelab-logo-uk" src="/assets/homelab-energy-uk.png?v=3" alt="Домашня Енергія"></a><nav class="topnav unified-nav" aria-label="Main navigation"><a href="/live.html" id="liveNavigation">Live energy</a><a href="/index.html" id="navReports" class="active" aria-current="page">Report library</a><a id="navScheduler" hidden style="display:none" aria-hidden="true" tabindex="-1"></a></nav></div></header>
 <main class="shell">
-  <section class="hero" aria-labelledby="page-title">
-    <div class="eyebrow">REPORT CENTER / ЦЕНТР ЗВІТНОСТІ</div>
-    <h1 id="page-title">Your solar reports,<br><em>organized in one place.</em></h1>
-    <p>Browse your power station reports by period, view detailed interactive charts and download PDFs. / Переглядайте звіти електростанції за періодами, інтерактивні графіки та PDF-документи.</p>
+  <section class="hero portal-heading" aria-labelledby="page-title">
+    <div class="portal-heading-copy">
+      <h1 id="page-title">Report library</h1>
+      <p class="portal-heading-description">Browse reports by period, view charts and download PDFs.</p>
+    </div>
+    <div class="portal-heading-actions"><div data-appearance-slot></div></div>
   </section>
   <section class="overview" aria-label="Archive summary">
     <article class="stat"><div class="stat-title"><span class="stat-icon">▦</span>All reports / Усі звіти</div><div class="stat-value" id="total">—</div><div class="stat-sub">Saved report periods / Періоди</div></article>
@@ -179,10 +182,8 @@ function translateStatic(){
  setText(".brand-sub","Home Assistant · Local report library","Home Assistant · Локальний архів звітів");
  const tag=document.querySelector(".header-tag");
  if(tag&&tag.lastChild.nodeType===Node.TEXT_NODE)tag.lastChild.textContent=tr("Private local archive","Приватний локальний архів");
- setText(".eyebrow","REPORT CENTER","ЦЕНТР ЗВІТНОСТІ");
- const heading=$("page-title");
- if(heading){heading.firstChild.textContent=tr("Your solar reports,","Ваші сонячні звіти,");heading.querySelector("em").textContent=tr("organized in one place.","упорядковані в одному місці.");}
- setText(".hero p","Browse your power station reports by period, view detailed interactive charts and download PDFs.","Переглядайте звіти електростанції за періодами, інтерактивні графіки та PDF-документи.");
+ setText("#page-title","Report library","Архів звітів");
+ setText(".portal-heading-description","Browse reports by period, view charts and download PDFs.","Звіти за періодами, графіки та завантаження PDF.");
  const stats=[
   ["All reports","Усі звіти","Saved report periods","Збережені звітні періоди"],
   ["PDF documents","PDF-документи","Available to download","Доступні для завантаження"],
