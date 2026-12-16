@@ -142,12 +142,17 @@ footer{border-top:1px solid #24384d;color:#7893a9;font-size:12px;padding:20px 0 
 @media(max-width:950px){.reading-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){.reading-highlights{gap:8px}.reading-highlight{padding:13px}.reading-highlight strong{font-size:21px}.category-intro{padding:15px}.sensor-group{padding:13px}.sensor-group .group-desc{margin-left:0}}
 </style><link rel="stylesheet" href="/assets/templates.css?v=20261212-unified-layout-1">
-<script src="/assets/template-manager.js?v=20261212-statistics"></script>
+<script src="/assets/template-manager.js?v=20261216-compact-portal"></script>
+<link rel="stylesheet" href="/assets/portal-heading.css?v=20261216-1">
 <link rel="stylesheet" href="/assets/weather.css?v=20261204-3"><script defer src="/assets/weather.js?v=20261204-5"></script><style id="homelab-logo-style">.unified-brand .homelab-logo{display:block;width:clamp(112px,18vw,180px);height:auto;max-height:54px;object-fit:contain;background:#fff;border-radius:7px;padding:4px;box-sizing:border-box}.unified-brand .homelab-logo-uk{display:none}html[lang^="uk"] .unified-brand .homelab-logo-en{display:none}html[lang^="uk"] .unified-brand .homelab-logo-uk{display:block}</style></head><body>
 <header class="unified-header"><div class="wrap unified-header-inner"><a class="unified-brand" href="/"><img class="homelab-logo homelab-logo-en" src="/assets/homelab-energy-en.png" alt="HomeLab Energy"><img class="homelab-logo homelab-logo-uk" src="/assets/homelab-energy-uk.png?v=3" alt="Домашня Енергія"></a><nav class="topnav unified-nav" aria-label="Main navigation"><a href="/live.html" id="navLive" class="active" aria-current="page">Live energy</a><a href="/index.html" id="navReports">Report library</a><button type="button" class="theme-button" id="themeToggle" aria-label="Toggle light and dark theme">☀ Light</button><a id="navScheduler" hidden style="display:none" aria-hidden="true" tabindex="-1"></a></nav></div></header>
 <main class="wrap">
-<section class="headline"><div><div style="font-size:11px;color:#60d0cb;font-weight:780;letter-spacing:.17em" id="eyebrow">REAL-TIME OVERVIEW</div><h1 id="title">Your energy, right now.</h1><div class="intro" id="subtitle">Live readings from Home Assistant · auto-refresh every 10 seconds</div></div>
-<div class="status" role="status" aria-live="polite"><span class="dot" id="dot"></span><span id="status">Connecting to Home Assistant…</span></div></section>
+<section class="headline portal-heading live-headline" aria-labelledby="title">
+<div class="portal-heading-copy"><h1 id="title">Energy right now</h1><div class="intro" id="subtitle">Home Assistant · refresh every 10 seconds</div></div>
+<div class="portal-heading-actions">
+<div class="status" role="status" aria-live="polite"><span class="dot" id="dot"></span><span id="status">Connecting to Home Assistant…</span></div>
+<div data-appearance-slot></div>
+</div></section>
 <section class="stats" aria-label="Current energy">
 <div class="tile"><div class="label" id="labelSolar">☀ Solar generation</div><div class="number"><span id="solar">—</span><span class="unit" id="solarUnit"></span></div><div class="hint" id="hintSolar">Current PV output</div></div>
 <div class="tile"><div class="label" id="labelHome">⌂ House consumption</div><div class="number"><span id="home">—</span><span class="unit" id="homeUnit"></span></div><div class="hint" id="hintHome">Current home load</div></div>
@@ -228,8 +233,8 @@ function translate(){
 document.documentElement.lang=lang;
 const phrases=[
 ["navLive","Live energy","Жива енергія"],["navReports","Report library","Архів звітів"],
-["eyebrow","REAL-TIME OVERVIEW","ПОКАЗНИКИ В РЕАЛЬНОМУ ЧАСІ"],["title","Your energy, right now.","Енергія прямо зараз."],
-["subtitle","Live readings from Home Assistant · refresh every 10 seconds","Дані Home Assistant · оновлення кожні 10 секунд"],
+["title","Energy right now","Енергія зараз"],
+["subtitle","Home Assistant · refresh every 10 seconds","Home Assistant · оновлення кожні 10 секунд"],
 ["labelSolar","☀ Solar generation","☀ Сонячна генерація"],["labelHome","⌂ House consumption","⌂ Споживання будинку"],
 ["labelImport","⇢ Grid import","⇢ Імпорт з мережі"],["labelExport","⇠ Grid export","⇠ Експорт у мережу"],
 ["hintSolar","Current PV output","Поточна потужність СЕС"],["hintHome","Current home load","Поточне навантаження"],

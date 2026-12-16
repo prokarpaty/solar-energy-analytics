@@ -7,8 +7,9 @@
 <link rel="icon" type="image/svg+xml" href="/assets/energy-icon.svg">
 <link rel="stylesheet" href="/assets/scheduler.css?v=1">
 <link rel="stylesheet" href="/assets/templates.css?v=20261212-unified-layout-1">
-<script src="/assets/template-manager.js?v=20261212-statistics"></script>
-<script defer src="/assets/scheduler.js?v=1"></script>
+<link rel="stylesheet" href="/assets/portal-heading.css?v=20261216-1">
+<script src="/assets/template-manager.js?v=20261216-compact-portal"></script>
+<script defer src="/assets/scheduler.js?v=20261216-compact-portal"></script>
 <style id="homelab-logo-style">.unified-brand .homelab-logo{display:block;width:clamp(112px,18vw,180px);height:auto;max-height:54px;object-fit:contain;background:#fff;border-radius:7px;padding:4px;box-sizing:border-box}.unified-brand .homelab-logo-uk{display:none}html[lang^="uk"] .unified-brand .homelab-logo-en{display:none}html[lang^="uk"] .unified-brand .homelab-logo-uk{display:block}</style><link rel="stylesheet" href="/assets/report-settings.css?v=1"></head>
 <body>
 <header class="unified-header">
@@ -20,11 +21,13 @@
 <a id="navScheduler" hidden style="display:none" aria-hidden="true" tabindex="-1"></a>
 </nav></div></header>
 <main class="shell">
-<section class="hero">
-<div class="eyebrow" data-i18n="automation">REPORT AUTOMATION</div>
-<h1 data-i18n="title">Report Scheduler</h1>
-<p data-i18n="description">Manage automatic report generation without restarting services.</p>
-<p id="status" role="status" aria-live="polite">Loading…</p>
+<section class="hero portal-heading" aria-labelledby="page-title">
+<div class="portal-heading-copy"><h1 id="page-title" data-i18n="settingsPageTitle">Settings</h1>
+<p class="portal-heading-description" data-i18n="settingsPageDescription">Manage report schedules, email, manual reports and TV devices.</p></div>
+<div class="portal-heading-actions">
+<p id="status" class="scheduler-heading-status" role="status" aria-live="polite">Loading…</p>
+<div data-appearance-slot></div>
+</div>
 </section>
 <section class="overview">
 <article class="stat"><div data-i18n="enabledSchedules">Enabled reports</div><strong class="stat-value" id="enabledCount">—</strong></article>
