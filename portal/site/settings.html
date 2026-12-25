@@ -35,6 +35,19 @@
 <article class="stat"><div data-i18n="timezone">Timezone</div><strong class="stat-value" id="timezoneValue">—</strong></article>
 <article class="stat"><div data-i18n="storage">Storage</div><strong class="stat-value">SQLite</strong></article>
 </section>
+<section class="panel" id="pvSettings">
+<h2 id="pvSettingsTitle">Solar generation forecast</h2>
+<p class="report-settings-intro" id="pvSettingsIntro">Configure your solar panels to estimate future energy production. Settings are saved in this browser.</p>
+<form id="pvSettingsForm"><div class="settings-grid">
+<label><span id="pvKwpLabel">Installed panel capacity (kWp)</span><input id="pv-kwp" type="number" min="0.1" max="1000" step="0.01" placeholder="10" required></label>
+<label><span id="pvTiltLabel">Panel tilt (°)</span><input id="pv-tilt" type="number" min="0" max="90" step="0.01" required></label>
+<label><span id="pvAzimuthLabel">Panel azimuth (°)</span><input id="pv-azimuth" type="number" min="0" max="359.99" step="0.01" required></label>
+<label><span id="pvEfficiencyLabel">System efficiency (%)</span><input id="pv-efficiency" type="number" min="1" max="100" step="0.01" required></label>
+</div><p class="report-settings-intro" id="pvDirectionHelp">0° North · 90° East · 180° South · 270° West. Tilt: 0° horizontal, 90° vertical.</p>
+<div class="actions"><button class="primary" type="submit" id="pvSettingsSave">Save forecast settings</button><a id="pvSettingsLive" href="/live.html#weatherPanel">Open live forecast</a></div>
+<p id="pvSettingsStatus" role="status" aria-live="polite"></p></form>
+</section>
+<script defer src="/assets/pv-forecast.js?v=20261225-1"></script>
 <form id="schedulerForm">
 <fieldset id="settings" disabled>
 <section class="panel">
