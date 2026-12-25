@@ -52,6 +52,21 @@ function renderSun(){
  $("weatherSunNote").textContent=message+" · "+t("Local time: ","Місцевий час: ")+(forecast?.timezone||"Europe/Kyiv")+t(". Midday is approximate.",". Полудень орієнтовний.");
 }
 
+function renderPv(days,values,c){
+ const title=$("weatherPvTitle"),settings=$("weatherPvSettings"),config=$("weatherPvConfig"),metrics=$("weatherPvMetrics"),note=$("weatherPvNote");
+ title.textContent=t("Solar generation forecast","Прогноз генерації");settings.textContent=t("Configure panels","Налаштувати панелі");metrics.replaceChildren();
+ if(!window.solarPV?.valid(c)){config.textContent=t("Enter your panel capacity, tilt and azimuth in Settings to see estimated generation.","Вкажіть потужність, нахил і азимут панелей у Налаштуваннях, щоб отримати прогноз.");note.textContent="";return}
+ config.textContent=num(c.kwp,2)+" "+t("kWp","кВт·пік")+" · "+t("Tilt ","Нахил ")+num(c.tilt,1)+"° · "+t("Azimuth ","Азимут ")+num(c.azimuth,1)+"° · "+t("Efficiency ","ККД ")+num(c.efficiency)+"%";
+ const available=values.filter(Number.isFinite),complete=values.length===days.length&&available.length===days.length;
+ const total=complete?available.reduce((a,b)=>a+b,0):null;
+ const best=available.length?values.indexOf(Math.max(...available)):-1;
+ const energy=v=>Number.isFinite(v)?num(v,1)+" "+t("kWh","кВт·год"):"—";
+ const bestLabel=best>=0?(best===0?t("Today (remaining)","Сьогодні (залишок)"):new Date(days[best].date+"T12:00:00Z").toLocaleDateString(document.documentElement.lang==="uk"?"uk-UA":"en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"})):"—";
+ for(const [label,value] of [[selected===0?t("Today · remaining","Сьогодні · залишок"):t("Selected day","Обраний день"),energy(values[selected])],[t("8-day total (incl. today remaining)","Сума за 8 днів (із залишком сьогодні)"),energy(total)],[t("Best available day","Найкращий доступний день"),bestLabel+" · "+energy(values[best])]]){
+  const block=element("div","weather-pv-metric");block.append(element("span",null,label),element("strong",null,value));metrics.append(block);
+ }
+ note.textContent=t("Indicative estimate, not measured generation. Today shows remaining energy only. Cloud cover, tilt, azimuth and efficiency are included; shading, snow and inverter limits are not modelled.","Орієнтовний прогноз, не фактичний виробіток. Сьогодні — лише залишок дня. Враховано хмарність, нахил, азимут і ККД; затінення, сніг та обмеження інвертора не моделюються.")+(!complete?t(" Missing weather coverage: —."," Недостатньо погодних даних: —."):"")+(forecast.stale||fetchFailed?t(" Weather data may be stale."," Погодні дані можуть бути застарілими."):"");
+}
 function render(){
  $("weatherTitle").textContent=t("Weather & solar outlook","Погода та сонячний прогноз");
  $("weatherLocation").textContent=coordinates
@@ -62,7 +77,8 @@ function render(){
  $("weatherDaysTitle").textContent=t("8-day forecast","Прогноз на 8 днів");
  $("weatherInsightTitle").textContent=t("Solar conditions","Сонячні умови");
  $("weatherCredit").textContent=t("Weather: Open-Meteo · radiation is not a kWh production prediction","Погода: Open-Meteo · сонячна радіація не є прогнозом генерації у кВт·год");
- if(!forecast){$("weatherStatus").textContent=t(fetchFailed?"Forecast unavailable — retrying automatically":"Loading forecast…",fetchFailed?"Прогноз недоступний — повторимо спробу автоматично":"Завантаження прогнозу…");return}
+ $("weatherPvTitle").textContent=t("Solar generation forecast","Прогноз генерації");$("weatherPvSettings").textContent=t("Configure panels","Налаштувати панелі");
+ if(!forecast){$("weatherDays").replaceChildren();$("weatherPvMetrics").replaceChildren();$("weatherPvConfig").textContent="";$("weatherPvNote").textContent="";$("weatherStatus").textContent=t(fetchFailed?"Forecast unavailable — retrying automatically":"Loading forecast…",fetchFailed?"Прогноз недоступний — повторимо спробу автоматично":"Завантаження прогнозу…");return}
  const current=forecast.current||{},days=forecast.days;
  const missingSun=days.some(day=>!day.sunrise||!day.sunset||typeof day.daylight_seconds!=="number");
  $("weatherStatus").textContent=(missingSun?t("Update report-api container to enable sunrise and sunset","Оновіть контейнер report-api для показу сходу й заходу сонця")+" · ":"")+(forecast.stale||fetchFailed?t("Last available forecast","Останній доступний прогноз"):t("Updated","Оновлено"))+" · "+new Date(forecast.updated_at).toLocaleString(document.documentElement.lang==="uk"?"uk-UA":"en-GB",{dateStyle:"short",timeStyle:"short"});
@@ -74,15 +90,25 @@ function render(){
  $("weatherFeels").textContent=num(current.feels_like,1)+"°";
  $("weatherRain").textContent=num(days[0].rain_probability)+"%";
  for(const [id,en,uk] of [["weatherHumidityLabel","Humidity","Вологість"],["weatherWindLabel","Wind","Вітер"],["weatherFeelsLabel","Feels like","Відчувається"],["weatherRainLabel","Rain chance","Імовірність опадів"]])$(id).textContent=t(en,uk);
- const daysTarget=$("weatherDays");daysTarget.replaceChildren();
+ const pvConfig=window.solarPV?.read(),pvValues=window.solarPV?.predict(forecast,pvConfig)||[];
+ const pvMax=Math.max(0,...pvValues.filter(Number.isFinite));
+ const daysTarget=$("weatherDays"),focusedDay=Array.from(daysTarget.children).indexOf(document.activeElement);daysTarget.replaceChildren();
  days.forEach((day,i)=>{
   const date=new Date(day.date+"T12:00:00Z");
   const label=i===0?t("Today","Сьогодні"):date.toLocaleDateString(document.documentElement.lang==="uk"?"uk-UA":"en-GB",{weekday:"short",timeZone:"UTC"});
   const button=element("button","weather-day");button.type="button";button.setAttribute("aria-pressed",String(i===selected));
   button.setAttribute("aria-label",label+" "+description(day.code)+" "+num(day.high)+"°");
   button.append(element("span","weather-day-name",label),element("span","weather-day-icon",icon(day.code)),element("span","weather-day-temp",num(day.high)+"° / "+num(day.low)+"°"));
+  if(window.solarPV?.valid(pvConfig)){
+   const value=pvValues[i],track=element("span","weather-day-pv-track"),fill=element("i");
+   fill.style.width=(Number.isFinite(value)&&pvMax>0?value/pvMax*100:0)+"%";track.append(fill);track.setAttribute("aria-hidden","true");
+   const label=Number.isFinite(value)?num(value,1)+" "+t("kWh","кВт·год"):"—";
+   button.append(element("span","weather-day-pv",label),track);
+   button.setAttribute("aria-label",button.getAttribute("aria-label")+" · "+(i===0?t("Remaining generation ","Залишок генерації "):t("Estimated generation ","Прогноз генерації "))+label);
+  }
   button.addEventListener("click",()=>{selected=i;render()});daysTarget.append(button);
  });
+ if(focusedDay>=0)daysTarget.children[focusedDay]?.focus({preventScroll:true});
  const day=days[selected],solar=day.solar_radiation_mj;
  $("weatherSelectedDay").textContent=selected===0?t("Today","Сьогодні"):new Date(day.date+"T12:00:00Z").toLocaleDateString(document.documentElement.lang==="uk"?"uk-UA":"en-GB",{weekday:"long",day:"numeric",month:"short",timeZone:"UTC"});
  const levels=days.map(x=>x.solar_radiation_mj).filter(x=>typeof x==="number"&&Number.isFinite(x)&&x>=0);
@@ -99,6 +125,7 @@ function render(){
   [t("High","Максимум"),num(day.high,1)+"°"],
   [t("Low","Мінімум"),num(day.low,1)+"°"]
  ]){const block=element("div");block.append(element("span",null,name),element("strong",null,value));detail.append(block)}
+ renderPv(days,pvValues,pvConfig);
  renderSun();
 }
 window.solarWeatherRender=render;
@@ -112,8 +139,8 @@ async function refresh(){
   if(!response.ok)throw Error("weather unavailable");
   const data=await response.json();if(!Array.isArray(data.days)||data.days.length!==8)throw Error("invalid forecast");
   if(serial!==requestSerial)return;
-  forecast=data;fetchFailed=false;
- }catch(e){fetchFailed=true}render()
+  selected=Math.min(selected,data.days.length-1);forecast=data;fetchFailed=false;
+ }catch(e){if(serial!==requestSerial)return;fetchFailed=true}render()
 }
 function districtName(value){
  return /(?:\b(?:district|county|raion|rayon|oblast|province|region|municipality|hromada|community)\b|район|область|громад|повіт|округ)/i.test(value||"");
@@ -171,16 +198,17 @@ function detectLocation(){
    coordinates=[Math.round(lat*100)/100,Math.round(lon*100)/100];
    preciseCoordinates=[lat,lon];locationAccuracy=Number(position.coords.accuracy)||null;locationError="";
    placeName="";placeNames={};placeRequestSerial++;
-   locationState="detected";selected=0;render();refresh();resolvePlaceName(preciseCoordinates,document.documentElement.lang==="uk"?"uk":"en");
+   locationState="detected";selected=0;forecast=null;render();refresh();resolvePlaceName(preciseCoordinates,document.documentElement.lang==="uk"?"uk":"en");
   },
   error=>{
    locationState=error?.code===1?"denied":"unsupported";
-   coordinates=null;preciseCoordinates=null;render();
+   const hadLocation=coordinates!==null;coordinates=null;preciseCoordinates=null;placeRequestSerial++;if(hadLocation){forecast=null;selected=0;requestSerial++;}render();if(hadLocation)refresh();
   },
   {enableHighAccuracy:true,timeout:12000,maximumAge:300000}
  );
 }
 $("weatherDetectLocation").addEventListener("click",detectLocation);
-render();refresh();detectLocation();setInterval(refresh,1800000);setInterval(()=>{if(!document.hidden&&forecast)renderSun()},60000);
+render();refresh();detectLocation();setInterval(refresh,1800000);setInterval(()=>{if(!document.hidden&&forecast)render()},60000);
+window.addEventListener("storage",e=>{if(e.key===window.solarPV?.KEY)render()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 })();
