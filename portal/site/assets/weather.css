@@ -58,3 +58,14 @@
 .weather-location-button:hover{background:color-mix(in srgb,var(--weather-accent) 22%,transparent)}
 .weather-location-button:focus-visible{outline:3px solid var(--weather-accent);outline-offset:2px}
 .weather-location-controls .weather-caption{margin:0}
+
+.weather-pv h3{font-size:16px;margin:0}
+.weather-pv .weather-head a{font-size:13px;white-space:nowrap;color:inherit;text-decoration:underline}
+.weather-pv-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.weather-pv-metric{padding:12px;border-radius:10px;border:1px solid color-mix(in srgb,currentColor 12%,transparent);background:color-mix(in srgb,#edb44c 11%,transparent)}
+.weather-pv-metric span{display:block;font-size:12px;opacity:.8}
+.weather-pv-metric strong{display:block;font-size:clamp(16px,2vw,25px);margin-top:5px;font-variant-numeric:tabular-nums}
+.weather-day-pv{font-size:12px;font-weight:750;font-variant-numeric:tabular-nums}
+.weather-day-pv-track{width:90%;height:4px;border-radius:5px;background:color-mix(in srgb,currentColor 12%,transparent);overflow:hidden}
+.weather-day-pv-track i{display:block;height:100%;background:#d69a29;border-radius:5px}
+@media(max-width:550px){.weather-pv-metrics{grid-template-columns:1fr}.weather-pv .weather-head{flex-wrap:wrap}}
